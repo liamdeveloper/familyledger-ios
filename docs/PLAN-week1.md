@@ -1,0 +1,99 @@
+# Kế hoạch tuần 1 (14–20/12/2026)
+
+Trạng thái: **chờ duyệt**. Dựa trên [SPEC.md](SPEC.md).
+
+**Kết quả cuối tuần:** mở app là có tài khoản ẩn danh và một hộ gia đình; tạo được ví, danh mục, ghi thu/chi; số dư ví đúng; tắt mạng vẫn ghi được, bật lại thì đồng bộ. CI chạy test trên mỗi lần push.
+
+## 1. Cấu trúc dự án
+
+```
+demo_money_management/
+├── CLAUDE.md
+├── project.yml                 # XcodeGen sinh ra FamilyLedger.xcodeproj (không commit .xcodeproj)
+├── App/                        # target app mỏng: @main, ghép phụ thuộc, Info.plist, assets
+├── Packages/FamilyLedgerKit/   # Swift package nội bộ, chứa gần hết code
+│   ├── Sources/
+│   │   ├── LedgerCore/         # model, Money, protocol repository, bản giả in-memory. Không import Firebase
+│   │   ├── LedgerData/         # cài đặt Firestore/Auth của các protocol
+│   │   └── LedgerFeatures/     # màn hình SwiftUI + ViewModel, chỉ phụ thuộc LedgerCore
+│   └── Tests/
+│       ├── LedgerCoreTests/
+│       └── LedgerFeaturesTests/ # test ViewModel với repository giả
+├── firebase/                   # firestore.rules, firestore.indexes.json, firebase.json
+├── .github/workflows/ci.yml
+└── docs/
+```
+
+**Vì sao chọn vậy**
+- **XcodeGen thay vì tạo project bằng Xcode:** `project.yml` dễ đọc, dễ review, không xung đột file `.pbxproj`, và Claude sửa được bằng văn bản.
+- **Package nội bộ tách 3 module:** ranh giới được trình biên dịch bảo vệ (`Features` không thể gọi Firebase trực tiếp). Đây là điểm dễ trình bày khi phỏng vấn.
+- **Target app chỉ là "composition root":** tạo repository Firebase thật và tiêm vào `Features`.
+
+## 2. Mô hình dữ liệu Firestore
+
+```
+users/{uid}                                  householdId
+households/{hid}                             name, ownerId, memberIds[], currencyCode, createdAt
+households/{hid}/wallets/{walletId}          name, icon, initialBalance, balance, isArchived, createdAt
+households/{hid}/categories/{categoryId}     name, kind (income|expense), icon, colorHex, isDefault, isArchived
+households/{hid}/transactions/{txId}         amount, kind, walletId, categoryId, date, monthKey ("2026-12"),
+                                             note, createdBy, createdAt, updatedAt, recurringRuleId?
+```
+
+- `amount`, `balance`: `Int64` theo đơn vị nhỏ nhất (VND không có xu nên 1 = 1đ). `amount` luôn dương, chiều thu/chi do `kind` quyết định.
+- `monthKey` để truy vấn theo tháng đơn giản và rẻ (một điều kiện bằng).
+- Xoá danh mục/ví = lưu trữ (`isArchived`), không xoá thật, để giao dịch cũ vẫn hiển thị đúng.
+
+**Cập nhật số dư (một batch, chạy được offline):**
+
+| Thao tác | Batch |
+|---|---|
+| Tạo | ghi giao dịch + `increment(±amount)` vào ví |
+| Sửa | ghi giao dịch + `increment(chênh lệch)`; đổi ví thì trừ ví cũ, cộng ví mới |
+| Xoá | xoá giao dịch + `increment(đảo dấu)` |
+
+Hàm tính "mức thay đổi số dư" là hàm thuần trong `Core`, test kỹ nhất.
+
+## 3. Các task
+
+Mỗi task là một lần review và một commit. Claude làm, chạy build/test, báo kết quả; bạn review rồi commit.
+
+| # | Task | Xong khi |
+|---|---|---|
+| T0 | **Chuẩn bị** (bạn làm, xem mục 5) | `xcodebuild -version` chạy được |
+| T1 | Khung dự án: `project.yml`, package 3 module, `.gitignore`, màn hình "Hello", `git init` | Build và chạy trên simulator; `xcodebuild test` pass với 1 test mẫu |
+| T2 | CI: GitHub Actions build + test trên iOS Simulator | Workflow xanh trên GitHub |
+| T3 | Domain trong `Core`: `Money` (định dạng VND), `Wallet`, `Category`, `Transaction`, `Household`, hàm tính số dư, protocol repository, bản giả in-memory | Test cho Money, định dạng, tính số dư pass |
+| T4 | Firebase: thêm SDK qua SPM, cấu hình, đăng nhập ẩn danh, tạo hộ + danh mục mặc định ở lần mở đầu, bật cache offline | Mở app lần đầu thấy dữ liệu tạo trên Firestore console |
+| T5 | Security Rules + chỉ mục; deploy bằng Firebase CLI | Rules chặn đọc hộ của người khác (thử bằng Rules Playground) |
+| T6 | Repository Firestore: ánh xạ document, lắng nghe thay đổi bằng `AsyncStream`, ghi bằng batch | Test ánh xạ pass; dữ liệu cập nhật trên UI theo thời gian thực |
+| T7 | Màn hình Ví: danh sách, tổng số dư, tạo/sửa, lưu trữ | Chạy được trên simulator, test ViewModel pass |
+| T8 | Màn hình Danh mục: theo thu/chi, thêm/sửa, lưu trữ | Như trên |
+| T9 | Giao dịch: danh sách theo tháng nhóm theo ngày, form thêm/sửa, xoá bằng vuốt | Như trên; số dư ví đúng sau tạo/sửa/xoá |
+| T10 | Kiểm tra offline: tắt mạng, ghi, bật lại; sửa lỗi phát sinh | Checklist thủ công trong `docs/` đều đạt |
+
+Điều hướng tạm cho tuần 1: `TabView` gồm **Giao dịch**, **Ví**, **Cài đặt** (danh mục nằm trong Cài đặt). Tab **Báo cáo** thêm ở tuần 2.
+
+## 4. Quy ước kỹ thuật chính
+
+- Swift 6 language mode, strict concurrency. ViewModel là `@MainActor @Observable`.
+- Phụ thuộc truyền qua init (repository là `protocol ...: Sendable`); một `AppDependencies` đặt vào `Environment`.
+- Firebase chỉ được import trong `Data` và target app.
+- Test bằng Swift Testing (`import Testing`), không dùng XCTest trừ UI test.
+- Khi chạy test, app không gọi `FirebaseApp.configure()`, nên CI không cần `GoogleService-Info.plist`.
+- `GoogleService-Info.plist` không commit (repo công khai trên GitHub để nhà tuyển dụng xem).
+
+## 5. Bạn cần làm trước (T0)
+
+1. Trỏ công cụ dòng lệnh sang Xcode (hiện vẫn trỏ Command Line Tools):
+   `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`
+2. Cho phép Claude cài XcodeGen: `brew install xcodegen`
+3. Tạo project trên Firebase console: bật **Authentication > Anonymous** và **Firestore** (chế độ production, vùng `asia-southeast1`); thêm app iOS với bundle ID `com.<tên bạn>.familyledger`; tải `GoogleService-Info.plist` vào thư mục `App/`. Cần trước T4.
+4. Tạo repository GitHub rỗng (public). Cần trước T2.
+5. Cài Firebase CLI để deploy rules: máy đang có Node 16, CLI cần Node mới hơn (`nvm install --lts`, rồi `npm i -g firebase-tools`). Cần trước T5; nếu chưa có, dán rules bằng tay trên console cũng được.
+
+## 6. Rủi ro
+
+- **Runner GitHub có thể chưa có Xcode 27.2.** Khi đó CI dùng bản Xcode mới nhất có sẵn; `project.yml` không đặt yêu cầu cao hơn mức cần.
+- **Firebase SDK và Swift 6 strict concurrency** có thể báo cảnh báo `Sendable`. Cách xử lý: `@preconcurrency import` chỉ trong module `Data`.
+- **Sửa giao dịch khi offline trên nhiều máy** có thể lệch số dư. Bản 1 chỉ một người dùng nên chấp nhận; ghi chú lại cho giai đoạn 2.

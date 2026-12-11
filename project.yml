@@ -1,0 +1,61 @@
+# XcodeGen spec. Run `xcodegen generate` after editing; FamilyLedger.xcodeproj is not committed.
+name: FamilyLedger
+
+options:
+  bundleIdPrefix: com.example # TODO: change to your own prefix before creating the Firebase iOS app (T4)
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+
+packages:
+  FamilyLedgerKit:
+    path: Packages/FamilyLedgerKit
+
+targets:
+  FamilyLedger:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - App/Resources
+    dependencies:
+      - package: FamilyLedgerKit
+        product: LedgerCore
+      - package: FamilyLedgerKit
+        product: LedgerData
+      - package: FamilyLedgerKit
+        product: LedgerFeatures
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: FamilyLedger
+        UILaunchScreen: {}
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.familyledger
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+
+schemes:
+  FamilyLedger:
+    build:
+      targets:
+        FamilyLedger: all
+    test:
+      # Package test targets are listed in the test plan; XcodeGen's `testTargets` does not pick them up.
+      testPlans:
+        - path: FamilyLedger.xctestplan
+          defaultPlan: true
