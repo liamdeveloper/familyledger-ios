@@ -28,12 +28,15 @@ firebase/                       firestore.rules, indexes, firebase.json
 ## Commands
 
 ```bash
+scripts/test.sh                                     # what CI runs: generate project + test on newest iPhone simulator
 xcodegen generate                                   # after editing project.yml or adding App/ files
 xcodebuild -scheme FamilyLedger -destination 'platform=iOS Simulator,name=iPhone 17' build
 xcodebuild -scheme FamilyLedger -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
 If the simulator name is missing, pick one from `xcrun simctl list devices available`.
+
+CI (`.github/workflows/ci.yml`) runs `scripts/test.sh` on `macos-latest` with the newest stable Xcode on the runner. Keep CI logic in the script so it can be reproduced locally.
 
 ## Rules
 
