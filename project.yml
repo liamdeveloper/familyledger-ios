@@ -2,7 +2,7 @@
 name: FamilyLedger
 
 options:
-  bundleIdPrefix: com.example # TODO: change to your own prefix before creating the Firebase iOS app (T4)
+  bundleIdPrefix: com.liam
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
@@ -43,7 +43,7 @@ targets:
           - UIInterfaceOrientationPortrait
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.familyledger
+        PRODUCT_BUNDLE_IDENTIFIER: com.liam.familyledger
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1"
