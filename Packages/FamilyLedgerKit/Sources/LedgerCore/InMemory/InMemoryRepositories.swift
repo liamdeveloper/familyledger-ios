@@ -1,0 +1,43 @@
+public struct InMemoryWalletRepository: WalletRepository {
+    private let store: InMemoryLedgerStore
+
+    public init(store: InMemoryLedgerStore) {
+        self.store = store
+    }
+
+    public func wallets() -> AsyncThrowingStream<[Wallet], any Error> { store.walletStream() }
+    public func add(_ wallet: Wallet) throws { store.addWallet(wallet) }
+    public func update(_ wallet: Wallet) throws { try store.updateWallet(wallet) }
+}
+
+public struct InMemoryCategoryRepository: CategoryRepository {
+    private let store: InMemoryLedgerStore
+
+    public init(store: InMemoryLedgerStore) {
+        self.store = store
+    }
+
+    public func categories() -> AsyncThrowingStream<[Category], any Error> { store.categoryStream() }
+    public func add(_ category: Category) throws { store.addCategory(category) }
+    public func update(_ category: Category) throws { try store.updateCategory(category) }
+}
+
+public struct InMemoryTransactionRepository: TransactionRepository {
+    private let store: InMemoryLedgerStore
+
+    public init(store: InMemoryLedgerStore) {
+        self.store = store
+    }
+
+    public func transactions(in month: MonthKey) -> AsyncThrowingStream<[LedgerTransaction], any Error> {
+        store.transactionStream(in: month)
+    }
+
+    public func add(_ transaction: LedgerTransaction) throws { try store.addTransaction(transaction) }
+
+    public func update(_ transaction: LedgerTransaction, replacing old: LedgerTransaction) throws {
+        try store.updateTransaction(transaction, replacing: old)
+    }
+
+    public func delete(_ transaction: LedgerTransaction) throws { try store.deleteTransaction(transaction) }
+}

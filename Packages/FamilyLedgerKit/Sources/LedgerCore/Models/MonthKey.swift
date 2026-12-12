@@ -1,0 +1,46 @@
+import Foundation
+
+/// A calendar month, used to query transactions with a single equality filter.
+public struct MonthKey: Hashable, Comparable, Sendable, CustomStringConvertible {
+    public let year: Int
+    /// 1...12
+    public let month: Int
+
+    /// Returns `nil` if `month` is outside 1...12.
+    public init?(year: Int, month: Int) {
+        guard (1...12).contains(month) else { return nil }
+        self.year = year
+        self.month = month
+    }
+
+    public init(date: Date, calendar: Calendar) {
+        let components = calendar.dateComponents([.year, .month], from: date)
+        // A Gregorian-style calendar always returns both components for a valid date.
+        self.year = components.year ?? 1970
+        self.month = components.month ?? 1
+    }
+
+    private init(validYear year: Int, month: Int) {
+        self.year = year
+        self.month = month
+    }
+
+    /// `"2026-12"`, the value stored in Firestore's `monthKey` field.
+    public var rawValue: String {
+        String(format: "%04d-%02d", year, month)
+    }
+
+    public var description: String { rawValue }
+
+    public var next: MonthKey {
+        month == 12 ? MonthKey(validYear: year + 1, month: 1) : MonthKey(validYear: year, month: month + 1)
+    }
+
+    public var previous: MonthKey {
+        month == 1 ? MonthKey(validYear: year - 1, month: 12) : MonthKey(validYear: year, month: month - 1)
+    }
+
+    public static func < (lhs: MonthKey, rhs: MonthKey) -> Bool {
+        (lhs.year, lhs.month) < (rhs.year, rhs.month)
+    }
+}

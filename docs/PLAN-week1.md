@@ -34,13 +34,14 @@ demo_money_management/
 ```
 users/{uid}                                  householdId
 households/{hid}                             name, ownerId, memberIds[], currencyCode, createdAt
-households/{hid}/wallets/{walletId}          name, icon, initialBalance, balance, isArchived, createdAt
+households/{hid}/wallets/{walletId}          name, icon, initialBalance, transactionsTotal, isArchived, createdAt
 households/{hid}/categories/{categoryId}     name, kind (income|expense), icon, colorHex, isDefault, isArchived
 households/{hid}/transactions/{txId}         amount, kind, walletId, categoryId, date, monthKey ("2026-12"),
                                              note, createdBy, createdAt, updatedAt, recurringRuleId?
 ```
 
-- `amount`, `balance`: `Int64` theo đơn vị nhỏ nhất (VND không có xu nên 1 = 1đ). `amount` luôn dương, chiều thu/chi do `kind` quyết định.
+- `amount`, `initialBalance`, `transactionsTotal`: `Int64` theo đơn vị nhỏ nhất (VND không có xu nên 1 = 1đ). `amount` luôn dương, chiều thu/chi do `kind` quyết định.
+- Số dư ví = `initialBalance + transactionsTotal` (tính trong app, không lưu). `transactionsTotal` chỉ thay đổi bằng `increment`, nên sửa số dư ban đầu không đụng tới nó.
 - `monthKey` để truy vấn theo tháng đơn giản và rẻ (một điều kiện bằng).
 - Xoá danh mục/ví = lưu trữ (`isArchived`), không xoá thật, để giao dịch cũ vẫn hiển thị đúng.
 
@@ -48,13 +49,15 @@ households/{hid}/transactions/{txId}         amount, kind, walletId, categoryId,
 
 | Thao tác | Batch |
 |---|---|
-| Tạo | ghi giao dịch + `increment(±amount)` vào ví |
+| Tạo | ghi giao dịch + `increment(±amount)` vào `transactionsTotal` của ví |
 | Sửa | ghi giao dịch + `increment(chênh lệch)`; đổi ví thì trừ ví cũ, cộng ví mới |
 | Xoá | xoá giao dịch + `increment(đảo dấu)` |
 
 Hàm tính "mức thay đổi số dư" là hàm thuần trong `Core`, test kỹ nhất.
 
 ## 3. Các task
+
+**Tiến độ:** T0 xong một phần (còn Firebase project và Node/Firebase CLI). T1 xong (`961bddf`). T2 xong (`f2b6543`, CI xanh trên `macos-26-arm64`, Xcode 26.6). T3 xong (chờ commit): domain trong `LedgerCore`, giao dịch đặt tên `LedgerTransaction` để tránh trùng `SwiftUI.Transaction`. Tiếp theo: T4.
 
 Mỗi task là một lần review và một commit. Claude làm, chạy build/test, báo kết quả; bạn review rồi commit.
 

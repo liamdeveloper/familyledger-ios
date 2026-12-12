@@ -1,0 +1,87 @@
+import Testing
+@testable import LedgerCore
+
+struct InMemoryRepositoryTests {
+    typealias F = Fixtures
+
+    let store: InMemoryLedgerStore
+    let wallets: InMemoryWalletRepository
+    let transactions: InMemoryTransactionRepository
+    let december = MonthKey(date: Fixtures.date(2026, 12, 1), calendar: Fixtures.calendar)
+
+    init() {
+        store = InMemoryLedgerStore(
+            wallets: [
+                Wallet(id: F.cash, name: "Cash", icon: "banknote", initialBalance: 1_000),
+                Wallet(id: F.bank, name: "Bank", icon: "building.columns", initialBalance: 5_000),
+            ],
+            calendar: F.calendar
+        )
+        wallets = InMemoryWalletRepository(store: store)
+        transactions = InMemoryTransactionRepository(store: store)
+    }
+
+    private func currentWallets() async throws -> [Wallet.ID: Wallet] {
+        var iterator = wallets.wallets().makeAsyncIterator()
+        let list = try await iterator.next() ?? []
+        return Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
+    }
+
+    @Test func transactionWritesKeepBalancesInSync() async throws {
+        let expense = F.transaction(id: "a", amount: 300, kind: .expense, wallet: F.cash)
+        try transactions.add(expense)
+        #expect(try await currentWallets()[F.cash]?.balance == 700)
+
+        var moved = expense
+        moved.walletId = F.bank
+        moved.amount = 400
+        try transactions.update(moved, replacing: expense)
+        var balances = try await currentWallets()
+        #expect(balances[F.cash]?.balance == 1_000)
+        #expect(balances[F.bank]?.balance == 4_600)
+
+        try transactions.delete(moved)
+        balances = try await currentWallets()
+        #expect(balances[F.bank]?.balance == 5_000)
+    }
+
+    @Test func walletUpdateNeverOverwritesTransactionsTotal() async throws {
+        try transactions.add(F.transaction(amount: 300, kind: .expense, wallet: F.cash))
+        var cash = try #require(try await currentWallets()[F.cash])
+
+        cash.transactionsTotal = .zero   // stale copy must not reset the total
+        cash.initialBalance = 2_000
+        try wallets.update(cash)
+
+        #expect(try await currentWallets()[F.cash]?.balance == 1_700)
+    }
+
+    @Test func rejectsNonPositiveAmount() {
+        #expect(throws: LedgerError.nonPositiveAmount) {
+            try transactions.add(F.transaction(amount: 0))
+        }
+    }
+
+    @Test func rejectsUnknownWalletWithoutChangingAnything() async throws {
+        let unknown = Wallet.ID(rawValue: "missing")
+        #expect(throws: LedgerError.notFound) {
+            try transactions.add(F.transaction(amount: 100, wallet: unknown))
+        }
+        var iterator = transactions.transactions(in: december).makeAsyncIterator()
+        #expect(try await iterator.next()?.isEmpty == true)
+    }
+
+    @Test func streamFiltersByMonthAndEmitsChanges() async throws {
+        var iterator = transactions.transactions(in: december).makeAsyncIterator()
+        #expect(try await iterator.next()?.isEmpty == true)
+
+        try transactions.add(F.transaction(id: "nov", amount: 100, date: F.date(2026, 11, 30)))
+        #expect(try await iterator.next()?.isEmpty == true)
+
+        try transactions.add(F.transaction(id: "early", amount: 100, date: F.date(2026, 12, 1)))
+        try transactions.add(F.transaction(id: "late", amount: 100, date: F.date(2026, 12, 20)))
+        _ = try await iterator.next()
+        let ids = try await iterator.next()?.map(\.id.rawValue)
+        #expect(ids == ["late", "early"])
+    }
+}
