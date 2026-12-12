@@ -10,6 +10,7 @@ Family finance tracker (Money Lover–style) built as a portfolio project. Swift
 - Chat in Vietnamese. Code, comments, commit messages, README and docs meant for recruiters in English.
 - Work in small tasks (see the plan). Before a task: state what you will change. After: report build/test results.
 - **Do not commit.** The user reviews and commits. Prepare a suggested commit message.
+- After finishing a task, update the progress line in the current plan (`docs/PLAN-week*.md`) so a new session can pick up from there.
 - Do not add features, dependencies or files beyond the task without asking.
 
 ## Structure
