@@ -1,15 +1,15 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Settings" : {
-
-    },
-    "Transactions" : {
-
-    },
-    "Wallets" : {
-
-    }
+    "Add GoogleService-Info.plist to App/Resources, then build again." : {},
+    "Couldn't Connect" : {},
+    "Firebase Not Configured" : {},
+    "Setting up…" : {},
+    "Settings" : {},
+    "The first launch needs an internet connection. Check your connection and try again." : {},
+    "Transactions" : {},
+    "Try Again" : {},
+    "Wallets" : {}
   },
   "version" : "1.0"
 }

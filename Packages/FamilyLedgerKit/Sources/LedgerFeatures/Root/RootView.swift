@@ -1,51 +1,66 @@
+import LedgerCore
 import SwiftUI
 
-/// Top-level tab navigation. Each tab is a placeholder until its feature task lands.
+/// Shows the launch state, then the main tabs once a session is ready.
 public struct RootView: View {
-    @State private var selectedTab: AppTab = .transactions
+    private let model: AppRootModel
 
-    public init() {}
+    public init(model: AppRootModel) {
+        self.model = model
+    }
 
     public var body: some View {
-        TabView(selection: $selectedTab) {
-            ForEach(AppTab.allCases) { tab in
-                Tab(value: tab) {
-                    NavigationStack {
-                        ContentUnavailableView(tab.title, systemImage: tab.systemImage)
-                            .navigationTitle(tab.title)
-                    }
-                } label: {
-                    Label(tab.title, systemImage: tab.systemImage)
+        content
+            .task { await model.start() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch model.state {
+        case .loading:
+            ProgressView {
+                Text("Setting up…", bundle: .module)
+            }
+        case .ready:
+            MainTabView()
+        case .failed:
+            ContentUnavailableView {
+                Label {
+                    Text("Couldn't Connect", bundle: .module)
+                } icon: {
+                    Image(systemName: "wifi.exclamationmark")
                 }
+            } description: {
+                Text("The first launch needs an internet connection. Check your connection and try again.", bundle: .module)
+            } actions: {
+                Button {
+                    Task { await model.start() }
+                } label: {
+                    Text("Try Again", bundle: .module)
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        case .notConfigured:
+            ContentUnavailableView {
+                Label {
+                    Text("Firebase Not Configured", bundle: .module)
+                } icon: {
+                    Image(systemName: "gearshape.2")
+                }
+            } description: {
+                Text("Add GoogleService-Info.plist to App/Resources, then build again.", bundle: .module)
             }
         }
     }
 }
 
-enum AppTab: String, CaseIterable, Identifiable {
-    case transactions
-    case wallets
-    case settings
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .transactions: String(localized: "Transactions", bundle: .module)
-        case .wallets: String(localized: "Wallets", bundle: .module)
-        case .settings: String(localized: "Settings", bundle: .module)
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .transactions: "list.bullet.rectangle"
-        case .wallets: "wallet.bifold"
-        case .settings: "gearshape"
-        }
-    }
+#Preview("Ready") {
+    RootView(model: AppRootModel(bootstrapper: SessionBootstrapper(
+        auth: InMemoryAuthService(),
+        households: InMemoryHouseholdRepository()
+    )))
 }
 
-#Preview {
-    RootView()
+#Preview("Not configured") {
+    RootView(model: AppRootModel(bootstrapper: nil))
 }

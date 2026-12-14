@@ -1,0 +1,48 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Bills & Utilities" : {
+
+    },
+    "Bonus" : {
+
+    },
+    "Education" : {
+
+    },
+    "Food & Drink" : {
+
+    },
+    "Groceries" : {
+
+    },
+    "Health" : {
+
+    },
+    "Housing" : {
+
+    },
+    "Investment" : {
+
+    },
+    "My Household" : {
+
+    },
+    "Other Expenses" : {
+
+    },
+    "Other Income" : {
+
+    },
+    "Salary" : {
+
+    },
+    "Shopping" : {
+
+    },
+    "Transport" : {
+
+    }
+  },
+  "version" : "1.0"
+}

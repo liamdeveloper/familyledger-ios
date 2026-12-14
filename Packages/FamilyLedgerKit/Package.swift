@@ -10,12 +10,23 @@ let package = Package(
         .library(name: "LedgerData", targets: ["LedgerData"]),
         .library(name: "LedgerFeatures", targets: ["LedgerFeatures"]),
     ],
+    dependencies: [
+        // Pinned exactly: the generated Xcode project (and its Package.resolved) is not committed.
+        .package(url: "https://github.com/firebase/firebase-ios-sdk.git", exact: "13.3.0"),
+    ],
     targets: [
         // Domain models, Money, repository protocols, in-memory fakes. Must not import Firebase.
-        .target(name: "LedgerCore"),
+        .target(name: "LedgerCore", resources: [.process("Resources")]),
 
-        // Firebase implementations of LedgerCore protocols. Firebase SDK is added in T4.
-        .target(name: "LedgerData", dependencies: ["LedgerCore"]),
+        // Firebase implementations of LedgerCore protocols.
+        .target(
+            name: "LedgerData",
+            dependencies: [
+                "LedgerCore",
+                .product(name: "FirebaseAuth", package: "firebase-ios-sdk"),
+                .product(name: "FirebaseFirestore", package: "firebase-ios-sdk"),
+            ]
+        ),
 
         // SwiftUI screens and view models. Depends on LedgerCore only.
         .target(

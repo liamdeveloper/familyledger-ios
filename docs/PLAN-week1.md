@@ -57,7 +57,16 @@ Hàm tính "mức thay đổi số dư" là hàm thuần trong `Core`, test kỹ
 
 ## 3. Các task
 
-**Tiến độ:** T0 xong một phần (còn Firebase project và Node/Firebase CLI). T1 xong (`961bddf`). T2 xong (`f2b6543`, CI xanh trên `macos-26-arm64`, Xcode 26.6). T3 xong (chờ commit): domain trong `LedgerCore`, giao dịch đặt tên `LedgerTransaction` để tránh trùng `SwiftUI.Transaction`. Tiếp theo: T4.
+**Tiến độ:** T0 xong một phần (còn Firebase project và Node/Firebase CLI). T1 xong (`961bddf`). T2 xong (`f2b6543`, CI xanh trên `macos-26-arm64`, Xcode 26.6). T3 xong (`f0cf9bd`): domain trong `LedgerCore`, giao dịch đặt tên `LedgerTransaction` để tránh trùng `SwiftUI.Transaction`. T4 xong (chờ commit): Firebase 13.3.0 (ghim `exact`), `SessionBootstrapper` trong `LedgerCore` (ẩn danh → hộ + danh mục mặc định trong một batch), `LedgerFirebase.configure()` trong `LedgerData`, `RootView` theo trạng thái; Firestore đang dùng rule tạm `request.auth != null` dán trên console, T5 thay. Review T4 theo checklist đã làm. Ba việc code/docs còn dở của T4 đã xong (14/12, 47 test xanh, 0 cảnh báo; đã thử phá cả hai guard của `AppRootModel.start()`, test đều đỏ). Finding 2 chuyển sang T6. Tiếp theo: user kiểm tra Firestore console, review và commit, rồi T5. **Lưu ý cho T5:** hộ và danh mục mặc định được tạo trong cùng một batch, nên rules của `categories` phải dùng `getAfter()` (không phải `get()`) để đọc `memberIds` của hộ; rules cũng phải bắt `ownerId == request.auth.uid`, `memberIds == [request.auth.uid]` khi tạo hộ, và chỉ cho mỗi user ghi `users/{uid}` của chính mình.
+
+**Việc còn dở của T4 (trước khi commit):**
+- [x] `InMemoryHouseholdRepository`: thêm bộ đếm `lookupCount` (spy, giống `signInCount`); test `startingAgainWhenReadyDoesNothing` thêm `#expect(households.lookupCount == 1)`. Lý do: xoá dòng `if case .ready = state { return }` trong `AppRootModel.start()` hiện không làm test nào đỏ.
+- [x] Test hai lời gọi `start()` chồng nhau chỉ đăng nhập một lần và tạo một hộ (canh cờ `isStarting`). Bản giả auth cần tạm dừng được (test điều khiển lúc nào trả kết quả), nếu không lời gọi thứ hai không thực sự chen vào.
+- [x] `docs/REVIEW-CHECKLIST.md`, mục concurrency: thêm quy tắc "Mọi state đọc trước `await` có thể đã thay đổi sau `await`" (actor reentrancy).
+- [x] Finding 2 (gom tên field Firestore của hộ/danh mục vào `FirestorePath`): user chọn để sang T6.
+- [ ] User kiểm tra dữ liệu trên Firestore console (`users/{uid}`, `households/{id}` "My Household", 13 danh mục), rồi commit T4 bằng `git add -A` (trừ `CLAUDE.md` và `docs/REVIEW-CHECKLIST.md`, commit riêng).
+
+**Học song song (chế độ tutor, phiên riêng):** ôn lại các Model của T3 theo kiểu hỏi đáp, bắt đầu với `Money` và `Identifier`, rồi `Wallet` (vì sao không lưu thẳng `balance`), `LedgerTransaction` (`date` khác `createdAt`), `BalanceDelta`, `MonthKey`.
 
 Mỗi task là một lần review và một commit. Claude làm, chạy build/test, báo kết quả; bạn review rồi commit.
 
@@ -69,7 +78,7 @@ Mỗi task là một lần review và một commit. Claude làm, chạy build/te
 | T3 | Domain trong `Core`: `Money` (định dạng VND), `Wallet`, `Category`, `Transaction`, `Household`, hàm tính số dư, protocol repository, bản giả in-memory | Test cho Money, định dạng, tính số dư pass |
 | T4 | Firebase: thêm SDK qua SPM, cấu hình, đăng nhập ẩn danh, tạo hộ + danh mục mặc định ở lần mở đầu, bật cache offline | Mở app lần đầu thấy dữ liệu tạo trên Firestore console |
 | T5 | Security Rules + chỉ mục; deploy bằng Firebase CLI | Rules chặn đọc hộ của người khác (thử bằng Rules Playground) |
-| T6 | Repository Firestore: ánh xạ document, lắng nghe thay đổi bằng `AsyncStream`, ghi bằng batch | Test ánh xạ pass; dữ liệu cập nhật trên UI theo thời gian thực |
+| T6 | Repository Firestore: ánh xạ document, lắng nghe thay đổi bằng `AsyncStream`, ghi bằng batch; gom mọi tên field Firestore (kể cả của hộ/danh mục từ T4) vào `FirestorePath` | Test ánh xạ pass; dữ liệu cập nhật trên UI theo thời gian thực |
 | T7 | Màn hình Ví: danh sách, tổng số dư, tạo/sửa, lưu trữ | Chạy được trên simulator, test ViewModel pass |
 | T8 | Màn hình Danh mục: theo thu/chi, thêm/sửa, lưu trữ | Như trên |
 | T9 | Giao dịch: danh sách theo tháng nhóm theo ngày, form thêm/sửa, xoá bằng vuốt | Như trên; số dư ví đúng sau tạo/sửa/xoá |
