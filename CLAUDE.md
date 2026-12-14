@@ -12,6 +12,7 @@ Family finance tracker (Money Lover–style) built as a portfolio project. Swift
 - **Do not commit.** The user reviews and commits. Prepare a suggested commit message.
 - After finishing a task, update the progress line in the current plan (`docs/PLAN-week*.md`) so a new session can pick up from there.
 - Do not add features, dependencies or files beyond the task without asking.
+- End every task report with a **review map** (see `docs/REVIEW-CHECKLIST.md`): files grouped by risk (high/medium/low) with what to check in each; what was verified (build, tests, simulator, console) and what was not; assumptions about SDK behavior that were not confirmed; any change not mentioned elsewhere in the report.
 
 ## Structure
 
