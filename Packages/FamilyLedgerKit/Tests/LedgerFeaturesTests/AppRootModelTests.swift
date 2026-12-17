@@ -11,15 +11,24 @@ struct AppRootModelTests {
     let households = InMemoryHouseholdRepository()
 
     private func makeModel() -> AppRootModel {
-        AppRootModel(bootstrapper: SessionBootstrapper(auth: auth, households: households))
+        makeModel(auth: auth)
+    }
+
+    private func makeModel(auth: any AuthService) -> AppRootModel {
+        AppRootModel(dependencies: AppDependencies(
+            bootstrapper: SessionBootstrapper(auth: auth, households: households),
+            makeRepositories: { _ in .inMemory() }
+        ))
     }
 
     @Test func startsLoadingThenBecomesReady() async throws {
         let model = makeModel()
         #expect(model.state == .loading)
+        #expect(model.repositories == nil)
 
         await model.start()
 
+        #expect(model.repositories != nil)
         let household = try #require(households.households.first)
         #expect(model.state == .ready(Session(userID: UserID(rawValue: "new-user"), householdID: household.id)))
     }
@@ -54,7 +63,7 @@ struct AppRootModelTests {
 
     @Test func overlappingStartsSignInAndCreateHouseholdOnce() async {
         let auth = HeldAuthService(newUserID: UserID(rawValue: "new-user"))
-        let model = AppRootModel(bootstrapper: SessionBootstrapper(auth: auth, households: households))
+        let model = makeModel(auth: auth)
         var signInStarted = auth.signInStarted.makeAsyncIterator()
 
         let first = Task { await model.start() }
@@ -73,7 +82,7 @@ struct AppRootModelTests {
     }
 
     @Test func withoutFirebaseItStaysNotConfigured() async {
-        let model = AppRootModel(bootstrapper: nil)
+        let model = AppRootModel(dependencies: nil)
 
         await model.start()
 

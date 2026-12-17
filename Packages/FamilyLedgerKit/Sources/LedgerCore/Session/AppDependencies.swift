@@ -1,0 +1,32 @@
+/// Everything the features need from the data layer. The app target passes in the Firebase
+/// implementation; tests and previews use in-memory fakes.
+public struct AppDependencies: Sendable {
+    public let bootstrapper: SessionBootstrapper
+    /// Repositories only exist once the session, and so the household, is known.
+    public let makeRepositories: @Sendable (Session) -> LedgerRepositories
+
+    public init(
+        bootstrapper: SessionBootstrapper,
+        makeRepositories: @escaping @Sendable (Session) -> LedgerRepositories
+    ) {
+        self.bootstrapper = bootstrapper
+        self.makeRepositories = makeRepositories
+    }
+}
+
+/// The repositories of one household.
+public struct LedgerRepositories: Sendable {
+    public let wallets: any WalletRepository
+    public let categories: any CategoryRepository
+    public let transactions: any TransactionRepository
+
+    public init(
+        wallets: any WalletRepository,
+        categories: any CategoryRepository,
+        transactions: any TransactionRepository
+    ) {
+        self.wallets = wallets
+        self.categories = categories
+        self.transactions = transactions
+    }
+}

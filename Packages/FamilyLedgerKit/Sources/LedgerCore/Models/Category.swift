@@ -1,3 +1,5 @@
+import Foundation
+
 public struct Category: Identifiable, Hashable, Sendable {
     public typealias ID = Identifier<Category>
 
@@ -27,5 +29,18 @@ public struct Category: Identifiable, Hashable, Sendable {
         self.colorHex = colorHex
         self.isDefault = isDefault
         self.isArchived = isArchived
+    }
+}
+
+extension Sequence<Category> {
+    /// The order `CategoryRepository` promises: by name as a person would sort it, then by ID.
+    public func sortedByName() -> [Category] {
+        sorted { lhs, rhs in
+            switch lhs.name.localizedStandardCompare(rhs.name) {
+            case .orderedAscending: true
+            case .orderedDescending: false
+            case .orderedSame: lhs.id.rawValue < rhs.id.rawValue
+            }
+        }
     }
 }

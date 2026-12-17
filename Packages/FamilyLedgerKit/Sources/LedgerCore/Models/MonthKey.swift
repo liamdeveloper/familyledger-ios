@@ -44,3 +44,14 @@ public struct MonthKey: Hashable, Comparable, Sendable, CustomStringConvertible 
         (lhs.year, lhs.month) < (rhs.year, rhs.month)
     }
 }
+
+extension Calendar {
+    /// The calendar that decides which month a transaction belongs to. Always Gregorian:
+    /// `Calendar.current` follows the device settings, and a Buddhist calendar would store the
+    /// year 2026 as 2569.
+    public static var ledger: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .autoupdatingCurrent
+        return calendar
+    }
+}

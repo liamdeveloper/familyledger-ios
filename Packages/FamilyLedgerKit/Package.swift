@@ -36,6 +36,14 @@ let package = Package(
         ),
 
         .testTarget(name: "LedgerCoreTests", dependencies: ["LedgerCore"]),
+        // Mapping only: these tests never configure Firebase or use the network.
+        .testTarget(
+            name: "LedgerDataTests",
+            dependencies: [
+                "LedgerData",
+                .product(name: "FirebaseFirestore", package: "firebase-ios-sdk"),
+            ]
+        ),
         .testTarget(name: "LedgerFeaturesTests", dependencies: ["LedgerFeatures"]),
     ]
 )

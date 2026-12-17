@@ -16,26 +16,31 @@ public final class AppRootModel {
 
     public private(set) var state: State
 
-    @ObservationIgnored private let bootstrapper: SessionBootstrapper?
+    /// Set just before `state` becomes `.ready`.
+    @ObservationIgnored public private(set) var repositories: LedgerRepositories?
+
+    @ObservationIgnored private let dependencies: AppDependencies?
     @ObservationIgnored private var isStarting = false
     @ObservationIgnored private let logger = Logger(subsystem: "FamilyLedger", category: "Session")
 
-    /// - Parameter bootstrapper: `nil` when Firebase is not configured.
-    public init(bootstrapper: SessionBootstrapper?) {
-        self.bootstrapper = bootstrapper
-        self.state = bootstrapper == nil ? .notConfigured : .loading
+    /// - Parameter dependencies: `nil` when Firebase is not configured.
+    public init(dependencies: AppDependencies?) {
+        self.dependencies = dependencies
+        self.state = dependencies == nil ? .notConfigured : .loading
     }
 
     /// Starts the session. Does nothing if it is already running or done.
     public func start() async {
-        guard let bootstrapper, !isStarting else { return }
+        guard let dependencies, !isStarting else { return }
         if case .ready = state { return }
 
         isStarting = true
         defer { isStarting = false }
         state = .loading
         do {
-            state = .ready(try await bootstrapper.start())
+            let session = try await dependencies.bootstrapper.start()
+            repositories = dependencies.makeRepositories(session)
+            state = .ready(session)
         } catch {
             logger.error("Starting session failed: \(error.localizedDescription, privacy: .public)")
             state = .failed

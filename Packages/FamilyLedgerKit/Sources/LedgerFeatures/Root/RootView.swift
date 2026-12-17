@@ -22,7 +22,9 @@ public struct RootView: View {
                 Text("Setting up…", bundle: .module)
             }
         case .ready:
-            MainTabView()
+            if let repositories = model.repositories {
+                MainTabView(repositories: repositories)
+            }
         case .failed:
             ContentUnavailableView {
                 Label {
@@ -55,12 +57,15 @@ public struct RootView: View {
 }
 
 #Preview("Ready") {
-    RootView(model: AppRootModel(bootstrapper: SessionBootstrapper(
-        auth: InMemoryAuthService(),
-        households: InMemoryHouseholdRepository()
+    RootView(model: AppRootModel(dependencies: AppDependencies(
+        bootstrapper: SessionBootstrapper(
+            auth: InMemoryAuthService(),
+            households: InMemoryHouseholdRepository()
+        ),
+        makeRepositories: { _ in .inMemory() }
     )))
 }
 
 #Preview("Not configured") {
-    RootView(model: AppRootModel(bootstrapper: nil))
+    RootView(model: AppRootModel(dependencies: nil))
 }

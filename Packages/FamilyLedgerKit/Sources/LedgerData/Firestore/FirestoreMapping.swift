@@ -1,29 +1,124 @@
 import Foundation
 import LedgerCore
 
-/// Model → document data. Readers are added with the repositories that need them (T6).
+// Model ⇄ document data.
+//
+// `firestoreData` is the whole document, for creating it. `editableFirestoreData` holds only the
+// fields an edit may change. Creation fields must stay out of it: `createdAt` loses up to 1µs on
+// its way through `Date`, and the security rules reject an update that changes it.
+
 extension Household {
     var firestoreData: [String: Any] {
+        typealias Field = FirestorePath.HouseholdField
+        return [
+            Field.name: name,
+            Field.ownerId: ownerId.rawValue,
+            Field.memberIds: memberIds.map(\.rawValue),
+            Field.currencyCode: currencyCode,
+            Field.createdAt: createdAt,
+        ]
+    }
+}
+
+extension Wallet {
+    private typealias Field = FirestorePath.WalletField
+
+    init(_ document: FirestoreDocument) throws {
+        self.init(
+            id: ID(rawValue: document.id),
+            name: try document.string(Field.name),
+            icon: try document.string(Field.icon),
+            initialBalance: try document.money(Field.initialBalance),
+            transactionsTotal: try document.money(Field.transactionsTotal),
+            isArchived: try document.bool(Field.isArchived),
+            createdAt: try document.date(Field.createdAt)
+        )
+    }
+
+    /// A new wallet has no transactions, so its total is always written as zero.
+    var firestoreData: [String: Any] {
+        editableFirestoreData.merging([
+            Field.transactionsTotal: Money.zero.minorUnits,
+            Field.createdAt: createdAt,
+        ]) { $1 }
+    }
+
+    /// Without `transactionsTotal`, which only changes through increments.
+    var editableFirestoreData: [String: Any] {
         [
-            "name": name,
-            "ownerId": ownerId.rawValue,
-            "memberIds": memberIds.map(\.rawValue),
-            "currencyCode": currencyCode,
-            "createdAt": createdAt,
+            Field.name: name,
+            Field.icon: icon,
+            Field.initialBalance: initialBalance.minorUnits,
+            Field.isArchived: isArchived,
         ]
     }
 }
 
 // Qualified: the Objective-C runtime also declares a `Category` type.
 extension LedgerCore.Category {
+    private typealias Field = FirestorePath.CategoryField
+
+    init(_ document: FirestoreDocument) throws {
+        self.init(
+            id: ID(rawValue: document.id),
+            name: try document.string(Field.name),
+            kind: try document.kind(Field.kind),
+            icon: try document.string(Field.icon),
+            colorHex: try document.string(Field.colorHex),
+            isDefault: try document.bool(Field.isDefault),
+            isArchived: try document.bool(Field.isArchived)
+        )
+    }
+
+    /// Every field is editable, so creating and editing write the same data.
     var firestoreData: [String: Any] {
         [
-            "name": name,
-            "kind": kind.rawValue,
-            "icon": icon,
-            "colorHex": colorHex,
-            "isDefault": isDefault,
-            "isArchived": isArchived,
+            Field.name: name,
+            Field.kind: kind.rawValue,
+            Field.icon: icon,
+            Field.colorHex: colorHex,
+            Field.isDefault: isDefault,
+            Field.isArchived: isArchived,
+        ]
+    }
+}
+
+extension LedgerTransaction {
+    private typealias Field = FirestorePath.TransactionField
+
+    init(_ document: FirestoreDocument) throws {
+        self.init(
+            id: ID(rawValue: document.id),
+            amount: try document.money(Field.amount),
+            kind: try document.kind(Field.kind),
+            walletId: Wallet.ID(rawValue: try document.string(Field.walletId)),
+            categoryId: Category.ID(rawValue: try document.string(Field.categoryId)),
+            date: try document.date(Field.date),
+            note: try document.string(Field.note),
+            createdBy: UserID(rawValue: try document.string(Field.createdBy)),
+            createdAt: try document.date(Field.createdAt),
+            updatedAt: try document.date(Field.updatedAt)
+        )
+    }
+
+    /// - Parameter calendar: Decides which month `date` falls in.
+    func firestoreData(calendar: Calendar) -> [String: Any] {
+        editableFirestoreData(calendar: calendar).merging([
+            Field.createdBy: createdBy.rawValue,
+            Field.createdAt: createdAt,
+        ]) { $1 }
+    }
+
+    func editableFirestoreData(calendar: Calendar) -> [String: Any] {
+        [
+            Field.amount: amount.minorUnits,
+            Field.kind: kind.rawValue,
+            Field.walletId: walletId.rawValue,
+            Field.categoryId: categoryId.rawValue,
+            Field.date: date,
+            Field.monthKey: MonthKey(date: date, calendar: calendar).rawValue,
+            Field.note: note,
+            Field.updatedAt: updatedAt,
         ]
     }
 }

@@ -9,8 +9,8 @@ struct FamilyLedgerApp: App {
 
     init() {
         // Tests use in-memory fakes and must never touch Firebase.
-        let bootstrapper = Self.isRunningTests ? nil : LedgerFirebase.configure()
-        _rootModel = State(initialValue: AppRootModel(bootstrapper: bootstrapper))
+        let dependencies = Self.isRunningTests ? nil : LedgerFirebase.configure()
+        _rootModel = State(initialValue: AppRootModel(dependencies: dependencies))
     }
 
     var body: some Scene {

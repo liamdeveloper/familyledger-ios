@@ -5,19 +5,28 @@ import LedgerCore
 
 /// Entry point the app target uses to set up Firebase.
 public enum LedgerFirebase {
-    /// Configures Firebase and returns the launch flow backed by it, or `nil` when
+    /// Configures Firebase and returns the app's dependencies backed by it, or `nil` when
     /// `GoogleService-Info.plist` is not in the app bundle (it is never committed).
     ///
     /// Call exactly once at launch (Firebase raises on a second `configure`).
     /// The app must not call this when running tests.
     @MainActor
-    public static func configure() -> SessionBootstrapper? {
+    public static func configure() -> AppDependencies? {
         guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return nil }
         FirebaseApp.configure()
         let firestore = makeFirestore()
-        return SessionBootstrapper(
-            auth: FirebaseAuthService(),
-            households: FirestoreHouseholdRepository(firestore: firestore)
+        return AppDependencies(
+            bootstrapper: SessionBootstrapper(
+                auth: FirebaseAuthService(),
+                households: FirestoreHouseholdRepository(firestore: firestore)
+            ),
+            makeRepositories: { session in
+                LedgerRepositories(
+                    wallets: FirestoreWalletRepository(firestore: firestore, householdID: session.householdID),
+                    categories: FirestoreCategoryRepository(firestore: firestore, householdID: session.householdID),
+                    transactions: FirestoreTransactionRepository(firestore: firestore, householdID: session.householdID)
+                )
+            }
         )
     }
 

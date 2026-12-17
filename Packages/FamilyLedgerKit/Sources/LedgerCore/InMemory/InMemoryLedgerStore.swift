@@ -27,7 +27,7 @@ public final class InMemoryLedgerStore: Sendable {
         wallets: [Wallet] = [],
         categories: [Category] = [],
         transactions: [LedgerTransaction] = [],
-        calendar: Calendar = .current
+        calendar: Calendar = .ledger
     ) {
         var initial = State()
         for wallet in wallets { initial.wallets[wallet.id] = wallet }
@@ -54,6 +54,8 @@ public final class InMemoryLedgerStore: Sendable {
     }
 
     func addWallet(_ wallet: Wallet) {
+        var wallet = wallet
+        wallet.transactionsTotal = .zero
         mutate { $0.wallets[wallet.id] = wallet }
     }
 
@@ -180,13 +182,7 @@ public final class InMemoryLedgerStore: Sendable {
     }
 
     private static func sortedCategories(_ state: State) -> [Category] {
-        state.categories.values.sorted { lhs, rhs in
-            switch lhs.name.localizedStandardCompare(rhs.name) {
-            case .orderedAscending: true
-            case .orderedDescending: false
-            case .orderedSame: lhs.id.rawValue < rhs.id.rawValue
-            }
-        }
+        state.categories.values.sortedByName()
     }
 
     private func sortedTransactions(_ state: State, in month: MonthKey) -> [LedgerTransaction] {
