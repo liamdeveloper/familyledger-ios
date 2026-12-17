@@ -1,0 +1,135 @@
+rules_version = '2';
+
+// Anything not matched below is denied.
+//
+// `resource` is the stored document, `request.resource` is the document as it would be after
+// the write, with `FieldValue.increment` already applied. Unknown fields are accepted, so a
+// new app version can add a field without deploying rules first.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function householdPath(householdId) {
+      return /databases/$(database)/documents/households/$(householdId);
+    }
+
+    // For reads: the household as it is stored now.
+    function isMember(householdId) {
+      return isSignedIn()
+        && request.auth.uid in get(householdPath(householdId)).data.memberIds;
+    }
+
+    // For writes: the household as it will be once the whole batch is applied. The first launch
+    // creates the household, the user link and the default categories in one batch, when `get()`
+    // would not find the household yet. This cannot be used to join someone else's household,
+    // because the household's own rule rejects a batch that changes `memberIds`.
+    function isMemberAfterWrite(householdId) {
+      return isSignedIn()
+        && request.auth.uid in getAfter(householdPath(householdId)).data.memberIds;
+    }
+
+    function isUnchanged(field) {
+      return request.resource.data[field] == resource.data[field];
+    }
+
+    function isValidKind(kind) {
+      return kind in ['income', 'expense'];
+    }
+
+    match /users/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      // A user can only link to a household they belong to.
+      allow create, update: if isSignedIn()
+        && request.auth.uid == uid
+        && isMemberAfterWrite(request.resource.data.householdId);
+    }
+
+    match /households/{householdId} {
+      function isValidHousehold(data) {
+        return data.name is string
+          && data.currencyCode is string
+          && data.createdAt is timestamp;
+      }
+
+      allow read: if isSignedIn() && request.auth.uid in resource.data.memberIds;
+      allow create: if isSignedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid]
+        && isValidHousehold(request.resource.data);
+      // Version 1 has no sharing, so ownership and membership are fixed at creation.
+      allow update: if isSignedIn()
+        && request.auth.uid in resource.data.memberIds
+        && isUnchanged('ownerId')
+        && isUnchanged('memberIds')
+        && isUnchanged('createdAt')
+        && isValidHousehold(request.resource.data);
+      // No delete: deleting a document keeps its subcollections, so anyone who knew the ID
+      // could create the household again and read what was left.
+
+      // Wallets and categories have no delete either: they are archived with `isArchived`.
+      match /wallets/{walletId} {
+        function isValidWallet(data) {
+          return data.name is string
+            && data.icon is string
+            && data.initialBalance is int
+            && data.transactionsTotal is int
+            && data.isArchived is bool
+            && data.createdAt is timestamp;
+        }
+
+        allow read: if isMember(householdId);
+        allow create: if isMemberAfterWrite(householdId)
+          && isValidWallet(request.resource.data)
+          && request.resource.data.transactionsTotal == 0;
+        // Also covers the `transactionsTotal` increments sent with transaction writes. Rules
+        // cannot check that an increment matches its transaction; the app guarantees that.
+        allow update: if isMemberAfterWrite(householdId)
+          && isValidWallet(request.resource.data)
+          && isUnchanged('createdAt');
+      }
+
+      match /categories/{categoryId} {
+        function isValidCategory(data) {
+          return data.name is string
+            && isValidKind(data.kind)
+            && data.icon is string
+            && data.colorHex is string
+            && data.isDefault is bool
+            && data.isArchived is bool;
+        }
+
+        allow read: if isMember(householdId);
+        allow create, update: if isMemberAfterWrite(householdId)
+          && isValidCategory(request.resource.data);
+      }
+
+      match /transactions/{transactionId} {
+        function isValidTransaction(data) {
+          return data.amount is int
+            && data.amount > 0
+            && isValidKind(data.kind)
+            && data.walletId is string
+            && data.categoryId is string
+            && data.date is timestamp
+            && data.monthKey.matches('[0-9]{4}-(0[1-9]|1[0-2])')
+            && data.note is string
+            && data.createdAt is timestamp
+            && data.updatedAt is timestamp;
+        }
+
+        allow read: if isMember(householdId);
+        allow create: if isMemberAfterWrite(householdId)
+          && isValidTransaction(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid;
+        allow update: if isMemberAfterWrite(householdId)
+          && isValidTransaction(request.resource.data)
+          && isUnchanged('createdBy')
+          && isUnchanged('createdAt');
+        allow delete: if isMemberAfterWrite(householdId);
+      }
+    }
+  }
+}
