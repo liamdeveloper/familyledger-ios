@@ -6,6 +6,14 @@ struct MainTabView: View {
     let repositories: LedgerRepositories
     let session: Session
     @State private var selectedTab: AppTab = .transactions
+    /// Owned here, not by Settings, so the switch keeps its state while Settings is rebuilt.
+    @State private var networkSwitch: NetworkSwitchModel?
+
+    init(repositories: LedgerRepositories, session: Session, networkControl: (any NetworkControl)?) {
+        self.repositories = repositories
+        self.session = session
+        _networkSwitch = State(initialValue: networkControl.map { NetworkSwitchModel(control: $0) })
+    }
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -30,7 +38,7 @@ struct MainTabView: View {
         case .wallets:
             WalletListView(repository: repositories.wallets)
         case .settings:
-            SettingsView(repositories: repositories)
+            SettingsView(repositories: repositories, networkSwitch: networkSwitch)
         }
     }
 }

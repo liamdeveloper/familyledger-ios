@@ -20,6 +20,9 @@ public final class AppRootModel {
     @ObservationIgnored public private(set) var repositories: LedgerRepositories?
 
     @ObservationIgnored private let dependencies: AppDependencies?
+
+    /// For the DEBUG-only offline switch in Settings.
+    public var networkControl: (any NetworkControl)? { dependencies?.networkControl }
     @ObservationIgnored private var isStarting = false
     @ObservationIgnored private let logger = Logger(subsystem: "FamilyLedger", category: "Session")
 

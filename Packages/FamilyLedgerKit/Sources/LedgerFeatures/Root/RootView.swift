@@ -23,7 +23,7 @@ public struct RootView: View {
             }
         case .ready(let session):
             if let repositories = model.repositories {
-                MainTabView(repositories: repositories, session: session)
+                MainTabView(repositories: repositories, session: session, networkControl: model.networkControl)
             }
         case .failed:
             ContentUnavailableView {

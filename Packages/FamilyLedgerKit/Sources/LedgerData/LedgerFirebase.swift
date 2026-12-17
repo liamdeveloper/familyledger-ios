@@ -26,7 +26,8 @@ public enum LedgerFirebase {
                     categories: FirestoreCategoryRepository(firestore: firestore, householdID: session.householdID),
                     transactions: FirestoreTransactionRepository(firestore: firestore, householdID: session.householdID)
                 )
-            }
+            },
+            networkControl: FirestoreNetworkControl(firestore: firestore)
         )
     }
 
