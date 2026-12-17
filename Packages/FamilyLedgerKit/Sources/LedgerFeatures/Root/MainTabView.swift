@@ -27,11 +27,7 @@ struct MainTabView: View {
         case .wallets:
             WalletListView(repository: repositories.wallets)
         case .settings:
-            #if DEBUG
-            LiveDataDebugView(repositories: repositories)
-            #else
-            placeholder(for: tab)
-            #endif
+            SettingsView(repositories: repositories)
         case .transactions:
             placeholder(for: tab)
         }
