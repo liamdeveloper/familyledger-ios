@@ -1,9 +1,10 @@
 import LedgerCore
 import SwiftUI
 
-/// Top-level tab navigation. Tabs without a screen yet show a placeholder.
+/// Top-level tab navigation.
 struct MainTabView: View {
     let repositories: LedgerRepositories
+    let session: Session
     @State private var selectedTab: AppTab = .transactions
 
     var body: some View {
@@ -24,17 +25,13 @@ struct MainTabView: View {
     @ViewBuilder
     private func content(of tab: AppTab) -> some View {
         switch tab {
+        case .transactions:
+            TransactionListView(repositories: repositories, userID: session.userID)
         case .wallets:
             WalletListView(repository: repositories.wallets)
         case .settings:
             SettingsView(repositories: repositories)
-        case .transactions:
-            placeholder(for: tab)
         }
-    }
-
-    private func placeholder(for tab: AppTab) -> some View {
-        ContentUnavailableView(tab.title, systemImage: tab.systemImage)
     }
 }
 

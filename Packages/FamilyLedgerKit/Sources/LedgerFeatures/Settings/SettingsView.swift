@@ -18,17 +18,6 @@ struct SettingsView: View {
                     }
                 }
             }
-            #if DEBUG
-            Section {
-                NavigationLink {
-                    LiveDataDebugView(repositories: repositories)
-                } label: {
-                    Text(verbatim: "Live data")
-                }
-            } header: {
-                Text(verbatim: "Debug")
-            }
-            #endif
         }
     }
 }

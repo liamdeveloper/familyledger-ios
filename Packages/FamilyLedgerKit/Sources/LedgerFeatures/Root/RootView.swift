@@ -21,9 +21,9 @@ public struct RootView: View {
             ProgressView {
                 Text("Setting up…", bundle: .module)
             }
-        case .ready:
+        case .ready(let session):
             if let repositories = model.repositories {
-                MainTabView(repositories: repositories)
+                MainTabView(repositories: repositories, session: session)
             }
         case .failed:
             ContentUnavailableView {
