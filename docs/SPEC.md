@@ -48,7 +48,9 @@ Một người dùng. Dữ liệu được tổ chức sẵn theo "hộ gia đì
 |---|---|---|
 | 1 (14–20/12) | Khung dự án, CI, Firebase, đăng nhập ẩn danh, ví, danh mục, giao dịch | Ghi được thu/chi, chạy offline |
 | 2 (21–27/12) | Báo cáo, ngân sách, giao dịch định kỳ | Đủ nghiệp vụ |
-| 3 (28/12–03/01) | Face ID, liên kết email, hoàn thiện UI, test, README, video demo | Sẵn sàng đưa vào CV |
+| 3 (28/12–03/01) | Face ID, liên kết email, hoàn thiện UI, test, tách môi trường Firebase dev/prod, README, video demo | Sẵn sàng đưa vào CV |
+
+**Tách môi trường Firebase (tuần 3, trước khi đưa app cho người khác dùng hoặc lên TestFlight):** project hiện tại là dev; tạo project prod riêng, mỗi build configuration dùng một `GoogleService-Info.plist` và bundle ID riêng; deploy rules và index từ `firebase/` lên cả hai bằng Firebase CLI. Không làm staging.
 
 Nếu trễ, cắt theo thứ tự: liên kết email, thông báo nhắc, biểu đồ theo ngày.
 
