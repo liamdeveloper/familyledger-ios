@@ -10,6 +10,9 @@ public struct LedgerTransaction: Identifiable, Hashable, Sendable {
     public var kind: TransactionKind
     public var walletId: Wallet.ID
     public var categoryId: Category.ID
+    /// When the money was actually spent or received, as chosen by the user. Editable,
+    /// and may be earlier than `createdAt` (e.g. spent on Sunday, logged on Tuesday).
+    /// Lists, reports and `monthKey` are based on this date, never on `createdAt`.
     public var date: Date
     public var note: String
     public let createdBy: UserID
