@@ -1,7 +1,7 @@
 import LedgerCore
 import SwiftUI
 
-/// Top-level tab navigation. Each tab is a placeholder until its feature task lands.
+/// Top-level tab navigation. Tabs without a screen yet show a placeholder.
 struct MainTabView: View {
     let repositories: LedgerRepositories
     @State private var selectedTab: AppTab = .transactions
@@ -23,15 +23,18 @@ struct MainTabView: View {
 
     @ViewBuilder
     private func content(of tab: AppTab) -> some View {
-        #if DEBUG
-        if tab == .settings {
+        switch tab {
+        case .wallets:
+            WalletListView(repository: repositories.wallets)
+        case .settings:
+            #if DEBUG
             LiveDataDebugView(repositories: repositories)
-        } else {
+            #else
+            placeholder(for: tab)
+            #endif
+        case .transactions:
             placeholder(for: tab)
         }
-        #else
-        placeholder(for: tab)
-        #endif
     }
 
     private func placeholder(for tab: AppTab) -> some View {

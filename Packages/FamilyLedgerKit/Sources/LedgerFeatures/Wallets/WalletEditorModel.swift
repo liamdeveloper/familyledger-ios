@@ -1,0 +1,80 @@
+import Foundation
+import LedgerCore
+import Observation
+import os
+
+/// The form to create a wallet or edit one.
+@MainActor @Observable
+final class WalletEditorModel {
+    enum Mode {
+        case create
+        case edit(Wallet)
+    }
+
+    /// SF Symbols offered for wallets.
+    static let icons = [
+        "wallet.bifold", "banknote", "creditcard", "building.columns", "dollarsign.circle",
+        "chart.line.uptrend.xyaxis", "bag", "cart", "house", "car", "gift", "person.2",
+    ]
+
+    var name: String
+    var icon: String
+    /// The initial balance as typed. May be negative, e.g. for a credit card.
+    var initialBalanceText: String
+
+    @ObservationIgnored let mode: Mode
+    @ObservationIgnored private let repository: any WalletRepository
+    @ObservationIgnored private let logger = Logger(subsystem: "FamilyLedger", category: "WalletEditor")
+
+    init(mode: Mode, repository: any WalletRepository) {
+        self.mode = mode
+        self.repository = repository
+        switch mode {
+        case .create:
+            name = ""
+            icon = Self.icons[0]
+            initialBalanceText = ""
+        case .edit(let wallet):
+            name = wallet.name
+            icon = wallet.icon
+            initialBalanceText = MoneyInput.editingText(for: wallet.initialBalance)
+        }
+    }
+
+    var isNew: Bool {
+        if case .create = mode { true } else { false }
+    }
+
+    /// An empty field means zero, so a new wallet can be saved with just a name.
+    var initialBalance: Money? {
+        initialBalanceText.trimmingCharacters(in: .whitespaces).isEmpty
+            ? .zero
+            : MoneyInput.parse(initialBalanceText, allowsNegative: true)
+    }
+
+    var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var canSave: Bool { !trimmedName.isEmpty && initialBalance != nil }
+
+    /// Saves to the local cache; it never waits for the server.
+    /// - Returns: `false` if the form is invalid or the repository rejected the write.
+    func save() -> Bool {
+        guard canSave, let initialBalance else { return false }
+        do {
+            switch mode {
+            case .create:
+                try repository.add(Wallet(name: trimmedName, icon: icon, initialBalance: initialBalance))
+            case .edit(let original):
+                var wallet = original
+                wallet.name = trimmedName
+                wallet.icon = icon
+                wallet.initialBalance = initialBalance
+                try repository.update(wallet)
+            }
+            return true
+        } catch {
+            logger.error("Saving wallet failed: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+    }
+}
