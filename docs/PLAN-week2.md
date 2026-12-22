@@ -9,7 +9,7 @@ Trạng thái: **đã duyệt (18/12/2026)**. Dựa trên [SPEC.md](SPEC.md) và
 | Chủ đề | Quyết định |
 |---|---|
 | Ngân sách lặp lại | **Áp dụng từ tháng X:** đặt hạn mức ở tháng 12 thì tháng 1, 2… dùng tiếp tới khi đổi. Đổi ở tháng 2 không làm thay đổi tháng 12 và tháng 1. Bỏ ngân sách cũng "từ tháng này trở đi". |
-| Cảnh báo ngân sách | Trong app (thanh tiến độ vàng ở ≥80%, đỏ ở ≥100%, badge trên tab) **và** thông báo máy khi vừa vượt ngưỡng, mỗi ngưỡng một lần mỗi tháng trên mỗi máy. |
+| Cảnh báo ngân sách | Trong app (thanh tiến độ xanh, cam ở ≥80%, đỏ ở ≥100%, badge trên tab) **và** thông báo máy khi vừa vượt ngưỡng, mỗi ngưỡng một lần mỗi tháng trên mỗi máy. |
 | Điều hướng | 5 tab: **Giao dịch, Báo cáo, Ngân sách, Ví, Cài đặt**. Giao dịch định kỳ nằm trong Cài đặt (cạnh Danh mục). |
 | Nhắc giao dịch định kỳ | 9:00 sáng ngày đến hạn, giờ cố định, không có cài đặt. Xin quyền thông báo khi tạo ngân sách hoặc quy tắc định kỳ đầu tiên, không xin lúc mở app. |
 
@@ -69,7 +69,7 @@ Ba lớp, lớp sau bắt cái lớp trước bỏ sót:
 
 ## 3. Các task
 
-**Tiến độ:** chưa bắt đầu. Kế hoạch duyệt 18/12. Trước T11: user review T6–T10 trên `develop` (xem mục 6).
+**Tiến độ:** chưa bắt đầu. Trước T11 đã sửa 3 lỗi từ lượt test tay 21/12 (WAL-09, UI-02, UI-04 trong `MANUAL-TESTS.md`). Ngày 22/12 làm thêm: giao diện mới (sáng, tối), ví Cash mặc định, danh mục hai cấp (`parentId`), nút thông tin để sửa. T11 cần ghi `parentId` vào hợp đồng dữ liệu; T15 thêm kiểm tra kiểu `parentId` trong rules. Kế hoạch duyệt 18/12. Trước T11: user review T6–T10 trên `develop` (xem mục 6). Đã chạy lại các case cũ trên iOS 18.5, 27.2, xem bố cục trên iPhone Duo và sửa 3 lỗi nhỏ tìm được (kết quả ở cuối `MANUAL-TESTS.md`).
 
 Mỗi task một lần review, một commit (cách commit như T6–T10: hỏi lại user khi bắt đầu tuần). Claude làm, chạy build/test, báo kết quả kèm review map; bạn review rồi commit.
 
