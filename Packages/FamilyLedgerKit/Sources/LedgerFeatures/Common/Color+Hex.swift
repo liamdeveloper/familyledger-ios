@@ -1,6 +1,19 @@
 import SwiftUI
 
 extension Color {
+    /// A color that follows Light and Dark Mode.
+    init(light: String, dark: String) {
+        #if os(iOS)
+        self.init(uiColor: UIColor { traits in
+            UIColor(Color(hex: traits.userInterfaceStyle == .dark ? dark : light))
+        })
+        #else
+        self.init(nsColor: NSColor(name: nil) { appearance in
+            NSColor(Color(hex: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light))
+        })
+        #endif
+    }
+
     /// A color from the `#RRGGBB` strings stored on categories. Invalid strings give gray,
     /// so a bad value in the database never breaks a screen.
     init(hex: String) {

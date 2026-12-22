@@ -11,6 +11,7 @@ public struct RootView: View {
 
     public var body: some View {
         content
+            .tint(Theme.tint)
             .task { await model.start() }
     }
 
@@ -40,7 +41,7 @@ public struct RootView: View {
                 } label: {
                     Text("Try Again", bundle: .module)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AccentButtonStyle())
             }
         case .notConfigured:
             ContentUnavailableView {

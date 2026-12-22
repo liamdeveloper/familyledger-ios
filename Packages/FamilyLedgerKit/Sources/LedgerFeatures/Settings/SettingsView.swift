@@ -20,12 +20,18 @@ struct SettingsView: View {
                     }
                 }
             }
+            .listRowBackground(Theme.card)
             #if DEBUG
             if let networkSwitch {
                 NetworkSwitchSection(model: networkSwitch)
+                    .listRowBackground(Theme.card)
             }
             #endif
         }
+        .ledgerGroupedList()
+        .ledgerSurface()
+        .tabBarSpace()
+        .ledgerScreen()
     }
 }
 

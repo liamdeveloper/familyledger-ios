@@ -64,6 +64,30 @@ struct TransactionGroupingTests {
         #expect(summary.net == 19_950_000)
     }
 
+    /// Bar thresholds: green below 80%, orange from 80%, red from 100%. The percent is rounded
+    /// down, so 99.99% spent is still orange.
+    @Test(arguments: [
+        (Money(minorUnits: 0), Int64(0), SpendingProgress.Level.normal),
+        (3_500_000, 35, .normal),
+        (7_999_999, 79, .normal),
+        (8_000_000, 80, .warning),
+        (9_999_999, 99, .warning),
+        (10_000_000, 100, .exceeded),
+        (10_800_000, 108, .exceeded),
+    ])
+    func spendingProgress(expense: Money, percent: Int64, level: SpendingProgress.Level) {
+        let progress = SpendingProgress(MonthSummary(income: 10_000_000, expense: expense))
+        #expect(progress?.percent == percent)
+        #expect(progress?.level == level)
+    }
+
+    @Test func spendingProgressNeedsIncomeAndNeverOverflows() {
+        #expect(SpendingProgress(MonthSummary(income: .zero, expense: 50_000)) == nil)
+        let huge = Money(minorUnits: .max)
+        #expect(SpendingProgress(MonthSummary(income: huge, expense: huge))?.level == .exceeded)
+        #expect(SpendingProgress(MonthSummary(income: 1, expense: huge))?.level == .exceeded)
+    }
+
     @Test func signedTextShowsDirection() {
         #expect(TransactionListView.signedText(for: transaction("a", 45_000, date: .now)).hasPrefix("-"))
         #expect(TransactionListView.signedText(for: transaction("b", 45_000, kind: .income, date: .now)).hasPrefix("+"))

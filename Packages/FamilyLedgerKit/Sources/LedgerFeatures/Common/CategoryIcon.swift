@@ -1,7 +1,7 @@
 import LedgerCore
 import SwiftUI
 
-/// A category's symbol on a circle of its color. Used in category and transaction lists.
+/// A symbol on a circle of a softened color. Used for categories, wallets and form rows.
 struct CategoryIcon: View {
     let icon: String
     let colorHex: String
@@ -13,6 +13,18 @@ struct CategoryIcon: View {
         self.size = size
     }
 
+    init(_ wallet: Wallet, size: CGFloat = 32) {
+        self.init(icon: wallet.icon, colorHex: Self.walletColors[wallet.icon] ?? "#34C759", size: size)
+    }
+
+    /// Wallets store no color, so each icon has a fixed one.
+    private static let walletColors = [
+        "wallet.bifold": "#FF9500", "banknote": "#34C759", "creditcard": "#FF2D55",
+        "building.columns": "#007AFF", "dollarsign.circle": "#FFCC00",
+        "chart.line.uptrend.xyaxis": "#5856D6", "bag": "#FF2D55", "cart": "#34C759",
+        "house": "#AF52DE", "car": "#007AFF", "gift": "#FF9500", "person.2": "#00C7BE",
+    ]
+
     init(_ category: LedgerCore.Category, size: CGFloat = 32) {
         self.init(icon: category.icon, colorHex: category.colorHex, size: size)
     }
@@ -20,9 +32,9 @@ struct CategoryIcon: View {
     var body: some View {
         Image(systemName: icon)
             .font(.system(size: size * 0.45, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.onLight)
             .frame(width: size, height: size)
-            .background(Circle().fill(Color(hex: colorHex)))
+            .background(Circle().fill(Theme.pastel(colorHex)))
             .accessibilityHidden(true)
     }
 }

@@ -5,16 +5,20 @@ struct IconPicker: View {
     let icons: [String]
     @Binding var selection: String
     let tint: Color
+    @ScaledMetric(relativeTo: .title3) private var scaledSize = 44.0
+
+    /// Grows with the text size, but still leaves room for three columns.
+    private var size: CGFloat { min(scaledSize, 80) }
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 44))], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: size))], spacing: 12) {
             ForEach(icons, id: \.self) { icon in
                 Button {
                     selection = icon
                 } label: {
                     Image(systemName: icon)
-                        .font(.title3)
-                        .frame(width: 44, height: 44)
+                        .font(.system(size: size * 0.45))
+                        .frame(width: size, height: size)
                         .background(
                             Circle().fill(icon == selection ? tint.opacity(0.2) : .clear)
                         )

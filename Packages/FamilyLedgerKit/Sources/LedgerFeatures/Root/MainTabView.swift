@@ -22,12 +22,22 @@ struct MainTabView: View {
                     NavigationStack {
                         content(of: tab)
                             .navigationTitle(tab.title)
+                            .inlineNavigationTitle()
+                            // Tabs have no text fields. On a wide screen they show around a sheet,
+                            // and its keyboard would push the buttons up.
+                            .ignoresSafeArea(.keyboard)
                     }
+                    .ledgerNavigation()
+                    .hidingSystemTabBar()
                 } label: {
                     Label(tab.title, systemImage: tab.systemImage)
                 }
             }
         }
+        .overlay(alignment: .bottom) {
+            LedgerTabBar(selection: $selectedTab)
+        }
+        .ignoresSafeArea(.keyboard)
     }
 
     @ViewBuilder

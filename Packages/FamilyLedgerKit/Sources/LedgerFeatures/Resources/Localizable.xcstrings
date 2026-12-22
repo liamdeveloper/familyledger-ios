@@ -1,12 +1,12 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Add a wallet for each place you keep money, like cash or a bank account." : {},
+    "Add a wallet in the Wallets tab before adding transactions." : {},
     "Add Category" : {},
     "Add GoogleService-Info.plist to App/Resources, then build again." : {},
     "Add Transaction" : {},
     "Add Wallet" : {},
-    "Add a wallet for each place you keep money, like cash or a bank account." : {},
-    "Add a wallet in the Wallets tab before adding transactions." : {},
     "Amount" : {},
     "Archive" : {},
     "Archived" : {},
@@ -23,6 +23,7 @@
     "Date" : {},
     "Delete" : {},
     "Done" : {},
+    "Edit %@" : {},
     "Edit Category" : {},
     "Edit Transaction" : {},
     "Edit Wallet" : {},
