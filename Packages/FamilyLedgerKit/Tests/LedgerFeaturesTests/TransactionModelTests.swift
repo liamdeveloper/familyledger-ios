@@ -103,6 +103,21 @@ struct TransactionListModelTests {
         #expect(model.month == MonthKey(year: 2027, month: 1))
     }
 
+    @Test func editorOpensOnlyAfterWalletsAndCategoriesLoaded() async {
+        let model = makeModel()
+        #expect(!model.canOpenEditor)
+
+        await observing(model.observeWallets) {
+            await waitUntil { !model.wallets.isEmpty }
+        }
+        #expect(!model.canOpenEditor)
+
+        await observing(model.observeCategories) {
+            await waitUntil { model.canOpenEditor }
+        }
+        #expect(!model.categories.isEmpty)
+    }
+
     @Test func deleteRestoresTheWalletBalance() async throws {
         try repositories.transactions.add(transaction("t", 30_000, date: Sample.date(2026, 12, 10)))
         #expect(await storedWallets(repositories)[Sample.cash.id]?.balance == 70_000)

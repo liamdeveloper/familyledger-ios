@@ -45,6 +45,7 @@ struct TransactionListView: View {
                         Image(systemName: "plus")
                     }
                 }
+                .disabled(!model.canOpenEditor)
             }
         }
         .sheet(item: $editorRoute) { route in
@@ -86,6 +87,7 @@ struct TransactionListView: View {
                     Text("Add Transaction", bundle: .module)
                 }
                 .buttonStyle(.borderedProminent)
+                .disabled(!model.canOpenEditor)
             }
         }
     }
@@ -175,7 +177,7 @@ struct TransactionListView: View {
         let category = model.category(id: transaction.categoryId)
         let wallet = model.wallet(id: transaction.walletId)
         return Button {
-            editorRoute = .edit(transaction)
+            if model.canOpenEditor { editorRoute = .edit(transaction) }
         } label: {
             HStack(spacing: 12) {
                 CategoryIcon(icon: category?.icon ?? "questionmark", colorHex: category?.colorHex ?? "#8E8E93")

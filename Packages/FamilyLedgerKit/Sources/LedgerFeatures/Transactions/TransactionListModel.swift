@@ -13,6 +13,8 @@ final class TransactionListModel {
     private(set) var loadedMonth: MonthKey?
     private(set) var wallets: [Wallet] = []
     private(set) var categories: [LedgerCore.Category] = []
+    private var hasLoadedWallets = false
+    private var hasLoadedCategories = false
     private(set) var loadFailed = false
     var writeFailed = false
 
@@ -29,6 +31,10 @@ final class TransactionListModel {
     }
 
     var hasLoaded: Bool { loadedMonth == month }
+
+    /// The form copies the wallets and categories when it opens, so it must not open before
+    /// both have arrived: it would stay empty.
+    var canOpenEditor: Bool { hasLoadedWallets && hasLoadedCategories }
 
     var dayGroups: [TransactionDayGroup] { TransactionDayGroup.groups(transactions, calendar: calendar) }
 
@@ -71,7 +77,10 @@ final class TransactionListModel {
 
     func observeWallets() async {
         do {
-            for try await wallets in repositories.wallets.wallets() { self.wallets = wallets }
+            for try await wallets in repositories.wallets.wallets() {
+                self.wallets = wallets
+                hasLoadedWallets = true
+            }
         } catch {
             logger.error("Wallet stream failed: \(error.localizedDescription, privacy: .public)")
             loadFailed = true
@@ -80,7 +89,10 @@ final class TransactionListModel {
 
     func observeCategories() async {
         do {
-            for try await categories in repositories.categories.categories() { self.categories = categories }
+            for try await categories in repositories.categories.categories() {
+                self.categories = categories
+                hasLoadedCategories = true
+            }
         } catch {
             logger.error("Category stream failed: \(error.localizedDescription, privacy: .public)")
             loadFailed = true
