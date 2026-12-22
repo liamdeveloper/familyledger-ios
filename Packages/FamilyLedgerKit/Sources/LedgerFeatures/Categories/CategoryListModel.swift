@@ -2,7 +2,7 @@ import LedgerCore
 import Observation
 import os
 
-/// Categories of one kind (expense or income) at a time, split into active and archived.
+/// Categories of one kind (expense or income) at a time, split into visible and hidden.
 @MainActor @Observable
 final class CategoryListModel {
     var kind: TransactionKind = .expense
@@ -19,8 +19,8 @@ final class CategoryListModel {
     }
 
     /// Already sorted by name: the repository promises that order.
-    var activeCategories: [LedgerCore.Category] { categories.filter { $0.kind == kind && !$0.isArchived } }
-    var archivedCategories: [LedgerCore.Category] { categories.filter { $0.kind == kind && $0.isArchived } }
+    var visibleGroups: [CategoryTree.Group] { CategoryTree(categories).visibleGroups(of: kind) }
+    var hiddenGroups: [CategoryTree.Group] { CategoryTree(categories).hiddenGroups(of: kind) }
 
     func observe() async {
         do {
@@ -34,7 +34,7 @@ final class CategoryListModel {
         }
     }
 
-    /// Archived categories disappear from the transaction form; past transactions keep them.
+    /// Hidden categories, and the children of hidden parents, disappear from the transaction form; past transactions keep them.
     func setArchived(_ isArchived: Bool, for category: LedgerCore.Category) {
         var updated = category
         updated.isArchived = isArchived

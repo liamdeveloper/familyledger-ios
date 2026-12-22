@@ -16,7 +16,7 @@ final class CategoryEditorModel {
         "house", "bolt", "drop", "wifi", "phone", "tv", "gamecontroller", "film",
         "book", "graduationcap", "cross.case", "heart", "pawprint", "figure.run", "tshirt", "scissors",
         "gift", "banknote", "creditcard", "chart.line.uptrend.xyaxis", "briefcase", "person.2",
-        "wrench.and.screwdriver", "ellipsis.circle",
+        "wrench.and.screwdriver", "sofa", "doc.text", "ellipsis.circle",
     ]
 
     /// Category colors, as stored in Firestore.
@@ -28,20 +28,32 @@ final class CategoryEditorModel {
     var name: String
     var icon: String
     var colorHex: String
+    /// `nil` for a category at the top level.
+    var parentId: LedgerCore.Category.ID?
     /// Fixed once the category exists: its transactions store their own kind, and an expense
     /// filed under an income category would put it in the wrong report.
     let kind: TransactionKind
+
+    /// Top-level categories of the same kind that this one can go under. Empty for a category that
+    /// has children, because there are only two levels.
+    @ObservationIgnored let availableParents: [LedgerCore.Category]
+    @ObservationIgnored let hasChildren: Bool
 
     @ObservationIgnored let mode: Mode
     @ObservationIgnored private let repository: any CategoryRepository
     @ObservationIgnored private let logger = Logger(subsystem: "FamilyLedger", category: "CategoryEditor")
 
-    init(mode: Mode, repository: any CategoryRepository) {
+    /// - Parameter categories: All categories, hidden ones included.
+    init(mode: Mode, categories: [LedgerCore.Category], repository: any CategoryRepository) {
         self.mode = mode
         self.repository = repository
+        let tree = CategoryTree(categories)
         switch mode {
         case .create(let kind):
             self.kind = kind
+            parentId = nil
+            hasChildren = false
+            availableParents = tree.visibleGroups(of: kind).map(\.category)
             name = ""
             icon = Self.icons[0]
             colorHex = Self.colors[0]
@@ -50,6 +62,13 @@ final class CategoryEditorModel {
             name = category.name
             icon = category.icon
             colorHex = category.colorHex
+            // Not the stored ID: it may point to a category that cannot be a parent.
+            let parent = tree.parent(of: category)
+            parentId = parent?.id
+            hasChildren = !tree.children(of: category).isEmpty
+            availableParents = hasChildren ? [] : tree.visibleGroups(of: category.kind, keeping: parent?.id)
+                .map(\.category)
+                .filter { $0.id != category.id && tree.parent(of: $0) == nil }
         }
     }
 
@@ -67,12 +86,13 @@ final class CategoryEditorModel {
         do {
             switch mode {
             case .create:
-                try repository.add(LedgerCore.Category(name: trimmedName, kind: kind, icon: icon, colorHex: colorHex))
+                try repository.add(LedgerCore.Category(name: trimmedName, kind: kind, icon: icon, colorHex: colorHex, parentId: parentId))
             case .edit(let original):
                 var category = original
                 category.name = trimmedName
                 category.icon = icon
                 category.colorHex = colorHex
+                category.parentId = parentId
                 try repository.update(category)
             }
             return true

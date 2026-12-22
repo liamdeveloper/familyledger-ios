@@ -1,7 +1,7 @@
 import LedgerCore
 import SwiftUI
 
-/// Expense or income categories. Tap to edit, swipe to archive or restore.
+/// Expense or income categories. The info button edits a category, a swipe hides or shows it.
 struct CategoryListView: View {
     private enum EditorRoute: Identifiable {
         case create(TransactionKind)
@@ -25,28 +25,41 @@ struct CategoryListView: View {
     }
 
     var body: some View {
-        content
-            .navigationTitle(Text("Categories", bundle: .module))
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        editorRoute = .create(model.kind)
-                    } label: {
-                        Label {
-                            Text("Add Category", bundle: .module)
-                        } icon: {
-                            Image(systemName: "plus")
-                        }
+        VStack(spacing: 0) {
+            KindPicker(selection: $model.kind)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+            content
+                .ledgerSurface()
+                .tabBarSpace()
+        }
+        .ledgerScreen()
+        .navigationTitle(Text("Categories", bundle: .module))
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    editorRoute = .create(model.kind)
+                } label: {
+                    Label {
+                        Text("Add Category", bundle: .module)
+                    } icon: {
+                        Image(systemName: "plus")
                     }
                 }
             }
-            .sheet(item: $editorRoute) { route in
-                NavigationStack {
-                    CategoryEditorView(model: CategoryEditorModel(mode: mode(for: route), repository: repository))
-                }
+        }
+        .sheet(item: $editorRoute) { route in
+            NavigationStack {
+                CategoryEditorView(model: CategoryEditorModel(
+                    mode: mode(for: route),
+                    categories: model.categories,
+                    repository: repository
+                ))
             }
-            .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $model.writeFailed) {}
-            .task { await model.observe() }
+            .ledgerNavigation()
+        }
+        .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $model.writeFailed) {}
+        .task { await model.observe() }
     }
 
     @ViewBuilder
@@ -69,70 +82,82 @@ struct CategoryListView: View {
     private var list: some View {
         List {
             Section {
-                Picker(selection: $model.kind) {
-                    ForEach(TransactionKind.displayOrder, id: \.self) { kind in
-                        Text(verbatim: kind.title).tag(kind)
+                ForEach(model.visibleGroups) { group in
+                    row(for: group.category)
+                        .swipeActions { hideButton(for: group.category) }
+                    ForEach(group.children) { child in
+                        row(for: child, isChild: true)
+                            .swipeActions { hideButton(for: child) }
                     }
-                } label: {
-                    Text("Type", bundle: .module)
-                }
-                .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
-            }
-            Section {
-                ForEach(model.activeCategories) { category in
-                    row(for: category)
-                        .swipeActions {
-                            Button {
-                                model.setArchived(true, for: category)
-                            } label: {
-                                Label {
-                                    Text("Archive", bundle: .module)
-                                } icon: {
-                                    Image(systemName: "archivebox")
-                                }
-                            }
-                            .tint(.orange)
-                        }
                 }
             }
-            if !model.archivedCategories.isEmpty {
+            .listSectionSeparator(.hidden)
+            if !model.hiddenGroups.isEmpty {
                 Section {
-                    ForEach(model.archivedCategories) { category in
-                        row(for: category)
+                    ForEach(model.hiddenGroups) { group in
+                        row(for: group.category, hiddenChildren: group.children)
                             .opacity(0.6)
-                            .swipeActions {
-                                Button {
-                                    model.setArchived(false, for: category)
-                                } label: {
-                                    Label {
-                                        Text("Restore", bundle: .module)
-                                    } icon: {
-                                        Image(systemName: "arrow.uturn.backward")
-                                    }
-                                }
-                                .tint(.blue)
-                            }
+                            .swipeActions { showButton(for: group.category) }
                     }
                 } header: {
-                    Text("Archived", bundle: .module)
+                    Text("Hidden", bundle: .module)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.inkSecondary)
+                        .listRowInsets(EdgeInsets(top: 12, leading: 20, bottom: 4, trailing: 20))
                 }
+                .listSectionSeparator(.hidden)
             }
         }
+        .ledgerList()
+        .contentMargins(.top, 14, for: .scrollContent)
     }
 
-    private func row(for category: LedgerCore.Category) -> some View {
+    /// - Parameter hiddenChildren: Listed under a hidden parent, because they are hidden with it.
+    private func row(
+        for category: LedgerCore.Category,
+        isChild: Bool = false,
+        hiddenChildren: [LedgerCore.Category] = []
+    ) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                CategoryLabel(category: category, isChild: isChild)
+                if !hiddenChildren.isEmpty {
+                    Text(verbatim: hiddenChildren.map(\.name).formatted(.list(type: .and)))
+                        .font(.caption)
+                        .foregroundStyle(Theme.inkSecondary)
+                        .padding(.leading, 54)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            InfoButton(name: category.name) { editorRoute = .edit(category) }
+        }
+        .ledgerRow(trailing: 8)
+    }
+
+    private func hideButton(for category: LedgerCore.Category) -> some View {
         Button {
-            editorRoute = .edit(category)
+            model.setArchived(true, for: category)
         } label: {
             Label {
-                Text(verbatim: category.name)
+                Text("Hide", bundle: .module)
             } icon: {
-                CategoryIcon(category)
+                Image(systemName: "eye.slash")
             }
         }
-        .tint(.primary)
+        .tint(.orange)
+    }
+
+    private func showButton(for category: LedgerCore.Category) -> some View {
+        Button {
+            model.setArchived(false, for: category)
+        } label: {
+            Label {
+                Text("Show", bundle: .module)
+            } icon: {
+                Image(systemName: "eye")
+            }
+        }
+        .tint(.blue)
     }
 
     private func mode(for route: EditorRoute) -> CategoryEditorModel.Mode {

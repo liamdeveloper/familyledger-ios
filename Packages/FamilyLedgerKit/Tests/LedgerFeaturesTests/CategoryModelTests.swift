@@ -10,7 +10,7 @@ struct CategoryListModelTests {
     let oldHobby = LedgerCore.Category(id: .init(rawValue: "hobby"), name: "Hobby", kind: .expense, icon: "film", colorHex: "#5856D6", isArchived: true)
     let salary = LedgerCore.Category(id: .init(rawValue: "salary"), name: "Salary", kind: .income, icon: "banknote", colorHex: "#34C759")
 
-    @Test func filtersByKindAndArchiveStateKeepingNameOrder() async {
+    @Test func filtersByKindAndHiddenStateKeepingNameOrder() async {
         let store = InMemoryLedgerStore(categories: [food, bills, oldHobby, salary])
         let model = CategoryListModel(repository: InMemoryCategoryRepository(store: store))
 
@@ -19,28 +19,44 @@ struct CategoryListModelTests {
         }
 
         #expect(model.kind == .expense)
-        #expect(model.activeCategories.map(\.name) == ["Bills", "Food"])
-        #expect(model.archivedCategories.map(\.name) == ["Hobby"])
+        #expect(model.visibleGroups.map(\.category.name) == ["Bills", "Food"])
+        #expect(model.hiddenGroups.map(\.category.name) == ["Hobby"])
 
         model.kind = .income
-        #expect(model.activeCategories.map(\.name) == ["Salary"])
-        #expect(model.archivedCategories.isEmpty)
+        #expect(model.visibleGroups.map(\.category.name) == ["Salary"])
+        #expect(model.hiddenGroups.isEmpty)
     }
 
-    @Test func archiveAndRestore() async {
+    @Test func hideAndShow() async {
         let store = InMemoryLedgerStore(categories: [food, bills])
         let model = CategoryListModel(repository: InMemoryCategoryRepository(store: store))
 
         await observing(model.observe) {
             await waitUntil { model.hasLoaded }
             model.setArchived(true, for: food)
-            await waitUntil { model.archivedCategories.map(\.id) == [food.id] }
-            #expect(model.activeCategories.map(\.id) == [bills.id])
+            await waitUntil { model.hiddenGroups.map(\.id) == [food.id] }
+            #expect(model.visibleGroups.map(\.id) == [bills.id])
 
-            model.setArchived(false, for: model.archivedCategories[0])
-            await waitUntil { model.archivedCategories.isEmpty }
+            model.setArchived(false, for: model.hiddenGroups[0].category)
+            await waitUntil { model.hiddenGroups.isEmpty }
         }
         #expect(!model.writeFailed)
+    }
+
+    @Test func hidingAParentWritesOnlyTheParent() async throws {
+        let rent = LedgerCore.Category(name: "Rent", kind: .expense, icon: "house", colorHex: "#FFCC00", parentId: bills.id)
+        let store = InMemoryLedgerStore(categories: [bills, rent])
+        let model = CategoryListModel(repository: InMemoryCategoryRepository(store: store))
+
+        await observing(model.observe) {
+            await waitUntil { model.hasLoaded }
+            #expect(model.visibleGroups.first?.children.map(\.name) == ["Rent"])
+            model.setArchived(true, for: bills)
+            await waitUntil { model.visibleGroups.isEmpty }
+        }
+
+        #expect(model.hiddenGroups.map(\.all.count) == [2])
+        #expect(model.categories.first { $0.id == rent.id }?.isArchived == false)
     }
 
     @Test func rejectedWriteIsReported() {
@@ -56,7 +72,7 @@ struct CategoryListModelTests {
 struct CategoryEditorModelTests {
     @Test func createsCategoryOfTheChosenKind() async throws {
         let repository = InMemoryCategoryRepository(store: InMemoryLedgerStore())
-        let model = CategoryEditorModel(mode: .create(.income), repository: repository)
+        let model = CategoryEditorModel(mode: .create(.income), categories: [], repository: repository)
         #expect(model.isNew)
         #expect(!model.canSave)
 
@@ -78,7 +94,7 @@ struct CategoryEditorModelTests {
     @Test func editKeepsKindIdentityAndDefaultFlag() async throws {
         let groceries = LedgerCore.Category(name: "Groceries", kind: .expense, icon: "cart", colorHex: "#34C759", isDefault: true)
         let repository = InMemoryCategoryRepository(store: InMemoryLedgerStore(categories: [groceries]))
-        let model = CategoryEditorModel(mode: .edit(groceries), repository: repository)
+        let model = CategoryEditorModel(mode: .edit(groceries), categories: [groceries], repository: repository)
         #expect(model.name == "Groceries")
         #expect(model.kind == .expense)
 
@@ -95,8 +111,68 @@ struct CategoryEditorModelTests {
         #expect(saved.isDefault)
     }
 
+    private let bills = LedgerCore.Category(id: .init(rawValue: "bills"), name: "Bills", kind: .expense, icon: "bolt", colorHex: "#FFCC00")
+    private let food = LedgerCore.Category(id: .init(rawValue: "food"), name: "Food", kind: .expense, icon: "fork.knife", colorHex: "#FF9500")
+    private let salary = LedgerCore.Category(id: .init(rawValue: "salary"), name: "Salary", kind: .income, icon: "banknote", colorHex: "#34C759")
+    private var rent: LedgerCore.Category {
+        LedgerCore.Category(id: .init(rawValue: "rent"), name: "Rent", kind: .expense, icon: "house", colorHex: "#FFCC00", parentId: bills.id)
+    }
+
+    @Test func offersOnlyTopLevelParentsOfTheSameKind() {
+        let categories = [bills, food, rent, salary]
+        let repository = InMemoryCategoryRepository(store: InMemoryLedgerStore(categories: categories))
+
+        let new = CategoryEditorModel(mode: .create(.expense), categories: categories, repository: repository)
+        #expect(new.availableParents.map(\.name) == ["Bills", "Food"])
+        #expect(new.parentId == nil)
+
+        let child = CategoryEditorModel(mode: .edit(rent), categories: categories, repository: repository)
+        #expect(child.availableParents.map(\.name) == ["Bills", "Food"])
+        #expect(child.parentId == bills.id)
+
+        let childless = CategoryEditorModel(mode: .edit(food), categories: categories, repository: repository)
+        #expect(childless.availableParents.map(\.name) == ["Bills"])
+
+        let parent = CategoryEditorModel(mode: .edit(bills), categories: categories, repository: repository)
+        #expect(parent.hasChildren)
+        #expect(parent.availableParents.isEmpty)
+    }
+
+    @Test func childOfAHiddenParentKeepsItWhenSaved() async throws {
+        var hiddenBills = bills
+        hiddenBills.isArchived = true
+        let categories = [hiddenBills, food, rent]
+        let repository = InMemoryCategoryRepository(store: InMemoryLedgerStore(categories: categories))
+        let model = CategoryEditorModel(mode: .edit(rent), categories: categories, repository: repository)
+
+        #expect(model.availableParents.map(\.name) == ["Bills", "Food"])
+        model.name = "House rent"
+        #expect(model.save())
+
+        var iterator = repository.categories().makeAsyncIterator()
+        let saved = try await iterator.next()?.first { $0.id == rent.id }
+        #expect(saved?.name == "House rent")
+        #expect(saved?.parentId == bills.id)
+    }
+
+    @Test func savesAndClearsTheParent() async throws {
+        let repository = InMemoryCategoryRepository(store: InMemoryLedgerStore(categories: [bills]))
+        let new = CategoryEditorModel(mode: .create(.expense), categories: [bills], repository: repository)
+        new.name = "Gas"
+        new.parentId = bills.id
+        #expect(new.save())
+        var iterator = repository.categories().makeAsyncIterator()
+        let gas = try #require(try await iterator.next()?.first { $0.name == "Gas" })
+        #expect(gas.parentId == bills.id)
+
+        let edit = CategoryEditorModel(mode: .edit(gas), categories: [bills, gas], repository: repository)
+        edit.parentId = nil
+        #expect(edit.save())
+        #expect(try await iterator.next()?.first { $0.name == "Gas" }?.parentId == nil)
+    }
+
     @Test func blankNameCannotSave() {
-        let model = CategoryEditorModel(mode: .create(.expense), repository: InMemoryCategoryRepository(store: InMemoryLedgerStore()))
+        let model = CategoryEditorModel(mode: .create(.expense), categories: [], repository: InMemoryCategoryRepository(store: InMemoryLedgerStore()))
         model.name = "   "
 
         #expect(!model.canSave)
