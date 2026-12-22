@@ -285,6 +285,24 @@ struct TransactionEditorModelTests {
         #expect(editing.canSave)
     }
 
+    @Test func offersChildrenUnderTheirParentAndAcceptsBoth() {
+        let bakery = LedgerCore.Category(id: .init(rawValue: "bakery"), name: "Bakery", kind: .expense, icon: "bag", colorHex: "#FF9500", parentId: food.id)
+        let editor = TransactionEditorModel(
+            mode: .create, wallets: [Sample.cash], categories: [bakery, food, salary],
+            repository: repositories.transactions, userID: Sample.user, latestVersion: { _ in nil }
+        )
+        editor.amountText = "1000"
+        #expect(editor.categoryGroups.map { $0.all.map(\.name) } == [["Food", "Bakery"]])
+
+        editor.categoryId = food.id
+        #expect(editor.canSave)
+        #expect(editor.selectedParent == nil)
+
+        editor.categoryId = bakery.id
+        #expect(editor.canSave)
+        #expect(editor.selectedParent?.id == food.id)
+    }
+
     @Test func editMovesMoneyBetweenWallets() async throws {
         let original = transaction("t", 30_000, date: Sample.date(2026, 12, 10))
         try repositories.transactions.add(original)

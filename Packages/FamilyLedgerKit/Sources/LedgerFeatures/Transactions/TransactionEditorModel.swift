@@ -94,10 +94,20 @@ final class TransactionEditorModel {
         wallets.filter { !$0.isArchived || $0.id == originalWalletId }
     }
 
-    /// Active categories of the selected kind, plus the transaction's own category if archived.
-    var availableCategories: [LedgerCore.Category] {
-        categories.filter { $0.kind == kind && (!$0.isArchived || $0.id == originalCategoryId) }
+    /// Visible categories of the selected kind, plus the transaction's own category if hidden.
+    var categoryGroups: [CategoryTree.Group] {
+        CategoryTree(categories).visibleGroups(of: kind, keeping: originalCategoryId)
     }
+
+    var availableCategories: [LedgerCore.Category] { categoryGroups.flatMap(\.all) }
+
+    var selectedCategory: LedgerCore.Category? { categoryId.flatMap(category(id:)) }
+
+    var selectedParent: LedgerCore.Category? {
+        selectedCategory.flatMap { CategoryTree(categories).parent(of: $0) }
+    }
+
+    var selectedWallet: Wallet? { wallets.first { $0.id == walletId } }
 
     var canSave: Bool {
         amount != nil

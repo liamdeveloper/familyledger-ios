@@ -17,46 +17,68 @@ struct TransactionListView: View {
 
     @State private var model: TransactionListModel
     @State private var editorRoute: EditorRoute?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(repositories: LedgerRepositories, userID: UserID) {
         _model = State(initialValue: TransactionListModel(repositories: repositories, userID: userID))
     }
 
     var body: some View {
-        // One List in every state, with the month bar as its first row: it keeps the standard
-        // large-title behavior, which a bar pinned above the list would cover.
-        List {
-            Section {
-                monthBar
-            }
-            if model.hasLoaded {
-                dayGroups
-            }
-        }
-        .overlay { emptyState }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    editorRoute = .create
-                } label: {
-                    Label {
-                        Text("Add Transaction", bundle: .module)
-                    } icon: {
-                        Image(systemName: "plus")
-                    }
+        VStack(spacing: 0) {
+            if !dynamicTypeSize.isAccessibilitySize { header }
+            List {
+                if dynamicTypeSize.isAccessibilitySize { header.headerRow() }
+                if model.hasLoaded && !model.transactions.isEmpty {
+                    dayGroups
+                } else {
+                    emptyState
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 24)
+                        .ledgerRow()
                 }
-                .disabled(!model.canOpenEditor)
             }
+            .ledgerList()
+            // Lets the last row scroll clear of the add button.
+            .contentMargins(.bottom, 88, for: .scrollContent)
+            .ledgerSurface()
+            .overlay(alignment: .bottomTrailing) { addButton }
+            .tabBarSpace()
         }
+        .ledgerScreen()
+        .toolbar { monthBar }
         .sheet(item: $editorRoute) { route in
             NavigationStack {
                 TransactionEditorView(model: editorModel(for: route), hasActiveWallet: model.hasActiveWallet)
             }
+            .ledgerNavigation()
         }
         .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $model.writeFailed) {}
         .task(id: model.month) { await model.observeTransactions() }
         .task { await model.observeWallets() }
         .task { await model.observeCategories() }
+    }
+
+    private var header: some View {
+        MonthHeader(summary: model.hasLoaded ? model.summary : MonthSummary(), hasLoaded: model.hasLoaded)
+    }
+
+    private var addButton: some View {
+        Button {
+            editorRoute = .create
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(Theme.onLight)
+                .frame(width: 58, height: 58)
+                .background(Circle().fill(Theme.accent))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!model.canOpenEditor)
+        .shadow(color: .black.opacity(0.3), radius: 8, y: 6)
+        .accessibilityLabel(Text("Add Transaction", bundle: .module))
+        .padding(.trailing, 20)
+        .padding(.bottom, 16)
     }
 
     @ViewBuilder
@@ -80,69 +102,40 @@ struct TransactionListView: View {
                 }
             } description: {
                 Text("Transactions you add for this month appear here.", bundle: .module)
-            } actions: {
-                Button {
-                    editorRoute = .create
-                } label: {
-                    Text("Add Transaction", bundle: .module)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(!model.canOpenEditor)
             }
         }
     }
 
-    private var monthBar: some View {
-        VStack(spacing: 8) {
-            HStack {
-                Button {
-                    model.showPreviousMonth()
-                } label: {
-                    Label {
-                        Text("Previous Month", bundle: .module)
-                    } icon: {
-                        Image(systemName: "chevron.left")
-                    }
-                    .labelStyle(.iconOnly)
-                }
-                .buttonStyle(.borderless)
-                Spacer()
-                Text(model.month.firstDay(in: model.calendar), format: .dateTime.month(.wide).year())
-                    .font(.headline)
-                Spacer()
-                Button {
-                    model.showNextMonth()
-                } label: {
-                    Label {
-                        Text("Next Month", bundle: .module)
-                    } icon: {
-                        Image(systemName: "chevron.right")
-                    }
-                    .labelStyle(.iconOnly)
-                }
-                .buttonStyle(.borderless)
-            }
-            if model.hasLoaded {
-                HStack {
-                    summaryItem(Text("Income", bundle: .module), amount: model.summary.income, color: model.summary.income == .zero ? .primary : .green)
-                    summaryItem(Text("Expense", bundle: .module), amount: model.summary.expense, color: model.summary.expense == .zero ? .primary : .red)
-                    summaryItem(Text("Net", bundle: .module), amount: model.summary.net, color: .primary)
+    @ToolbarContentBuilder
+    private var monthBar: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button {
+                model.showPreviousMonth()
+            } label: {
+                Label {
+                    Text("Previous Month", bundle: .module)
+                } icon: {
+                    Image(systemName: "chevron.left")
                 }
             }
         }
-        .padding(.vertical, 4)
-    }
-
-    private func summaryItem(_ title: Text, amount: Money, color: Color) -> some View {
-        VStack(spacing: 2) {
-            title.font(.caption).foregroundStyle(.secondary)
-            Text(verbatim: amount.formatted())
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(color)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+        ToolbarItem(placement: .principal) {
+            Text(model.month.firstDay(in: model.calendar), format: .dateTime.month(.wide).year())
+                .font(.headline)
+                .foregroundStyle(Theme.onHeader)
+                .accessibilityAddTraits(.isHeader)
         }
-        .frame(maxWidth: .infinity)
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                model.showNextMonth()
+            } label: {
+                Label {
+                    Text("Next Month", bundle: .module)
+                } icon: {
+                    Image(systemName: "chevron.right")
+                }
+            }
+        }
     }
 
     private var dayGroups: some View {
@@ -150,6 +143,7 @@ struct TransactionListView: View {
             Section {
                 ForEach(group.transactions) { transaction in
                     row(for: transaction)
+                        .ledgerRow()
                         .swipeActions {
                             Button(role: .destructive) {
                                 model.delete(transaction)
@@ -163,14 +157,41 @@ struct TransactionListView: View {
                         }
                 }
             } header: {
-                HStack {
-                    Text(group.day, format: .dateTime.weekday(.wide).day().month())
-                    Spacer()
-                    Text(verbatim: group.net.formatted())
-                        .monospacedDigit()
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        dayTitle(group)
+                        Spacer()
+                        dayNet(group)
+                    }
+                    VStack(alignment: .leading) {
+                        dayTitle(group)
+                        dayNet(group)
+                    }
                 }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.inkSecondary)
+                .listRowInsets(EdgeInsets(top: 12, leading: 20, bottom: 4, trailing: 20))
             }
+            .listSectionSeparator(.hidden)
         }
+    }
+
+    private func dayTitle(_ group: TransactionDayGroup) -> some View {
+        Text(group.day, format: .dateTime.weekday(.wide).day().month())
+    }
+
+    private func dayNet(_ group: TransactionDayGroup) -> some View {
+        Text(verbatim: group.net.formatted())
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
+    /// Puts the amount under the category at accessibility text sizes, where they don't fit side by side.
+    private var rowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 12))
     }
 
     private func row(for transaction: LedgerTransaction) -> some View {
@@ -180,21 +201,28 @@ struct TransactionListView: View {
             if model.canOpenEditor { editorRoute = .edit(transaction) }
         } label: {
             HStack(spacing: 12) {
-                CategoryIcon(icon: category?.icon ?? "questionmark", colorHex: category?.colorHex ?? "#8E8E93")
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: category?.name ?? "—")
-                    Text(verbatim: transaction.note.isEmpty ? (wallet?.name ?? "") : transaction.note)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                CategoryIcon(icon: category?.icon ?? "questionmark", colorHex: category?.colorHex ?? "#8E8E93", size: 42)
+                rowLayout {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: category?.name ?? "—")
+                            .fontWeight(.semibold)
+                        Text(verbatim: transaction.note.isEmpty ? (wallet?.name ?? "") : transaction.note)
+                            .font(.caption)
+                            .foregroundStyle(Theme.inkSecondary)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(verbatim: Self.signedText(for: transaction))
+                        .fontWeight(transaction.kind == .income ? .bold : .semibold)
+                        .monospacedDigit()
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(transaction.kind == .income ? Theme.income : Theme.ink)
                 }
-                Spacer()
-                Text(verbatim: Self.signedText(for: transaction))
-                    .monospacedDigit()
-                    .foregroundStyle(transaction.kind == .income ? .green : .primary)
             }
+            .contentShape(Rectangle())
         }
-        .tint(.primary)
+        .buttonStyle(.plain)
     }
 
     /// `+₫50.000` for income, `-₫50.000` for expense.
