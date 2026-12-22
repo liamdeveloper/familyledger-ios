@@ -188,6 +188,6 @@ public final class InMemoryLedgerStore: Sendable {
     private func sortedTransactions(_ state: State, in month: MonthKey) -> [LedgerTransaction] {
         state.transactions.values
             .filter { MonthKey(date: $0.date, calendar: calendar) == month }
-            .sorted { ($0.date, $0.createdAt) > ($1.date, $1.createdAt) }
+            .sortedNewestFirst()
     }
 }

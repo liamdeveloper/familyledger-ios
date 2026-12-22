@@ -32,7 +32,9 @@ struct FirestoreTransactionRepository: TransactionRepository, @unchecked Sendabl
                 .whereField(Field.monthKey, isEqualTo: month.rawValue)
                 .order(by: Field.date, descending: true),
             logger: logger,
-            decode: LedgerTransaction.init
+            decode: LedgerTransaction.init,
+            // Firestore orders equal dates by document ID, which is random.
+            sort: { $0.sortedNewestFirst() }
         )
     }
 
