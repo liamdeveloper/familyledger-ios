@@ -105,7 +105,7 @@ struct TransactionEditorView: View {
                 if let amount = model.amount {
                     Text(verbatim: amount.formatted())
                 } else if !model.amountText.isEmpty {
-                    Text("Enter a whole number of đồng greater than zero.", bundle: .module)
+                    Text("Enter a whole number of đồng greater than zero, up to 15 digits.", bundle: .module)
                         .foregroundStyle(.red)
                 }
             }

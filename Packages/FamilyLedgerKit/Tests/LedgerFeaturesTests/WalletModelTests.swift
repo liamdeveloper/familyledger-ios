@@ -34,6 +34,16 @@ struct WalletListModelTests {
         }
     }
 
+    @Test func totalOfHugeBalancesDoesNotCrash() async {
+        let huge = Wallet(name: "Huge", icon: "banknote", initialBalance: 4_700_000_000_000_000_000)
+        let huge2 = Wallet(name: "Huge 2", icon: "banknote", initialBalance: 4_700_000_000_000_000_000)
+        let model = WalletListModel(repository: InMemoryWalletRepository(store: InMemoryLedgerStore(wallets: [huge, huge2])))
+        await observing(model.observe) {
+            await waitUntil { model.hasLoaded }
+            #expect(model.totalBalance == Money(minorUnits: .max))
+        }
+    }
+
     @Test func archiveAndRestoreUpdateTheList() async {
         let store = InMemoryLedgerStore(wallets: [Sample.cash, Sample.bank])
         let model = WalletListModel(repository: InMemoryWalletRepository(store: store))

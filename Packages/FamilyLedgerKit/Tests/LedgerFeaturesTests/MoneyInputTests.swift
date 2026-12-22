@@ -11,12 +11,13 @@ struct MoneyInputTests {
         ("1\u{00A0}250\u{00A0}000", 1_250_000),
         ("  42  ", 42),
         ("0", 0),
+        ("999.999.999.999.999", 999_999_999_999_999),
     ] as [(String, Int64)])
     func parsesGroupedDigits(text: String, expected: Int64) {
         #expect(MoneyInput.parse(text, allowsNegative: false) == Money(minorUnits: expected))
     }
 
-    @Test(arguments: ["", "   ", "abc", "12a", "1.5e3", "--5", "+5", "9223372036854775808", "-"])
+    @Test(arguments: ["", "   ", "abc", "12a", "1.5e3", "--5", "+5", "1000000000000000", "-1000000000000000", "9223372036854775808", "-"])
     func rejectsInvalidText(text: String) {
         #expect(MoneyInput.parse(text, allowsNegative: true) == nil)
     }

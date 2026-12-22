@@ -12,6 +12,17 @@ struct MoneyTests {
         #expect(Money.zero == 0)
     }
 
+    @Test func arithmeticStopsAtTheLimits() {
+        let max = Money(minorUnits: .max)
+        let min = Money(minorUnits: .min)
+        #expect(max + 1 == max)
+        #expect(min + -1 == min)
+        #expect(min - 1 == min)
+        #expect(max - -1 == max)
+        #expect(-min == max)
+        #expect(max + min == -1)
+    }
+
     @Test func comparisonAndSign() {
         #expect(Money(minorUnits: 1) > .zero)
         #expect(Money(minorUnits: 1).isPositive)

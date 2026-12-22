@@ -8,8 +8,12 @@ import LedgerCore
 enum MoneyInput {
     private static let groupingSeparators: Set<Character> = [".", ",", " ", "\u{00A0}", "\u{202F}"]
 
+    /// The largest amount accepted, positive or negative: 15 digits. Totals of thousands of such
+    /// amounts still fit in `Int64`.
+    static let maximum: Money = 999_999_999_999_999
+
     /// Returns `nil` for empty text, any character other than digits and grouping separators,
-    /// a minus sign when `allowsNegative` is false, or a value that does not fit in `Int64`.
+    /// a minus sign when `allowsNegative` is false, or a value above `maximum`.
     static func parse(_ text: String, allowsNegative: Bool) -> Money? {
         var digits = text.trimmingCharacters(in: .whitespaces)
         var isNegative = false
@@ -20,7 +24,7 @@ enum MoneyInput {
         }
         digits.removeAll { groupingSeparators.contains($0) }
         guard !digits.isEmpty, digits.allSatisfy(\.isASCIIDigit),
-              let value = Int64(digits)
+              let value = Int64(digits), value <= maximum.minorUnits
         else { return nil }
         return Money(minorUnits: isNegative ? -value : value)
     }

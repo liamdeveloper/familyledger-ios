@@ -29,7 +29,7 @@ struct WalletEditorView: View {
                 if let balance = model.initialBalance {
                     Text(verbatim: balance.formatted())
                 } else {
-                    Text("Enter a whole number of đồng. Use a minus sign for debt.", bundle: .module)
+                    Text("Enter a whole number of đồng, up to 15 digits. Use a minus sign for debt.", bundle: .module)
                         .foregroundStyle(.red)
                 }
             }
