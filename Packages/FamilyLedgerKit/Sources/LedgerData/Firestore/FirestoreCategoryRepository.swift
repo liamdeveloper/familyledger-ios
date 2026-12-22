@@ -37,7 +37,7 @@ struct FirestoreCategoryRepository: CategoryRepository, @unchecked Sendable {
     func update(_ category: LedgerCore.Category) throws {
         let batch = firestore.batch()
         // `updateData`, not `setData`: an edit must never create a document.
-        batch.updateData(category.firestoreData, forDocument: collection.document(category.id.rawValue))
+        batch.updateData(category.editableFirestoreData, forDocument: collection.document(category.id.rawValue))
         batch.commitInBackground("Updating a category", logger: logger)
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+@preconcurrency import FirebaseFirestore
 import LedgerCore
 
 // Model ⇄ document data.
@@ -66,12 +67,27 @@ extension LedgerCore.Category {
             icon: try document.string(Field.icon),
             colorHex: try document.string(Field.colorHex),
             isDefault: try document.bool(Field.isDefault),
-            isArchived: try document.bool(Field.isArchived)
+            isArchived: try document.bool(Field.isArchived),
+            parentId: try document.optionalString(Field.parentId).map(ID.init(rawValue:))
         )
     }
 
-    /// Every field is editable, so creating and editing write the same data.
+    /// A top-level category has no `parentId` field.
     var firestoreData: [String: Any] {
+        var data = commonFirestoreData
+        data[Field.parentId] = parentId?.rawValue
+        return data
+    }
+
+    /// Every field is editable. An edit has to delete `parentId` explicitly: a field that is
+    /// merely left out of an update keeps its old value.
+    var editableFirestoreData: [String: Any] {
+        var data = commonFirestoreData
+        data[Field.parentId] = parentId?.rawValue ?? FieldValue.delete()
+        return data
+    }
+
+    private var commonFirestoreData: [String: Any] {
         [
             Field.name: name,
             Field.kind: kind.rawValue,

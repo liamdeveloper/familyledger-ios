@@ -11,7 +11,11 @@ public struct Category: Identifiable, Hashable, Sendable {
     /// `#RRGGBB`.
     public var colorHex: String
     public var isDefault: Bool
+    /// Hidden from pickers. Hiding a parent also hides its children: see `CategoryTree`.
     public var isArchived: Bool
+    /// The category this one belongs to, or `nil` at the top level. There are only two levels;
+    /// `CategoryTree` decides what happens to stored data that breaks that rule.
+    public var parentId: ID?
 
     public init(
         id: ID = .random(),
@@ -20,7 +24,8 @@ public struct Category: Identifiable, Hashable, Sendable {
         icon: String,
         colorHex: String,
         isDefault: Bool = false,
-        isArchived: Bool = false
+        isArchived: Bool = false,
+        parentId: ID? = nil
     ) {
         self.id = id
         self.name = name
@@ -29,6 +34,7 @@ public struct Category: Identifiable, Hashable, Sendable {
         self.colorHex = colorHex
         self.isDefault = isDefault
         self.isArchived = isArchived
+        self.parentId = parentId
     }
 }
 

@@ -88,6 +88,17 @@ struct HouseholdDefaultsTests {
         #expect(categories.allSatisfy { $0.colorHex.wholeMatch(of: /#[0-9A-F]{6}/) != nil })
     }
 
+    @Test func defaultChildrenAreGroupedUnderVisibleParents() {
+        let groups = CategoryTree(HouseholdDefaults.categories()).visibleGroups(of: .expense)
+        let children = Dictionary(uniqueKeysWithValues: groups.map { ($0.category.name, $0.children.map(\.name)) })
+
+        #expect(children["Bills & Utilities"] == ["Rent", "Electricity", "Water", "Phone", "Internet", "Other Bills"])
+        #expect(children["Shopping"] == ["Personal Items", "Household Items", "Beauty"])
+        #expect(children["Food & Drink"] == [])
+        #expect(children["Housing"] == nil)
+        #expect(groups.count == 8)
+    }
+
     @Test func eachCallCreatesNewIDs() {
         let first = Set(HouseholdDefaults.categories().map(\.id))
         let second = Set(HouseholdDefaults.categories().map(\.id))

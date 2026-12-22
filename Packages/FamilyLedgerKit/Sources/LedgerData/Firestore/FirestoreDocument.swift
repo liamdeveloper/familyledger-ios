@@ -11,6 +11,12 @@ struct FirestoreDocument {
     let fields: [String: Any]
 
     func string(_ field: String) throws -> String { try value(field) }
+    /// `nil` when the field is missing or null; still throws for any other type.
+    func optionalString(_ field: String) throws -> String? {
+        guard let stored = fields[field], !(stored is NSNull) else { return nil }
+        return try string(field)
+    }
+
     func bool(_ field: String) throws -> Bool { try value(field) }
     func money(_ field: String) throws -> Money { Money(minorUnits: try value(field)) }
     func date(_ field: String) throws -> Date { try (value(field) as Timestamp).dateValue() }

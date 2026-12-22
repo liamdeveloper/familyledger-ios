@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Beauty" : {
+
+    },
     "Bills & Utilities" : {
 
     },
@@ -13,6 +16,9 @@
     "Education" : {
 
     },
+    "Electricity" : {
+
+    },
     "Food & Drink" : {
 
     },
@@ -22,7 +28,10 @@
     "Health" : {
 
     },
-    "Housing" : {
+    "Household Items" : {
+
+    },
+    "Internet" : {
 
     },
     "Investment" : {
@@ -31,10 +40,22 @@
     "My Household" : {
 
     },
+    "Other Bills" : {
+
+    },
     "Other Expenses" : {
 
     },
     "Other Income" : {
+
+    },
+    "Personal Items" : {
+
+    },
+    "Phone" : {
+
+    },
+    "Rent" : {
 
     },
     "Salary" : {
@@ -44,6 +65,9 @@
 
     },
     "Transport" : {
+
+    },
+    "Water" : {
 
     }
   },

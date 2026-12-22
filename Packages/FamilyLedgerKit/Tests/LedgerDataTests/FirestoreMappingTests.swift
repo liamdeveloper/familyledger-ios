@@ -56,6 +56,19 @@ struct FirestoreMappingTests {
         ))
     }
 
+    @Test func readsParentCategoryAndRejectsOtherTypes() throws {
+        let fields: [String: Any] = [
+            "name": "Rent", "kind": "expense", "icon": "house", "colorHex": "#FFCC00",
+            "isDefault": true, "isArchived": false,
+        ]
+        let child = try LedgerCore.Category(document("rent", fields.merging(["parentId": "bills"]) { $1 }))
+        #expect(child.parentId == LedgerCore.Category.ID(rawValue: "bills"))
+        #expect(try LedgerCore.Category(document("rent", fields.merging(["parentId": NSNull()]) { $1 })).parentId == nil)
+        #expect(throws: LedgerDataError.invalidDocument(path: "test/rent", field: "parentId")) {
+            try LedgerCore.Category(document("rent", fields.merging(["parentId": 1]) { $1 }))
+        }
+    }
+
     @Test func readsTransactionAndIgnoresUnknownFields() throws {
         let fields = transactionFields.merging(["recurringRuleId": "rule"]) { $1 }
         let transaction = try LedgerTransaction(document("tx", fields))
@@ -129,5 +142,12 @@ struct FirestoreMappingTests {
 
         let category = LedgerCore.Category(name: "Food", kind: .expense, icon: "fork.knife", colorHex: "#FF9500")
         #expect(Set(category.firestoreData.keys) == ["name", "kind", "icon", "colorHex", "isDefault", "isArchived"])
+
+        var child = category
+        child.parentId = .init(rawValue: "bills")
+        #expect(child.firestoreData["parentId"] as? String == "bills")
+        #expect(child.editableFirestoreData["parentId"] as? String == "bills")
+        // Moving to the top level must delete the stored parent, not leave it as it was.
+        #expect(category.editableFirestoreData["parentId"] is FieldValue)
     }
 }

@@ -37,6 +37,8 @@ enum FirestorePath {
         static let colorHex = "colorHex"
         static let isDefault = "isDefault"
         static let isArchived = "isArchived"
+        /// Missing on top-level categories.
+        static let parentId = "parentId"
     }
 
     enum TransactionField {
