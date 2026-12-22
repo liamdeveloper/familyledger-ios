@@ -28,6 +28,11 @@ struct SessionBootstrapperTests {
         #expect(household.ownerId == newUser)
         #expect(household.memberIds == [newUser])
         #expect(households.categories(in: household.id).count == HouseholdDefaults.categories().count)
+        let wallet = try #require(households.wallets(in: household.id).first)
+        #expect(households.wallets(in: household.id).count == 1)
+        #expect(wallet.name == "Cash")
+        #expect(wallet.balance == .zero)
+        #expect(!wallet.isArchived)
     }
 
     @Test func laterLaunchReusesUserAndHousehold() async throws {

@@ -7,6 +7,11 @@ public enum HouseholdDefaults {
         String(localized: "My Household", bundle: .module)
     }
 
+    /// One empty cash wallet, so the first transaction can be added right away.
+    public static func wallets() -> [Wallet] {
+        [Wallet(name: String(localized: "Cash", bundle: .module), icon: "banknote", initialBalance: .zero)]
+    }
+
     /// A fresh set of default categories with new IDs.
     public static func categories() -> [Category] {
         expense.map { make($0, kind: .expense) } + income.map { make($0, kind: .income) }
