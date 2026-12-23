@@ -98,7 +98,9 @@ service cloud.firestore {
             && data.icon is string
             && data.colorHex is string
             && data.isDefault is bool
-            && data.isArchived is bool;
+            && data.isArchived is bool
+            // Optional: a top-level category has no `parentId` field. `null` is not a string.
+            && (!('parentId' in data) || data.parentId is string);
         }
 
         allow read: if isMember(householdId);
@@ -128,7 +130,10 @@ service cloud.firestore {
           && isValidTransaction(request.resource.data)
           && isUnchanged('createdBy')
           && isUnchanged('createdAt');
-        allow delete: if isMemberAfterWrite(householdId);
+        // Deleting a missing document succeeds by default. A second device deleting the same
+        // transaction would then undo its amount in the wallet again; this rejects that whole batch.
+        allow delete: if isMemberAfterWrite(householdId)
+          && resource != null;
       }
     }
   }

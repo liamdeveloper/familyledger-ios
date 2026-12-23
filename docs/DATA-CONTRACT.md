@@ -89,7 +89,7 @@ The balance is `initialBalance + transactionsTotal`. It is computed, not stored.
 | `colorHex` | color | edit | |
 | `isDefault` | boolean | edit | Created with the household. App: never changes, like `kind` |
 | `isArchived` | boolean | edit | Hidden from pickers |
-| `parentId` | string, **optional** | edit | See [Category levels](#category-levels) |
+| `parentId` | string, **optional** | edit | Rules: a string if present, never `null`. See [Category levels](#category-levels) |
 
 ### `transactions/{transactionId}`
 
@@ -117,11 +117,11 @@ The balance is `initialBalance + transactionsTotal`. It is computed, not stored.
 ## Writing
 
 1. **One `WriteBatch` per user action**, and never a Firestore transaction, which fails offline. Apply it locally and do not wait for the server before updating the screen. If the server rejects the batch, Firestore undoes all of it.
-2. **Leave a missing value out. Never write `null`.** The rules reject `null` in every required field they check. They do not check `parentId` yet, so there it is up to the app.
+2. **Leave a missing value out. Never write `null`.** The rules reject `null` in every field they check, also in the optional `parentId`, and with it the whole batch.
 3. **Create with `set`, edit with `update`.** An `update` keeps the fields a newer app added, and it cannot bring a deleted document back. Never `set` an existing document.
 4. **An edit writes only editable fields.** Never `create` fields or `transactionsTotal`. In particular, do not write back a `createdAt` that was read: it can differ by 1µs, and the rules reject that.
 5. **Remove an optional field** with `FieldValue.delete()`. Leaving it out of an `update` keeps the old value.
-6. Wallets, categories, households and users are never deleted (rules). Wallets and categories are hidden with `isArchived`. Transactions are deleted.
+6. Wallets, categories, households and users are never deleted (rules). Wallets and categories are hidden with `isArchived`. Transactions are deleted, and only while they exist: the rules reject deleting one that is already gone, and with it the whole batch.
 
 What iOS does today: an edit writes **all** editable fields of the document, changed or not, with `monthKey` as the only exception. When two devices edit different fields of one document while offline, the later write therefore also restores the older value of the other field. Writing only the changed fields is allowed and is better.
 
@@ -133,7 +133,7 @@ Creating, editing or deleting a transaction also changes `transactionsTotal` in 
 |---|---|
 | Create | `set` the transaction, increment its wallet by the signed amount |
 | Edit | `update` the transaction, undo the old signed amount and add the new one; two wallets if it moved |
-| Delete | `delete` the transaction, increment its wallet by minus the signed amount |
+| Delete | `delete` the transaction, increment its wallet by minus the signed amount. If another device deleted it first, the rules reject the batch, so the wallet is not changed twice |
 
 The signed amount is `+amount` for income and `-amount` for expense. A wallet whose change is zero is not written. The exact results are in [`balance-delta.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/balance-delta.json).
 
@@ -168,7 +168,7 @@ A stored `parentId` counts only if all of these are true:
 
 Otherwise the category is treated as top-level, so bad data, for example from two offline devices, never makes a category disappear. The stored value is left as it is until the user saves the category's form.
 
-App: the rules check none of this. They even accept a `parentId` that is not a string, which makes iOS skip the category. iOS reads `null` as missing, but do not write it.
+Rules: `parentId` must be a string if it is present, so `null` is rejected. To move a child to the top level, remove the field with `FieldValue.delete()`. App: the rules check none of the three conditions above.
 
 Hiding a parent also hides its children, without changing the children's own `isArchived`. Showing it again brings back the children that were visible before.
 
@@ -200,7 +200,7 @@ While the app has no real users, breaking changes are allowed and old test data 
 | Topic | How they could differ | Common rule |
 |---|---|---|
 | Money | If Kotlin writes a `Double`, the rules reject it | `Long` ↔ `Int64`; at most 15 digits, the same limit in both apps |
-| Missing values | Swift leaves the field out, Kotlin tends to write `null`; the rules treat `null` as a wrong type and reject the whole batch (not for `parentId` yet, see [Category levels](#category-levels)) | No value means **no field**, never `null` (`parentId`; *planned:* `endDay`, `lastOccurrence`, `recurringRuleId`) |
+| Missing values | Swift leaves the field out, Kotlin tends to write `null`; the rules treat `null` as a wrong type and reject the whole batch, also for the optional `parentId` | No value means **no field**, never `null` (`parentId`; *planned:* `endDay`, `lastOccurrence`, `recurringRuleId`) |
 | `isArchived`, `isDefault` (*planned:* `isRemoved`) | Firestore on Kotlin names fields after getters, so it may store `archived` | Take field names from this contract and declare them explicitly in Kotlin; do not let them be derived |
 | Editing a document | An app that overwrites the whole document deletes fields the other app added | Write only the fields being edited (`update`). *Planned:* where a write has to create or edit, use `set` with merge |
 | `monthKey` (*planned:* day keys) | Formatting in the device's language can give digits other than 0–9, or a Buddhist year | Gregorian calendar, ASCII digits, fixed format, time zone of the device when writing; `monthKey` is rewritten only when the date changes |

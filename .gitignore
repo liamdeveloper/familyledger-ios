@@ -16,5 +16,9 @@ GoogleService-Info.plist
 # Firebase CLI
 .firebase/
 firebase-debug.log
+firestore-debug.log
+
+# Rules tests
+node_modules/
 
 .DS_Store
