@@ -37,12 +37,14 @@ Packages/FamilyLedgerKit/
   Sources/LedgerFeatures/       SwiftUI views + view models. Depends on LedgerCore only.
   Tests/LedgerCoreTests, Tests/LedgerFeaturesTests
 firebase/                       firestore.rules, indexes, firebase.json
+  tests/                        tests of the rules (Node, Firestore emulator)
 ```
 
 ## Commands
 
 ```bash
 scripts/test.sh                                     # what CI runs: generate project + test on newest iPhone simulator
+scripts/test-rules.sh                               # test firebase/firestore.rules on the emulator; not in CI
 xcodegen generate                                   # after editing project.yml or adding App/ files
 xcodebuild -scheme FamilyLedger -destination 'platform=iOS Simulator,name=iPhone 17' build
 xcodebuild -scheme FamilyLedger -destination 'platform=iOS Simulator,name=iPhone 17' test

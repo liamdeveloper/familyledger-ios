@@ -28,7 +28,9 @@ Status: **Built** is in the app today. **Planned** is decided but not built.
 
 ### Test the security rules in the repository
 
-**Planned** (T13). The rules protect the data for both apps, so their tests have to be repeatable when Android starts writing. Until now they were only tried by hand on the emulator.
+**Built.** The rules protect the data for both apps, so their tests have to be repeatable when Android starts writing. `scripts/test-rules.sh` starts the Firestore emulator and runs [`firebase/tests`](../firebase/tests); every rule has allowed and denied cases. It needs Node 24 or newer, the Firebase CLI (`npm install --global firebase-tools`) and Java 25 (`brew install openjdk@25`), which need not be the default Java. Checked with Node 26.15, firebase-tools 16.0.1 and Java 25.0.5.
+
+The project ID starts with `demo-`, which keeps the Firebase tools away from real projects. The tests do not run in CI yet. Publishing the rules is a separate, manual step.
 
 ### Keep string keys stable
 
@@ -64,7 +66,7 @@ A device that was offline may show the balance jump and then return when its bat
 
 ### Deleting a transaction twice breaks the balance
 
-**Known, partly handled.** Deleting a document that is already gone succeeds, so the increment in the same batch is applied again. The app prevents this on one device by deleting only what is still in its list. Two offline devices deleting the same transaction still undo it twice. **Planned** (T13, if approved): rules that allow a delete only when the document exists.
+**Handled.** By default, deleting a document that is already gone succeeds, so the increment in the same batch would be applied again. On one device the app deletes only what is still in its list. For two offline devices the rules decide: a delete is allowed only when the document exists (`resource != null`), so the second batch is rejected as a whole, with its increment. That device can show the balance jump and then return when the server answers.
 
 Two offline devices *editing* the same transaction also make the balance wrong, because both compute the change from the same old version. No fix is planned. This is accepted while a household has one user.
 

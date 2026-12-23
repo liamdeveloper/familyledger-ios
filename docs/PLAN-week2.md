@@ -72,14 +72,14 @@ Ba lớp, lớp sau bắt cái lớp trước bỏ sót:
 
 - `budgets`: đọc cho thành viên; tạo/sửa khi `isMemberAfterWrite`, `budgetId == categoryId + '_' + monthKey`, `monthKey` đúng dạng, `limit is int && limit > 0`, `isRemoved is bool`, `updatedAt is timestamp`; không xoá.
 - `recurringRules`: đọc cho thành viên; tạo khi hợp lệ (`amount > 0`, `kind`, `frequency` trong 4 giá trị, `startDay` đúng dạng, `createdBy == uid`, chưa có `lastOccurrence`); sửa khi không đổi `createdBy`, `createdAt`, `startDay` sau khi đã sinh kỳ đầu, và điều kiện con trỏ ở trên; không xoá.
-- `categories`: `parentId` nếu có thì phải là chuỗi (T13).
-- `transactions`: thêm điều kiện ở trên cho giao dịch định kỳ; giao dịch thường không đổi.
+- `categories`: `parentId` nếu có thì phải là chuỗi (T13, đã có).
+- `transactions`: chỉ xoá được khi giao dịch còn tồn tại (T13, đã có); thêm điều kiện ở trên cho giao dịch định kỳ; giao dịch thường không đổi.
 - **Không cần index mới:** ngân sách và quy tắc định kỳ đọc cả collection (vài chục document), báo cáo dùng index `monthKey` + `date` đã có.
 - Rules deploy bằng tay trên console (như tuần 1) hoặc bằng Firebase CLI nếu đã cài (xem mục 5).
 
 ## 3. Các task
 
-**Tiến độ:** T11 đã merge vào `develop` (PR #2); test case kiểm tay đạt trên 4 máy, còn iPhone 17 Pro Max (26), iPhone 18 Pro Max (27) và iPhone Duo (gồm ICO-15) user chuyển sang T23. T12 xong tài liệu, vector và test (iOS 18, 26, 27), chờ user review PR vào `develop`. Tiếp theo: T13, sau khi T12 đã merge. Tuần 1, giao diện mới, danh mục hai cấp và các lỗi tìm thấy khi review đã vào `main` qua PR #1 (23/12). Sprint 2 bắt đầu 23/12.
+**Tiến độ:** T11 đã merge vào `develop` (PR #2); test case kiểm tay đạt trên 4 máy, còn iPhone 17 Pro Max (26), iPhone 18 Pro Max (27) và iPhone Duo (gồm ICO-15) user chuyển sang T23. T12 (PR #4) và phần sửa danh mục cha trong form danh mục (PR #5) đã merge vào `develop`. T13 xong, chờ user review PR vào `develop`: `scripts/test-rules.sh`, test cho mọi rule và hai thay đổi rules (`parentId` phải là chuỗi, chỉ xoá giao dịch khi còn tồn tại; user đã publish 23/12); case RUL-01…13 đạt trên 3 máy (iOS 18, 26, 27), màn hình lớn và Duo để T23. Tiếp theo: T14, sau khi T13 đã merge. Tuần 1, giao diện mới, danh mục hai cấp và các lỗi tìm thấy khi review đã vào `main` qua PR #1 (23/12). Sprint 2 bắt đầu 23/12.
 
 **Cách chia:** mỗi task là **một màn hình hoặc một tính năng trọn vẹn** (logic, Firestore, rules, giao diện, test đi cùng nhau), xong là thử được ngay trên simulator. T11–T13 là phần nền, không có màn hình mới. Số task cũ (bản 18/12) không còn đúng: số nào cũng tra theo bảng này.
 
@@ -158,10 +158,10 @@ Xong mỗi nhóm thì có thể mở PR `develop` → `main`. Task sau cần tas
 - **Review kỹ:** đối chiếu tên field với `FirestorePath` và `firestore.rules`.
 
 #### T13. Test Security Rules trong repo
-- **Làm:** `firebase/tests/` (Node, `@firebase/rules-unit-testing`, chạy trên emulator) cho rules hiện có, gồm các ca đã thử tay ở T5/T6. Thêm vào rules: `parentId` nếu có thì phải là chuỗi. Nếu user đồng ý: chỉ cho xoá giao dịch khi `resource != null` (chặn xoá hai lần làm lệch số dư). Chưa đưa vào CI.
-- **Thử:** một lệnh chạy hết test; publish rules rồi mở app, thêm/sửa/xoá vẫn chạy.
+- **Làm:** `firebase/tests/` (Node, `@firebase/rules-unit-testing`, chạy trên emulator) cho rules hiện có, gồm các ca đã thử tay ở T5/T6. Thêm vào rules: `parentId` nếu có thì phải là chuỗi. User đồng ý 23/12: chỉ cho xoá giao dịch khi `resource != null` (chặn xoá hai lần làm lệch số dư). Chưa đưa vào CI.
+- **Thử:** `scripts/test-rules.sh` chạy hết test; publish rules rồi mở app, thêm/sửa/xoá vẫn chạy.
 - **Review kỹ:** `firestore.rules`; mỗi rule có ca cho phép và ca chặn.
-- **Cần:** user cài Node mới và Firebase CLI (mục 5). Nếu chưa có thì làm T14–T15 trước.
+- **Cần:** Node 24 trở lên, Firebase CLI và Java 25 (đã cài 23/12).
 
 ### Báo cáo
 
@@ -244,7 +244,7 @@ Xong mỗi nhóm thì có thể mở PR `develop` → `main`. Task sau cần tas
 - Mọi tên field mới vào `FirestorePath`; mọi chuỗi giao diện và nội dung thông báo qua `Localizable.xcstrings`.
 - `UserNotifications` chỉ dùng trong `LedgerFeatures` sau protocol `LocalNotifier`; test dùng bản giả, không gọi `UNUserNotificationCenter`.
 - Swift Charts dùng thẳng trong `LedgerFeatures` (framework hệ thống, không phải phụ thuộc mới).
-- Rules mới phải có test trong `firebase/tests/` (T13) và chạy trên Firestore emulator (Java 21 đã cài từ T6) trước khi user publish.
+- Rules mới phải có test trong `firebase/tests/` (T13) và chạy trên Firestore emulator bằng `scripts/test-rules.sh` (firebase-tools 16 cần Java 25, script tự chọn) trước khi user publish.
 - Form và danh sách mới giữ các guard đã có từ tuần 1: lưu hai lần chỉ ghi một lần; cờ lỗi tải được xoá khi tải lại; form chỉ mở khi đã có dữ liệu.
 - Dùng component có sẵn (`Theme`, `CategoryPicker`, `CategoryLabel`, `MoneyInput`, `tabBarSpace()`…). Trên giao diện dùng chữ "Hide/Show" (ẩn/hiện), không dùng "Archive".
 
@@ -288,7 +288,7 @@ T12 đưa hết bảng này vào `docs/DATA-CONTRACT.md`. Phần về Kotlin là
 ## 5. Bạn cần làm trước
 
 1. **Chốt các điểm "Thêm ngày 23/12"** ở mục 1. Điểm cha–con cần trước T14, các điểm về quy tắc định kỳ cần trước T19.
-2. **Node mới + Firebase CLI** (tồn từ T0; máy đang có Node 16, chưa có `firebase`): `nvm install --lts`, rồi `npm i -g firebase-tools`. **Cần trước T13.**
+2. ~~**Node mới + Firebase CLI**~~: đã cài 23/12 (Node 26, `firebase-tools` 16.0.1, Java 25).
 3. **Xoá dữ liệu thử trên project dev** khi review T11 (Claude chỉ cách).
 4. **Publish rules** sau T13, T16, T19 và T21 (Claude báo khi tới lúc), bằng Firebase CLI hoặc dán trên console.
 5. Khi app xin quyền thông báo trên simulator: bấm Allow.
@@ -297,8 +297,8 @@ T12 đưa hết bảng này vào `docs/DATA-CONTRACT.md`. Phần về Kotlin là
 
 - [ ] Đọc hiểu code T6–T10 (đã merge vào `main` qua PR #1): học song song, không chặn tuần 2. Lỗi tìm thấy thì sửa bằng commit mới.
 - [ ] `docs/OFFLINE-CHECKLIST.md`: bước 6 (danh mục khi offline), 11 (đối chiếu `transactionsTotal` trên console), 12–13 (offline thật: tắt Wi-Fi Mac, mở lại app; cài mới khi offline). Chạy ở T23 hoặc sớm hơn.
-- [ ] T0: Firebase CLI / Node mới (mục 5, cần trước T13 và cho tuần 3).
-- [ ] Rủi ro đã biết: hai máy cùng offline sửa/xoá một giao dịch có thể lệch số dư. Tuỳ chọn ở T13: rules chỉ cho xoá khi `resource != null` (chặn trường hợp xoá hai lần; không chặn được hai lần sửa).
+- [x] T0: Firebase CLI / Node mới (đã cài 23/12).
+- [ ] Rủi ro đã biết: hai máy cùng offline sửa/xoá một giao dịch có thể lệch số dư. T13 chặn trường hợp xoá hai lần bằng rules (`resource != null`); hai lần sửa thì vẫn có thể lệch.
 - [ ] Đổi múi giờ: tiêu đề ngày theo múi giờ của máy nên có thể lệch tháng với danh sách. Chưa sửa.
 
 **Ý tưởng để ngoài tuần 2** (muốn làm thì thêm task riêng):
