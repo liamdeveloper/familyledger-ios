@@ -38,7 +38,7 @@ xcodebuild -scheme FamilyLedger -destination 'platform=iOS Simulator,name=iPhone
 
 If the simulator name is missing, pick one from `xcrun simctl list devices available`.
 
-CI (`.github/workflows/ci.yml`) runs `scripts/test.sh` on `macos-latest` with the newest stable Xcode on the runner. Keep CI logic in the script so it can be reproduced locally.
+CI (`.github/workflows/ci.yml`) runs `scripts/test.sh` on `macos-26-intel` (Apple silicon runners are often unavailable) with the newest stable Xcode on the runner. Keep CI logic in the script so it can be reproduced locally.
 
 ## Rules
 
