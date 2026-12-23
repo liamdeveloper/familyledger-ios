@@ -11,13 +11,14 @@ final class WalletEditorModel {
         case edit(Wallet)
     }
 
-    /// SF Symbols offered for wallets.
-    static let icons = [
-        "wallet.bifold", "banknote", "creditcard", "building.columns", "dollarsign.circle",
-        "chart.line.uptrend.xyaxis", "bag", "cart", "house", "car", "gift", "person.2",
+    /// Icons offered for wallets.
+    static let icons: [IconCode] = [
+        .wallet, .cash, .card, .bank, .coin,
+        .chart, .bag, .cart, .house, .car, .gift, .people,
     ]
 
     var name: String
+    /// The stored code. Kept as it is when this version does not know it.
     var icon: String
     /// The initial balance as typed. May be negative, e.g. for a credit card.
     var initialBalanceText: String
@@ -34,7 +35,7 @@ final class WalletEditorModel {
         switch mode {
         case .create:
             name = ""
-            icon = Self.icons[0]
+            icon = Self.icons[0].rawValue
             initialBalanceText = ""
         case .edit(let wallet):
             name = wallet.name

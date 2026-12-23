@@ -40,8 +40,8 @@ enum Sample {
         calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour)) ?? .distantPast
     }
 
-    static let cash = Wallet(id: .init(rawValue: "cash"), name: "Cash", icon: "banknote", initialBalance: 100_000, createdAt: date(2026, 1, 1))
-    static let bank = Wallet(id: .init(rawValue: "bank"), name: "Bank", icon: "building.columns", initialBalance: 1_000_000, createdAt: date(2026, 1, 2))
+    static let cash = Wallet(id: .init(rawValue: "cash"), name: "Cash", icon: "cash", initialBalance: 100_000, createdAt: date(2026, 1, 1))
+    static let bank = Wallet(id: .init(rawValue: "bank"), name: "Bank", icon: "bank", initialBalance: 1_000_000, createdAt: date(2026, 1, 2))
 }
 
 /// Decides which subscriptions fail: the first `failures` ones do.

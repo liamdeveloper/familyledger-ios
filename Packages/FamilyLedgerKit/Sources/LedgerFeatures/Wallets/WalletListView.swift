@@ -210,9 +210,9 @@ struct WalletListView: View {
 #Preview {
     NavigationStack {
         WalletListView(repository: InMemoryWalletRepository(store: InMemoryLedgerStore(wallets: [
-            Wallet(name: "Cash", icon: "banknote", initialBalance: 1_500_000),
-            Wallet(name: "Bank", icon: "building.columns", initialBalance: 25_000_000),
-            Wallet(name: "Old card", icon: "creditcard", initialBalance: -200_000, isArchived: true),
+            Wallet(name: "Cash", icon: "cash", initialBalance: 1_500_000),
+            Wallet(name: "Bank", icon: "bank", initialBalance: 25_000_000),
+            Wallet(name: "Old card", icon: "card", initialBalance: -200_000, isArchived: true),
         ])))
         .navigationTitle(Text(verbatim: "Wallets"))
     }

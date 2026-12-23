@@ -11,12 +11,12 @@ final class CategoryEditorModel {
         case edit(LedgerCore.Category)
     }
 
-    static let icons = [
-        "fork.knife", "cup.and.saucer", "cart", "bag", "car", "fuelpump", "bus", "airplane",
-        "house", "bolt", "drop", "wifi", "phone", "tv", "gamecontroller", "film",
-        "book", "graduationcap", "cross.case", "heart", "pawprint", "figure.run", "tshirt", "scissors",
-        "gift", "banknote", "creditcard", "chart.line.uptrend.xyaxis", "briefcase", "person.2",
-        "wrench.and.screwdriver", "sofa", "doc.text", "ellipsis.circle",
+    static let icons: [IconCode] = [
+        .food, .coffee, .cart, .bag, .car, .fuel, .bus, .airplane,
+        .house, .electricity, .water, .wifi, .phone, .tv, .game, .movie,
+        .book, .graduation, .medical, .heart, .pet, .running, .clothes, .scissors,
+        .gift, .cash, .card, .chart, .briefcase, .people,
+        .tools, .sofa, .document, .other,
     ]
 
     /// Category colors, as stored in Firestore.
@@ -26,6 +26,7 @@ final class CategoryEditorModel {
     ]
 
     var name: String
+    /// The stored code. Kept as it is when this version does not know it.
     var icon: String
     var colorHex: String
     /// `nil` for a category at the top level.
@@ -57,7 +58,7 @@ final class CategoryEditorModel {
             hasChildren = false
             availableParents = tree.visibleGroups(of: kind).map(\.category)
             name = ""
-            icon = Self.icons[0]
+            icon = Self.icons[0].rawValue
             colorHex = Self.colors[0]
         case .edit(let category):
             kind = category.kind

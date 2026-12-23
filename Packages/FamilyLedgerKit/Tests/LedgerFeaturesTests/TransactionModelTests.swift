@@ -3,9 +3,9 @@ import LedgerCore
 import Testing
 @testable import LedgerFeatures
 
-private let food = LedgerCore.Category(id: .init(rawValue: "food"), name: "Food", kind: .expense, icon: "fork.knife", colorHex: "#FF9500")
-private let oldHobby = LedgerCore.Category(id: .init(rawValue: "hobby"), name: "Hobby", kind: .expense, icon: "film", colorHex: "#5856D6", isArchived: true)
-private let salary = LedgerCore.Category(id: .init(rawValue: "salary"), name: "Salary", kind: .income, icon: "banknote", colorHex: "#34C759")
+private let food = LedgerCore.Category(id: .init(rawValue: "food"), name: "Food", kind: .expense, icon: "food", colorHex: "#FF9500")
+private let oldHobby = LedgerCore.Category(id: .init(rawValue: "hobby"), name: "Hobby", kind: .expense, icon: "movie", colorHex: "#5856D6", isArchived: true)
+private let salary = LedgerCore.Category(id: .init(rawValue: "salary"), name: "Salary", kind: .income, icon: "cash", colorHex: "#34C759")
 
 private func transaction(
     _ id: String,
