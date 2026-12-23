@@ -6,7 +6,7 @@ Ngày lập: 11/12/2026. Trạng thái: **chờ duyệt**.
 
 - Dự án portfolio để ứng tuyển vị trí iOS remote cho công ty nước ngoài.
 - Thể hiện: SwiftUI, Swift Concurrency, kiến trúc rõ ràng, test, CI, tài liệu tiếng Anh.
-- Thời gian: 3 tuần (14/12/2026 đến 03/01/2027).
+- Thời gian: 3 sprint, từ 14/12/2026 đến khoảng 12/01/2027. Từ sprint 2, mỗi sprint dài 5 hoặc 7 ngày làm việc tính từ ngày bắt đầu, không theo tuần lịch (đổi ngày 23/12).
 
 ## 2. Phạm vi bản 1
 
@@ -31,7 +31,7 @@ Một người dùng. Dữ liệu được tổ chức sẵn theo "hộ gia đì
 - MVVM với `@Observable`, chia thư mục theo tính năng.
 - Repository là protocol; Firebase nằm sau protocol để test bằng bản giả trong bộ nhớ.
 - Firebase Auth và Firestore, cài bằng Swift Package Manager.
-- Test bằng Swift Testing; CI bằng GitHub Actions.
+- Test bằng Swift Testing; CI bằng GitHub Actions. Mỗi task có test case kiểm tay, chạy trên iOS 18, 26, 27, màn hình thường và Pro Max, và iPhone Duo.
 - Giao diện dùng component chuẩn của iOS với bộ màu riêng (`Common/Theme.swift`) và thanh tab tự vẽ, hỗ trợ Dark Mode và Dynamic Type.
 
 ### Quyết định cần giữ từ đầu
@@ -41,22 +41,28 @@ Một người dùng. Dữ liệu được tổ chức sẵn theo "hộ gia đì
 3. **Ghi offline được:** giao diện không chờ server xác nhận. Cập nhật số dư bằng batch kèm `FieldValue.increment`, vì Firestore transaction không chạy khi mất mạng.
 4. **Giao dịch định kỳ sinh trên máy** khi mở app, ID cố định theo quy tắc và ngày để không bị trùng. Không cần Cloud Functions.
 5. **Security Rules** chỉ cho thành viên của hộ đọc/ghi, viết ngay từ tuần 1.
+6. **Dữ liệu trên Firestore dùng chung cho iOS và Android** (bản Android bằng Jetpack Compose làm sau). Không lưu thứ chỉ một nền tảng hiểu; mọi field, kiểu, ID và cách ghi được mô tả trong `docs/DATA-CONTRACT.md`; sau này chỉ thêm field, không đổi tên hay đổi kiểu.
 
 ## 4. Lộ trình
 
 | Tuần | Công việc | Kết quả |
 |---|---|---|
 | 1 (14–20/12) | Khung dự án, CI, Firebase, đăng nhập ẩn danh, ví, danh mục, giao dịch | Ghi được thu/chi, chạy offline |
-| 2 (21–27/12) | Báo cáo, ngân sách, giao dịch định kỳ | Đủ nghiệp vụ |
-| 3 (28/12–03/01) | Face ID, liên kết email, hoàn thiện UI, test, tách môi trường Firebase dev/prod, README, video demo | Sẵn sàng đưa vào CV |
+| 2 (23/12–31/12, 7 ngày làm việc) | Báo cáo, ngân sách, giao dịch định kỳ | Đủ nghiệp vụ |
+| 3 (dự kiến 04/01–12/01, 7 ngày làm việc) | **Liên kết email (làm đầu tiên)**, Face ID, hoàn thiện UI, test, tách môi trường Firebase dev/prod, README, video demo | Sẵn sàng đưa vào CV |
 
 **Tách môi trường Firebase (tuần 3, trước khi đưa app cho người khác dùng hoặc lên TestFlight):** project hiện tại là dev; tạo project prod riêng, mỗi build configuration dùng một `GoogleService-Info.plist` và bundle ID riêng; deploy rules và index từ `firebase/` lên cả hai bằng Firebase CLI. Không làm staging.
 
-Nếu trễ, cắt theo thứ tự: liên kết email, thông báo nhắc, biểu đồ theo ngày.
+**Sau sprint 3** (user chọn 23/12):
+- **So sánh nhiều tháng** trong tab Báo cáo: biểu đồ thu và chi của 6 tháng gần nhất, chênh lệch từng tháng, mức chi trung bình; bấm vào một tháng để mở báo cáo tháng đó. Không lưu thêm dữ liệu, chỉ thêm cách đọc giao dịch của nhiều tháng.
+
+Nếu trễ, cắt theo thứ tự: thông báo nhắc, biểu đồ theo ngày. Liên kết email không còn nằm trong phần cắt sớm (user chọn 23/12), vì iOS và Android chỉ dùng chung dữ liệu khi có tài khoản email.
+
+**Giai đoạn phát triển: chỉ lo dữ liệu tạo mới** (user chọn 23/12). App chưa có người dùng thật, nên không viết code chuyển đổi dữ liệu cũ và không test với ví, hộ đã tạo từ các bản trước. Dữ liệu thử cũ thì xoá. Khi bắt đầu làm liên kết email thì **xoá hết dữ liệu đã có từ trước** trên project dev rồi làm trên dữ liệu mới; không viết code gộp hay chuyển dữ liệu của tài khoản ẩn danh cũ. Xem lại điều này trước khi đưa app cho người khác dùng.
 
 ## 5. Cách làm việc
 
-- Claude lập kế hoạch từng task nhỏ, viết code và test; bạn review rồi commit.
+- Claude lập kế hoạch từng task nhỏ, viết code và test; bạn review. Mỗi task một branch tách từ `develop`, test xong mới mở PR vào `develop`.
 - Code, commit, README bằng tiếng Anh; trao đổi bằng tiếng Việt.
 - File `CLAUDE.md` ghi quy ước dự án, tạo cùng khung dự án.
 

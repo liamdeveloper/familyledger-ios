@@ -3,16 +3,28 @@
 Family finance tracker (Money Lover–style) built as a portfolio project. SwiftUI, iOS 18+, Swift 6, Firebase.
 
 - Requirements and decisions: `docs/SPEC.md` (Vietnamese)
-- Current plan: `docs/PLAN-week1.md` (Vietnamese)
+- Current plan: `docs/PLAN-week2.md` (Vietnamese); week 1 is in `docs/PLAN-week1.md`
 
 ## Working with the user
 
 - Chat in Vietnamese. Code, comments, commit messages, README and docs meant for recruiters in English.
+- A "week" in the plans is a sprint of 5 or 7 working days (Monday to Friday) counted from its start date, not a calendar week.
+- One task = one screen or feature, with its logic, storage, UI and tests together, so it can be tried and reviewed on its own.
 - Work in small tasks (see the plan). Before a task: state what you will change. After: report build/test results.
-- **Do not commit.** The user reviews and commits. Prepare a suggested commit message.
+- Claude commits and pushes on the task branch and opens the pull request into `develop` (see Branches). **Only the user merges.** Never push to `main`, and push to `develop` directly only when the user asks.
 - After finishing a task, update the progress line in the current plan (`docs/PLAN-week*.md`) so a new session can pick up from there.
 - Do not add features, dependencies or files beyond the task without asking.
 - End every task report with a **review map** (see `docs/REVIEW-CHECKLIST.md`): files grouped by risk (high/medium/low) with what to check in each; what was verified (build, tests, simulator, console) and what was not; assumptions about SDK behavior that were not confirmed; any change not mentioned elsewhere in the report.
+
+## Branches
+
+- `main` is the stable branch, `develop` the working branch. Never work on a task directly on either.
+- Every new task starts on its own branch from an up-to-date `develop`: `feature/T14-monthly-report` (`fix/...` for a bug fix, `docs/...` for documents only).
+- A pull request into `develop` (`gh pr create --base develop`; GitHub's default base is `main`) is opened only when the task is finished: code done, every test case run on all devices, results recorded. It is merged after the user's review and a green CI.
+- Use "Squash and merge" for task pull requests, so one task is one commit on `develop` and can be undone with one revert. Merge `develop` into `main` with a normal merge commit.
+- Do not start a task that needs another one before that one is merged into `develop`.
+- An unfinished task that went wrong is dropped by leaving its branch; a merged one is undone with a revert pull request. Never reset or force-push `develop` or `main`.
+- Git does not undo published Firestore rules or stored data. When going back past a rules change, publish the rules from `develop` again.
 
 ## Structure
 
@@ -44,6 +56,8 @@ CI (`.github/workflows/ci.yml`) runs `scripts/test.sh` on `macos-26-intel` (Appl
 
 - **Money is `Int64` minor units** (VND: 1 = 1đ). Never `Double`/`Float` for amounts. Format only in the UI layer.
 - **All user data lives under `households/{householdId}/...`**, even with one member.
+- **Firestore data is shared by iOS and a later Android app.** Store nothing only one platform understands (SF Symbol names, locale-formatted dates). Leave a missing value out, never write `null`. Write only the fields that change, so fields added by the other app survive. Once the app has real users, never rename a field or change its type or meaning; only add. IDs are case-sensitive strings.
+- A task that changes stored data updates `docs/DATA-CONTRACT.md` (from T12 on) and the JSON test vectors in the same commit, and its report says how Android reads and writes that data. Details: section 4b of `docs/PLAN-week2.md`.
 - **Writes must work offline:** never `await` server confirmation before updating UI; no Firestore transactions. Balance changes go in the same `WriteBatch` as the transaction, using `FieldValue.increment`.
 - Module names carry the `Ledger` prefix (a module named `Data` would clash with `Foundation.Data`).
 - Package strings use `bundle: .module` and the package's `Localizable.xcstrings`.
@@ -57,6 +71,27 @@ CI (`.github/workflows/ci.yml`) runs `scripts/test.sh` on `macos-26-intel` (Appl
 - No force unwraps or `try!` outside tests and previews.
 - User-facing strings go through the String Catalog (`Localizable.xcstrings`).
 
+## Testing every task
+
+Finishing the code does not finish the task. After the code is done:
+
+1. Write the full set of manual test cases for the task in `docs/MANUAL-TESTS.md` (English and Vietnamese): main flow, invalid input, limits, empty and error states, offline, Dark Mode, largest text, and the existing screens it affects.
+2. Run every case on all seven devices, and the automated tests on all three iOS versions:
+
+   | iOS | Regular screen | Large screen |
+   |---|---|---|
+   | 18 | iPhone 16 | iPhone 16 Pro Max |
+   | 26 | iPhone 17 | iPhone 17 Pro Max |
+   | 27 | iPhone 17 | iPhone 18 Pro Max |
+   | 27 | iPhone Duo: closed, half open, open, and folding in the middle of an action | |
+
+3. Fix what fails and run the failed cases again on all devices.
+4. Record the results per device in `docs/MANUAL-TESTS.md`. A case that was not run on a device is written down with the reason, never as Pass.
+
+Test with newly created data only: start from a fresh install and create the wallets and transactions the cases need. While the app has no real users, write no migration code and no cases for data from earlier builds; old test data is deleted.
+
+Only a task that changes nothing the app uses (documents and test files) can skip the manual cases. A change to the Firestore rules cannot. If time is short, cut tasks, not devices or test cases.
+
 ## Definition of done
 
-Builds with no warnings, tests pass, the feature works on the simulator, and new logic has tests.
+Builds with no warnings, new logic has tests, automated tests pass on iOS 18, 26 and 27, every manual test case of the task has a result on every device above, and the results are in the task report.

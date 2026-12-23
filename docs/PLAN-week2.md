@@ -1,8 +1,10 @@
-# Kế hoạch tuần 2 (21–27/12/2026)
+# Kế hoạch tuần 2 (sprint 2: 23/12–31/12/2026)
 
-Trạng thái: **đã duyệt (18/12/2026)**. Dựa trên [SPEC.md](SPEC.md) và [PLAN-week1.md](PLAN-week1.md).
+Trạng thái: duyệt lần đầu 18/12/2026; chia lại task ngày 23/12; **sprint bắt đầu 23/12**. Dựa trên [SPEC.md](SPEC.md) và [PLAN-week1.md](PLAN-week1.md).
 
-**Kết quả cuối tuần:** có tab **Báo cáo** (tổng thu/chi tháng, biểu đồ theo danh mục và theo ngày), tab **Ngân sách** (hạn mức theo danh mục, áp dụng từ một tháng trở đi, cảnh báo 80% và 100% trong app và bằng thông báo máy), **giao dịch định kỳ** (ngày/tuần/tháng/năm) tự sinh khi mở app, không trùng khi hai máy hoặc khi ghi offline rồi đồng bộ lại, kèm thông báo nhắc 9:00 ngày đến hạn. Mọi thao tác ghi vẫn chạy offline. Dữ liệu Firestore được mô tả trong `docs/DATA-CONTRACT.md` và logic thuần có test vector JSON, để bản Android sau này dùng lại mà không phải đọc ngược code Swift.
+**"Tuần" ở đây là một sprint, không phải tuần lịch** (user chọn 23/12): mỗi sprint dài 5 hoặc 7 ngày làm việc, tính từ ngày bắt đầu, không tính thứ bảy và chủ nhật. Sprint 2 lấy **7 ngày**: 23, 24, 25, 28, 29, 30, 31/12.
+
+**Kết quả cuối sprint:** có tab **Báo cáo** (tổng thu/chi tháng, biểu đồ theo danh mục và theo ngày), tab **Ngân sách** (hạn mức theo danh mục, áp dụng từ một tháng trở đi, cảnh báo 80% và 100% trong app và bằng thông báo máy), **giao dịch định kỳ** (ngày/tuần/tháng/năm) tự sinh khi mở app, không trùng khi hai máy hoặc khi ghi offline rồi đồng bộ lại, kèm thông báo nhắc 9:00 ngày đến hạn. Mọi thao tác ghi vẫn chạy offline. Dữ liệu Firestore được mô tả trong `docs/DATA-CONTRACT.md` và logic thuần có test vector JSON, để bản Android sau này dùng lại mà không phải đọc ngược code Swift.
 
 ## 1. Quyết định sản phẩm (user chọn 18/12)
 
@@ -14,10 +16,17 @@ Trạng thái: **đã duyệt (18/12/2026)**. Dựa trên [SPEC.md](SPEC.md) và
 | Nhắc giao dịch định kỳ | 9:00 sáng ngày đến hạn, giờ cố định, không có cài đặt. Xin quyền thông báo khi tạo ngân sách hoặc quy tắc định kỳ đầu tiên, không xin lúc mở app. |
 
 **Claude tự quyết (nói lại nếu muốn khác):**
-- Báo cáo tính trên mọi ví, kể cả ví đã lưu trữ; không lọc theo ví; không so sánh nhiều tháng (SPEC chỉ yêu cầu báo cáo tháng).
-- Ngân sách chỉ cho danh mục **chi**; không có "tổng ngân sách" toàn hộ.
+- Báo cáo tính trên mọi ví, kể cả ví đã lưu trữ; không lọc theo ví; không so sánh nhiều tháng (làm sau sprint 3, xem mục 4 của SPEC).
+- Ngân sách chỉ cho danh mục **chi**; không có "tổng ngân sách" toàn hộ. Danh mục bị ẩn mà đang có ngân sách thì vẫn hiện, chỉ không chọn được cho ngân sách mới.
 - Định kỳ: chỉ "mỗi 1 ngày/tuần/tháng/năm" (không có "mỗi N tuần"). Ngày 29–31 hàng tháng rơi vào ngày cuối tháng nếu tháng ngắn hơn; 29/2 hàng năm rơi vào 28/2 năm không nhuận; mốc gốc không bị trôi (31/1 → 28/2 → 31/3).
-- Giao dịch định kỳ **tự ghi** khi tới hạn (SPEC quyết định 4), bù cả các kỳ bị lỡ khi lâu không mở app. Sửa quy tắc chỉ ảnh hưởng các kỳ sau; giao dịch đã sinh là giao dịch thường, sửa/xoá tự do; xoá một giao dịch đã sinh thì nó **không** được sinh lại. Dừng quy tắc = lưu trữ (`isArchived`), không xoá thật.
+- Giao dịch định kỳ **tự ghi** khi tới hạn (SPEC quyết định 4), bù cả các kỳ bị lỡ khi lâu không mở app. Sửa quy tắc chỉ ảnh hưởng các kỳ sau; giao dịch đã sinh là giao dịch thường, sửa/xoá tự do; xoá một giao dịch đã sinh thì nó **không** được sinh lại. Dừng quy tắc = `isArchived`, không xoá thật.
+
+**Thêm ngày 23/12, chờ user chốt:**
+- **Danh mục cha–con** (chưa có khi duyệt plan 18/12): báo cáo và ngân sách của danh mục cha **gồm cả danh mục con**. Đặt được ngân sách cho cha, cho con, hoặc cả hai; một khoản chi ở con tính vào cả hai. Biểu đồ tròn chỉ vẽ cấp cha, vì các con mặc định cùng màu với cha. Chuyển danh mục con sang cha khác thì báo cáo tháng cũ cũng đổi theo.
+- **Dừng quy tắc là dừng hẳn**, có hỏi lại, muốn chạy tiếp thì tạo quy tắc mới. Nếu cho bật lại, app sẽ ghi bù mọi kỳ trong lúc dừng.
+- **Ngày bắt đầu từ hôm nay trở đi**, để tạo quy tắc không ghi ngay một loạt giao dịch cũ.
+- Ví hoặc danh mục của quy tắc bị ẩn thì vẫn ghi tiếp; ẩn chỉ là không hiện để chọn.
+- Mỗi tab (Giao dịch, Báo cáo, Ngân sách) giữ tháng đang xem riêng.
 
 ## 2. Mô hình dữ liệu Firestore (thay đổi)
 
@@ -33,10 +42,10 @@ households/{hid}/transactions/{txId}                 + recurringRuleId?, occurre
 **Báo cáo:** không thêm dữ liệu. Dùng lại `TransactionRepository.transactions(in:)` (truy vấn theo `monthKey`, index đã có), cộng dồn trong app. Một tháng của một hộ chỉ vài trăm giao dịch nên không cần lưu sẵn số tổng.
 
 **Ngân sách:**
-- ID cố định `{categoryId}_{monthKey}`, ghi bằng `setData` (tạo hoặc ghi đè). Mỗi lần đặt/sửa/bỏ ngân sách ở tháng M là một document cho tháng M. Hạn mức của tháng M = document có `monthKey` lớn nhất ≤ M của danh mục đó; nếu document đó có `isRemoved == true` thì tháng M không có ngân sách.
+- ID cố định `{categoryId}_{monthKey}`, ghi bằng `setData` với `merge: true` (tạo hoặc sửa, giữ nguyên field mà app khác thêm). Mỗi lần đặt/sửa/bỏ ngân sách ở tháng M là một document cho tháng M. Hạn mức của tháng M = document có `monthKey` lớn nhất ≤ M của danh mục đó; nếu document đó có `isRemoved == true` thì tháng M không có ngân sách.
 - `limit`: `Int64` đơn vị nhỏ nhất, > 0 (bỏ ngân sách thì `isRemoved = true`, giữ `limit` cũ).
 - Không có `increment`, nên hai máy cùng sửa offline chỉ là "ghi sau thắng", không lệch số. Không xoá document (giữ lịch sử để tháng cũ vẫn đúng).
-- Số đã chi = tổng giao dịch **chi** của danh mục trong tháng, tính trong app từ cùng luồng giao dịch theo tháng.
+- Số đã chi = tổng giao dịch **chi** của danh mục (và các danh mục con, nếu là cha) trong tháng, tính trong app từ cùng luồng giao dịch theo tháng.
 
 **Giao dịch định kỳ:**
 - `startDay`, `endDay`, `lastOccurrence`, `occurrenceDay` là chuỗi `yyyy-MM-dd` (kiểu `DayKey` mới, giống `MonthKey`), không phải `Timestamp`: "ngày đến hạn" là ngày theo lịch, không phụ thuộc múi giờ, và so sánh chuỗi được trong Security Rules.
@@ -53,7 +62,7 @@ Ba lớp, lớp sau bắt cái lớp trước bỏ sót:
 2. **ID cố định:** hai máy sinh cùng kỳ thì ghi vào cùng một document, không có hai giao dịch.
 3. **Security Rules (lớp quyết định, vì `increment` của batch thứ hai vẫn cộng tiền lần nữa nếu batch được nhận):**
    - Tạo giao dịch có `recurringRuleId` chỉ được khi: ID đúng `{recurringRuleId}_{occurrenceDay}`; con trỏ của quy tắc **trên server trước batch** (`get`) nhỏ hơn `occurrenceDay` (hoặc chưa có); và **sau batch** (`getAfter`) bằng `occurrenceDay`.
-   - `setData` lên document đã tồn tại bị tính là *update*: rule update hiện có đã chặn vì `createdAt` đổi. Thêm: không đổi `recurringRuleId`, `occurrenceDay`.
+   - `setData` lên document đã tồn tại bị tính là *update*: rule update hiện có đã chặn vì `createdAt` đổi. Thêm: không đổi `recurringRuleId`, `occurrenceDay`. So sánh bằng `data.get(field, null)`, không dùng `isUnchanged`: giao dịch thường không có hai field này, đọc field thiếu làm rule lỗi và chặn luôn việc sửa giao dịch thường.
    - Quy tắc: `lastOccurrence` chỉ được tăng, và khi tăng thì giao dịch `{ruleId}_{lastOccurrence}` phải tồn tại sau batch (`existsAfter`).
    - Batch bị từ chối thì Firestore rollback **cả** phần `increment` và con trỏ (đã kiểm ở T6 trên emulator). Máy kia thấy số dư nhảy lên rồi về lại khi server trả lời; chấp nhận, có log.
    - Kết quả: máy B offline sinh 21–23/12 trong khi máy A đã sinh 21/12 → batch 21/12 của B bị từ chối, 22 và 23 được nhận, không trùng, số dư đúng. Giao dịch đã sinh rồi bị xoá cũng không bị máy cũ sinh lại (con trỏ trên server đã qua ngày đó).
@@ -63,33 +72,168 @@ Ba lớp, lớp sau bắt cái lớp trước bỏ sót:
 
 - `budgets`: đọc cho thành viên; tạo/sửa khi `isMemberAfterWrite`, `budgetId == categoryId + '_' + monthKey`, `monthKey` đúng dạng, `limit is int && limit > 0`, `isRemoved is bool`, `updatedAt is timestamp`; không xoá.
 - `recurringRules`: đọc cho thành viên; tạo khi hợp lệ (`amount > 0`, `kind`, `frequency` trong 4 giá trị, `startDay` đúng dạng, `createdBy == uid`, chưa có `lastOccurrence`); sửa khi không đổi `createdBy`, `createdAt`, `startDay` sau khi đã sinh kỳ đầu, và điều kiện con trỏ ở trên; không xoá.
+- `categories`: `parentId` nếu có thì phải là chuỗi (T13).
 - `transactions`: thêm điều kiện ở trên cho giao dịch định kỳ; giao dịch thường không đổi.
 - **Không cần index mới:** ngân sách và quy tắc định kỳ đọc cả collection (vài chục document), báo cáo dùng index `monthKey` + `date` đã có.
 - Rules deploy bằng tay trên console (như tuần 1) hoặc bằng Firebase CLI nếu đã cài (xem mục 5).
 
 ## 3. Các task
 
-**Tiến độ:** chưa bắt đầu. Trước T11 đã sửa 3 lỗi từ lượt test tay 21/12 (WAL-09, UI-02, UI-04 trong `MANUAL-TESTS.md`). Ngày 22/12 làm thêm: giao diện mới (sáng, tối), ví Cash mặc định, danh mục hai cấp (`parentId`), nút thông tin để sửa. T11 cần ghi `parentId` vào hợp đồng dữ liệu; T15 thêm kiểm tra kiểu `parentId` trong rules. Kế hoạch duyệt 18/12. Trước T11: user review T6–T10 trên `develop` (xem mục 6). Đã chạy lại các case cũ trên iOS 18.5, 27.2, xem bố cục trên iPhone Duo và sửa 3 lỗi nhỏ tìm được (kết quả ở cuối `MANUAL-TESTS.md`). Đã mở PR `develop` → `main` (#1, 22/12) và sửa 5 lỗi tìm thấy khi review, kèm test: lưu hai lần chỉ ghi một lần; sửa giao dịch mà không đổi ngày thì giữ nguyên `monthKey`; danh sách tự sang tháng mới và chuyển tới tháng của giao dịch vừa lưu; cờ lỗi tải được xoá khi tải lại, có nút thử lại khi chưa mở được form; chữ trên nút của các hộp thoại lỗi không còn trắng trên nền sáng. CI chuyển sang máy Intel (`macos-26-intel`) vì GitHub thiếu máy Apple silicon; chờ push để xem CI xanh. T11 cần ghi quy tắc `monthKey` này vào hợp đồng dữ liệu. Còn để ngỏ: sau khi đổi múi giờ, tiêu đề ngày vẫn theo múi giờ của máy nên có thể lệch tháng với danh sách.
+**Tiến độ:** chưa bắt đầu T11. Tuần 1, giao diện mới, danh mục hai cấp và các lỗi tìm thấy khi review đã vào `main` qua PR #1 (23/12). Sprint 2 bắt đầu 23/12.
 
-Mỗi task một lần review, một commit (cách commit như T6–T10: hỏi lại user khi bắt đầu tuần). Claude làm, chạy build/test, báo kết quả kèm review map; bạn review rồi commit.
+**Cách chia:** mỗi task là **một màn hình hoặc một tính năng trọn vẹn** (logic, Firestore, rules, giao diện, test đi cùng nhau), xong là thử được ngay trên simulator. T11–T13 là phần nền, không có màn hình mới. Số task cũ (bản 18/12) không còn đúng: số nào cũng tra theo bảng này.
 
-| # | Task | Xong khi |
+| Nhóm | Task | Kết quả nhìn thấy | Cỡ | Cần trước |
+|---|---|---|---|---|
+| Nền | T11 Mã icon trung lập | Icon hiện như cũ | Nhỏ | |
+| | T12 Hợp đồng dữ liệu và test vector | Tài liệu, test | Nhỏ | T11 |
+| | T13 Test Security Rules trong repo | Lệnh chạy test rules | Vừa | Node, Firebase CLI |
+| Báo cáo | T14 Tab Báo cáo: tổng và theo danh mục | Tab mới | Lớn | T12 |
+| | T15 Biểu đồ theo ngày | Thêm một biểu đồ | Nhỏ | T14 |
+| Ngân sách | T16 Đặt ngân sách | Tab mới, form | Lớn | T13, T14 |
+| | T17 Tiến độ ngân sách | Thanh màu, badge | Vừa | T16 |
+| | T18 Thông báo vượt ngân sách | Thông báo máy | Vừa | T17 |
+| Định kỳ | T19 Màn hình quy tắc định kỳ | Danh sách, form trong Cài đặt | Lớn | T13 |
+| | T20 Tự ghi giao dịch tới hạn | Giao dịch tự xuất hiện | Vừa | T19 |
+| | T21 Chống sinh trùng giữa hai máy | Hai simulator, không trùng | Vừa | T20 |
+| | T22 Nhắc giao dịch định kỳ | Thông báo 9:00 | Vừa | T18, T19 |
+| Kết | T23 Kiểm tra cuối sprint | Checklist đạt | Vừa | Tất cả |
+
+Cỡ ước theo commit tuần 1, tính cả test: nhỏ dưới 300 dòng, vừa 300–600, lớn 600–1.000 (T7 là 733, T9 là 1.047). Task lớn mà vượt 1.000 dòng thì Claude dừng lại, đề xuất tách tiếp.
+
+**Quy trình của mỗi task** (user yêu cầu 23/12). Code xong chưa phải là xong task:
+0. **Tạo branch** của task từ `develop` mới nhất, ví dụ `feature/T14-monthly-report`.
+1. **Code** kèm test tự động cho logic, ánh xạ và view model.
+2. **Viết đầy đủ test case** của task vào `docs/MANUAL-TESTS.md` (Anh–Việt): luồng chính, nhập sai, giá trị biên, màn trống và lỗi tải, offline, sáng/tối, cỡ chữ lớn nhất, và các màn cũ bị ảnh hưởng. Mục "Thử" của mỗi task bên dưới chỉ là phần tối thiểu.
+3. **Claude chạy hết các case đó sau khi code xong**, trên cả 7 máy ở mục 3b. Có lỗi thì sửa rồi chạy lại case đó trên cả 7 máy.
+4. **Ghi kết quả** vào `MANUAL-TESTS.md`. Case nào không chạy được trên máy nào thì ghi rõ lý do, không ghi Pass.
+5. **Báo cáo** kèm kết quả theo từng máy và review map.
+6. **Claude commit, push và mở PR vào `develop`** khi mọi thứ ở trên đã xong. User review trên GitHub, CI xanh thì user merge bằng "Squash and merge", để mỗi task là một commit trên `develop`.
+
+**Khi có lỗi:** task chưa merge thì bỏ branch, quay lại `develop` là xong. Task đã merge thì tạo PR revert đúng commit của task đó. Không reset `develop`. Lưu ý: Security Rules đã publish và dữ liệu trên Firestore **không** quay lại theo git, phải publish lại rules từ `develop`.
+
+**Lịch dự kiến (7 ngày làm việc):**
+
+| Ngày | Task |
+|---|---|
+| Thứ tư 23/12 | T11, T12 |
+| Thứ năm 24/12 | T13, T14 |
+| Thứ sáu 25/12 | T15, T16 |
+| Thứ hai 28/12 | T17, T18 |
+| Thứ ba 29/12 | T19 |
+| Thứ tư 30/12 | T20, T21 |
+| Thứ năm 31/12 | T22, T23 |
+
+Xong mỗi nhóm thì có thể mở PR `develop` → `main`. Task sau cần task trước (cột "Cần trước") thì chờ task trước merge vào `develop` rồi mới tạo branch.
+
+**Nếu trễ, cắt theo thứ tự:** T22, T15, T18. Không cắt T21 nếu đã làm T20.
+
+### 3b. Máy phải test
+
+| iOS | Màn hình thường | Màn hình lớn |
 |---|---|---|
-| T11 | **Hợp đồng dữ liệu cho bản Android sau này** (xem mục 4b): `docs/DATA-CONTRACT.md` (tiếng Anh) mô tả mọi collection, field, kiểu, ID, cách ghi của dữ liệu tuần 1; `docs/DECISIONS.md` (tiếng Anh) ghi các quyết định và bẫy đã gặp; đổi `icon` của danh mục và ví từ tên SF Symbol sang mã trung lập (`"food"`, `"groceries"`…), bảng ánh xạ sang SF Symbol nằm trong `LedgerFeatures`; thư mục test vector `Tests/LedgerCoreTests/Vectors/` (JSON, nạp qua `Bundle.module`) với vector đầu tiên cho `BalanceDelta` và `MonthKey` | Test đọc vector pass; mã icon lạ hiện icon mặc định, không lỗi; dữ liệu cũ trên project dev xử lý xong (user xoá dữ liệu thử trên console, hoặc ánh xạ ngược tên SF Symbol cũ: chọn khi làm) |
-| T12 | **Logic báo cáo trong `LedgerCore`:** `MonthlyReport` từ danh sách giao dịch: tổng thu, tổng chi, chênh lệch; theo danh mục (số tiền, tỉ lệ phần trăm số nguyên, sắp giảm dần, gộp phần nhỏ vào "Khác" nếu quá 6 mục); theo ngày (đủ mọi ngày trong tháng, ngày không có giao dịch = 0). Chuyển `MonthSummary` từ `LedgerFeatures` sang đây và dùng lại cho tab Giao dịch | Test: tháng rỗng, tháng 28/29/30/31 ngày, tỉ lệ cộng lại đúng 100, giao dịch ngày cuối tháng, chỉ dùng `Int64`; các ca này nằm trong vector JSON |
-| T13 | **Tab Báo cáo:** `ReportView`/`ReportModel`, chọn tháng (dùng lại cách của tab Giao dịch), thẻ tổng thu/chi, biểu đồ tròn theo danh mục (Swift Charts `SectorMark`, chuyển chi/thu), biểu đồ cột theo ngày (`BarMark`), danh sách danh mục kèm số tiền; danh mục đã lưu trữ vẫn hiện tên. Thêm tab vào `AppTab` | Test `ReportModel` với bản giả; chạy simulator Dark Mode + Dynamic Type lớn |
-| T14 | **Logic ngân sách trong `LedgerCore`:** model `Budget`, `BudgetResolver` (hạn mức hiệu lực của tháng M theo quy tắc "document mới nhất ≤ M"), `BudgetProgress` (đã chi, hạn mức, phần trăm, mức `normal`/`warning`/`exceeded`), `BudgetAlerts.newAlerts(progress:alreadySent:)` trả về các ngưỡng vừa vượt chưa báo; protocol `BudgetRepository` + bản giả in-memory | Test: đổi hạn mức ở giữa năm không ảnh hưởng tháng trước, bỏ rồi đặt lại, tháng trước khi có ngân sách, đúng 80% và đúng 100%, chi vượt rồi giảm (sửa/xoá giao dịch); các ca này nằm trong vector JSON |
-| T15 | **Firestore ngân sách + rules:** `FirestoreBudgetRepository` (`liveDocuments`, `setData` trong `commitInBackground`), `FirestorePath.BudgetField`, ánh xạ, rules `budgets`. Đưa test rules vào repo: `firebase/tests/` (Node, `@firebase/rules-unit-testing`, chạy trên emulator), gồm cả các ca đã thử tay ở T5/T6. Kèm (nếu user đồng ý) guard tồn từ tuần 1: `allow delete` giao dịch chỉ khi `resource != null` | Test ánh xạ; `firebase/tests` pass trên emulator (cho phép/chặn); `DATA-CONTRACT.md` có `budgets`; user publish rules |
-| T16 | **Tab Ngân sách:** `BudgetListView`/`BudgetListModel` theo tháng (thanh tiến độ, màu theo mức, còn lại/vượt bao nhiêu), thêm/sửa/bỏ (`BudgetEditorView`/`BudgetEditorModel`, chỉ danh mục chi đang dùng, nhập tiền bằng `MoneyInput`), badge trên tab = số ngân sách vượt 100% tháng này | Test ViewModel; thử trên simulator, kể cả offline bằng công tắc Debug |
-| T17 | **Cảnh báo ngân sách bằng thông báo máy:** protocol `LocalNotifier` trong `LedgerCore` (xin quyền, lên lịch, huỷ theo ID), cài đặt bằng `UserNotifications` trong `LedgerFeatures` (không phải Firebase), hiện banner cả khi app đang mở; `BudgetMonitor` theo dõi giao dịch tháng hiện tại + ngân sách, gửi thông báo khi `BudgetAlerts` báo ngưỡng mới; nhớ "đã báo" theo `(danh mục, tháng, ngưỡng)` trong `UserDefaults`. Vượt ngưỡng do bất kỳ nguồn nào (form, giao dịch định kỳ, máy khác) đều được báo | Test với notifier giả: báo một lần, không báo lại sau khi khởi động lại, không báo khi giảm; thử trên simulator |
-| T18 | **Logic giao dịch định kỳ trong `LedgerCore`:** `DayKey`, model `RecurringRule` (`Frequency`), `RecurrenceSchedule.occurrences(of:after:through:)`, `RecurringMaterializer.pendingOccurrences(rules:today:)` (bỏ quy tắc đã lưu trữ, sau `endDay`, chưa tới `startDay`), `LedgerTransaction` thêm `recurrence` (ruleId + ngày), hàm tạo giao dịch và ID `{ruleId}_{yyyy-MM-dd}`; protocol `RecurringRuleRepository` (luồng quy tắc, thêm/sửa/lưu trữ, `recordOccurrence`) + bản giả | Test kỹ nhất tuần: 31/1 → 28/2 (29/2 năm nhuận) → 31/3; 29/2 hàng năm; hàng tuần qua năm mới; `startDay` ở tương lai; `endDay`; bù nhiều kỳ; không sinh lại ngày ≤ `lastOccurrence`; hôm nay đúng ngày đến hạn; các ca này và định dạng ID nằm trong vector JSON |
-| T19 | **Firestore giao dịch định kỳ + rules chống trùng:** `FirestoreRecurringRuleRepository`, field mới trong `FirestorePath`, ánh xạ (`editableFirestoreData` của quy tắc **không** chứa `lastOccurrence`, `createdAt`, `createdBy`; của giao dịch không đụng `recurringRuleId`/`occurrenceDay`), `recordOccurrence` = một batch (giao dịch + `increment` + con trỏ). Rules ở mục 2 | Test ánh xạ; emulator: hai client cùng sinh một kỳ → một giao dịch, số dư cộng một lần; client offline sinh 3 kỳ trong khi client kia đã sinh kỳ đầu → nhận 2; sinh lại kỳ đã xoá → bị chặn; sửa giao dịch đã sinh vẫn được. Các ca này là test trong `firebase/tests`; `DATA-CONTRACT.md` có `recurringRules` và quy tắc chống trùng |
-| T20 | **Bộ chạy sinh giao dịch:** `RecurringRunner` (`@MainActor`, `LedgerFeatures`) chạy khi phiên sẵn sàng và mỗi lần app về foreground (`scenePhase == .active`); đọc quy tắc từ luồng (cache), sinh từng kỳ theo thứ tự ngày, `now` truyền vào để test | Test với bản giả: chạy hai lần chỉ sinh một lần, hai lời gọi chồng nhau, tiếp tục từ `lastOccurrence`, quy tắc lưu trữ bị bỏ qua; simulator: đổi ngày máy → giao dịch xuất hiện, số dư đúng |
-| T21 | **Màn hình giao dịch định kỳ:** Cài đặt → "Recurring", danh sách (kỳ tới, tần suất, số tiền), form thêm/sửa (loại, số tiền, danh mục, ví, ghi chú, tần suất, ngày bắt đầu, ngày kết thúc tuỳ chọn), lưu trữ/khôi phục; giao dịch đã sinh có biểu tượng lặp trong tab Giao dịch | Test ViewModel; thử trên simulator |
-| T22 | **Nhắc giao dịch định kỳ:** `ReminderPlanner` thuần trong `LedgerCore`: các kỳ sắp tới lúc 9:00, tối đa 60 thông báo tổng (iOS giữ tối đa 64), gần nhất trước; `ReminderSync` thay toàn bộ thông báo nhắc mỗi khi quy tắc đổi hoặc app về foreground; dùng `LocalNotifier` của T17 | Test planner (vector JSON) (giới hạn 60, quy tắc hằng ngày + hàng năm, đã qua 9:00 hôm nay); simulator: danh sách thông báo đang chờ đúng (log) |
-| T23 | **Kiểm tra cuối tuần:** thêm bước ngân sách và định kỳ vào `docs/OFFLINE-CHECKLIST.md`, chạy cả checklist (kể cả bước tồn của tuần 1), sửa lỗi phát sinh | Checklist đạt; CI xanh |
+| 18.5 | iPhone 16 | iPhone 16 Pro Max |
+| 26.3 | iPhone 17 | iPhone 17 Pro Max |
+| 27.2 | iPhone 17 | iPhone 18 Pro Max |
+| 27.2 | **iPhone Duo:** gập, mở một nửa, mở hẳn; gập/mở khi đang ở giữa thao tác | |
 
-Nếu trễ, cắt theo thứ tự (SPEC): T22 (nhắc), biểu đồ theo ngày trong T13, rồi phần thông báo máy của T17 (giữ cảnh báo trong app).
+- **Test tự động** (`scripts/test.sh` với `SIMULATOR_ID`) chạy trên cả ba bản iOS, ở mọi task.
+- **Test case kiểm tay** chạy trên cả 7 máy, ở mọi task. Ngoại lệ duy nhất là **T12**, vì chỉ có tài liệu và file test.
+- **T13** đổi rules trên server: test rules trên emulator, rồi chạy các case thêm/sửa/xoá trong app trên cả 7 máy.
+- **Chỉ test với dữ liệu tạo mới** (user chọn 23/12): mỗi lượt bắt đầu từ bản cài mới, tạo ví và giao dịch rồi test trên đó. Không test ví, hộ tạo từ các bản trước (ví dụ WAL-01).
+- **T21** cần hai máy cùng hộ: nhân bản từng máy trong bảng bằng `simctl clone`.
+
+### Nền
+
+#### T11. Mã icon trung lập
+- **Làm:** `icon` của ví và danh mục lưu mã trung lập (`"food"`, `"cash"`…) thay cho tên SF Symbol. Bảng ánh xạ sang SF Symbol nằm trong `LedgerFeatures`; mã lạ hiện icon mặc định. Sửa `HouseholdDefaults`, hai danh sách icon trong form, bảng màu ví trong `CategoryIcon`, và mọi chỗ gọi `Image(systemName:)` với icon đã lưu (`CategoryIcon`, `IconPicker`, `TransactionEditorView`).
+- **Thử:** hộ mới có đủ icon như trước; tạo, sửa ví và danh mục, đổi icon.
+- **Test:** mọi mã đều có SF Symbol, không trùng mã; mã lạ ra icon mặc định; mọi icon mặc định đều nằm trong bảng.
+- **Review kỹ:** danh sách mã, vì đổi sau này là phải di chuyển dữ liệu.
+- **Đã chốt 23/12:** không viết code đọc tên cũ, không test ví và danh mục đã tạo từ trước. Xoá dữ liệu thử trên console.
+
+#### T12. Hợp đồng dữ liệu và test vector
+- **Làm:** `docs/DATA-CONTRACT.md` và `docs/DECISIONS.md` (tiếng Anh, nội dung ở mục 4b) cho dữ liệu hiện có, gồm hai điểm mới từ 22–23/12: `parentId` của danh mục (tối đa hai cấp, thiếu field là cấp trên cùng, dữ liệu sai thì coi như cấp trên cùng) và `monthKey` chỉ ghi lại khi đổi ngày. Đưa vào cả bảng "Những chỗ hai bản dễ lệch nhau" ở mục 4b, và bộ ví, danh mục mặc định dưới dạng JSON kèm test. Vector JSON đầu tiên cho `BalanceDelta`, `MonthKey` và `CategoryTree` trong `Tests/LedgerCoreTests/Vectors/` (thêm `resources` cho target test trong `Package.swift`).
+- **Thử:** không có gì trên simulator. Đọc tài liệu, chạy test.
+- **Review kỹ:** đối chiếu tên field với `FirestorePath` và `firestore.rules`.
+
+#### T13. Test Security Rules trong repo
+- **Làm:** `firebase/tests/` (Node, `@firebase/rules-unit-testing`, chạy trên emulator) cho rules hiện có, gồm các ca đã thử tay ở T5/T6. Thêm vào rules: `parentId` nếu có thì phải là chuỗi. Nếu user đồng ý: chỉ cho xoá giao dịch khi `resource != null` (chặn xoá hai lần làm lệch số dư). Chưa đưa vào CI.
+- **Thử:** một lệnh chạy hết test; publish rules rồi mở app, thêm/sửa/xoá vẫn chạy.
+- **Review kỹ:** `firestore.rules`; mỗi rule có ca cho phép và ca chặn.
+- **Cần:** user cài Node mới và Firebase CLI (mục 5). Nếu chưa có thì làm T14–T15 trước.
+
+### Báo cáo
+
+#### T14. Tab Báo cáo: tổng và theo danh mục
+- **Làm:**
+  - `MonthlyReport` trong `LedgerCore`: tổng thu, chi, chênh lệch; theo danh mục cha (gồm cả danh mục con), sắp giảm dần, tỉ lệ phần trăm nguyên cộng lại đúng 100; quá 6 mục thì gộp phần nhỏ trên biểu đồ (nhãn không trùng danh mục có sẵn "Other Expenses").
+  - `ReportView`/`ReportModel`: chọn tháng, thẻ tổng, chuyển chi/thu, biểu đồ tròn (`SectorMark`), danh sách danh mục; bấm danh mục cha để mở danh mục con.
+  - Dùng lại, không viết lại: chuyển `MonthSummary` sang `LedgerCore`; tách thanh chọn tháng và cách tự sang tháng mới (`followCurrentMonth`) khỏi tab Giao dịch để hai tab dùng chung.
+  - Thêm tab vào `AppTab`.
+- **Thử:** số trên Báo cáo khớp tab Giao dịch cùng tháng; danh mục cha bằng tổng các con cộng phần ghi thẳng vào cha; danh mục ẩn vẫn hiện tên; tháng trống; tháng chỉ có thu.
+- **Test:** vector JSON cho tháng rỗng, tỉ lệ cộng đúng 100, cha–con, `parentId` sai, số tiền rất lớn không tràn.
+- **Review kỹ:** cách cộng cha–con và làm tròn. Tab Giao dịch không đổi hành vi sau khi tách phần dùng chung.
+
+#### T15. Biểu đồ theo ngày
+- **Làm:** thêm phần theo ngày vào `MonthlyReport` (đủ mọi ngày, ngày trống bằng 0) và biểu đồ cột (`BarMark`) trong tab Báo cáo.
+- **Thử:** tháng 28, 30, 31 ngày; bật chi/thu; cỡ chữ lớn; VoiceOver đọc được.
+- **Test:** tổng các cột luôn bằng tổng của tháng, kể cả giao dịch có ngày rơi ra ngoài tháng sau khi đổi múi giờ (tính vào ngày đầu hoặc cuối tháng).
+
+### Ngân sách
+
+#### T16. Đặt ngân sách
+- **Làm:**
+  - `Budget`, `BudgetResolver` (hạn mức của tháng M là document mới nhất ≤ M), `BudgetRepository` với bản giả và bản Firestore, thêm vào `LedgerRepositories`; rules `budgets` kèm test.
+  - Tab Ngân sách theo tháng: danh sách danh mục và hạn mức; form thêm, sửa, bỏ "từ tháng này trở đi". Chỉ danh mục chi, chọn được cả cha lẫn con (dùng lại `CategoryPicker`). Chưa có số đã chi.
+  - Đây là tab thứ năm: kiểm `LedgerTabBar` tự vẽ, nhãn không bị cắt; xem thêm trên iPhone SE vì đó là màn hẹp nhất.
+- **Thử:** đặt ở tháng 12, sang tháng 1 thấy tự áp dụng; đổi ở tháng 2, tháng 12 và 1 giữ nguyên; bỏ rồi đặt lại; tắt mạng vẫn đặt được.
+- **Test:** các ca trên bằng vector JSON; ánh xạ; view model; rules.
+- **Review kỹ:** ID `{categoryId}_{monthKey}`, `BudgetResolver`, rules. **Publish rules trước khi thử app**, nếu không mọi lần đọc `budgets` đều bị từ chối.
+
+#### T17. Tiến độ ngân sách
+- **Làm:** mỗi dòng có thanh tiến độ, đã chi, còn lại hoặc vượt bao nhiêu; badge trên tab là số ngân sách từ 100% trở lên của tháng này (`LedgerTabBar` tự vẽ nên phải tự vẽ badge). Số đã chi của danh mục cha gồm cả danh mục con. Mở rộng `SpendingProgress` đang có (ngưỡng 80/100, màu xanh, cam, đỏ) và chuyển sang `LedgerCore`, không viết bộ ngưỡng thứ hai.
+- **Thử:** thêm chi để qua 80% rồi 100%; xoá bớt thì màu lùi lại; chi ở danh mục con làm tăng cả cha; badge đổi ngay khi đang ở tab khác.
+- **Test:** đúng 80% và 100%, 79,9% không làm tròn lên, cha–con, giao dịch thu không tính.
+- **Review kỹ:** cách tính số đã chi. Thanh ở đầu tab Giao dịch không đổi.
+
+#### T18. Thông báo vượt ngân sách
+- **Làm:** protocol `LocalNotifier` trong `LedgerCore` (xin quyền, gửi, lên lịch, huỷ theo ID), bản thật bằng `UserNotifications`, truyền vào từ target app; hiện banner cả khi app đang mở. `BudgetMonitor` theo dõi tháng hiện tại, chạy ở `MainTabView` để không phụ thuộc tab đang mở. Nhớ "đã báo" theo (danh mục, tháng, ngưỡng) trong `UserDefaults`. Xin quyền khi lưu ngân sách đầu tiên.
+- **Thử:** vượt 80% có một thông báo, vượt 100% có một thông báo; mở lại app không báo lại; từ chối quyền thì app vẫn chạy bình thường.
+- **Test (notifier giả):** nhảy thẳng từ dưới 80% lên trên 100% chỉ báo mức 100%; chi giảm rồi tăng lại không báo lần hai; sang tháng mới thì theo dõi tháng mới.
+
+### Giao dịch định kỳ
+
+#### T19. Màn hình quy tắc định kỳ
+- **Làm:**
+  - `DayKey`, `RecurringRule`, `RecurrenceSchedule` (tính các kỳ), `RecurringRuleRepository` với bản giả và bản Firestore; rules `recurringRules` kiểm dạng dữ liệu, kèm test.
+  - Cài đặt → Recurring: danh sách (số tiền, tần suất, **kỳ tới**), form thêm/sửa, nút dừng có hỏi lại. **Chưa sinh giao dịch.**
+- **Thử:** tạo quy tắc 31 hàng tháng, kỳ tới hiện đúng cuối tháng ngắn; sửa; dừng; tắt mạng vẫn tạo được.
+- **Test:** vector JSON: 31/1 → 28/2 (29/2 năm nhuận) → 31/3; 29/2 hàng năm; hàng tuần qua năm mới; `startDay` ở tương lai; `endDay`.
+- **Review kỹ:** `RecurrenceSchedule`; `editableFirestoreData` không chứa `lastOccurrence`. **Publish rules trước khi thử app.**
+
+#### T20. Tự ghi giao dịch tới hạn
+- **Làm:** `recordOccurrence` là một batch (giao dịch có ID cố định, `increment` số dư, con trỏ `lastOccurrence`). `RecurringRunner` chạy khi có quy tắc mới hoặc đổi, khi mở app và khi app về foreground, sinh theo thứ tự ngày. Giao dịch đã sinh có biểu tượng lặp trong tab Giao dịch. Bản giả từ chối kỳ đã sinh, giống rules.
+- **Thử:** tạo quy tắc hằng ngày bắt đầu hôm nay, giao dịch hiện ngay, số dư ví đúng; tạo quy tắc hằng ngày bắt đầu **ngày mai** (chưa sinh kỳ nào), lùi `startDay` 3 ngày trên console, mở lại app thì có đủ các kỳ tới hôm nay (không cần đổi giờ máy); xoá một giao dịch đã sinh, mở lại app không sinh lại.
+- **Test:** chạy hai lần chỉ sinh một lần; hai lời gọi chồng nhau; tiếp tục từ `lastOccurrence`; quy tắc đã dừng bị bỏ qua; sửa giao dịch đã sinh giữ nguyên `recurringRuleId`.
+- **Review kỹ:** từng dòng của batch và của `RecurringRunner` (đọc trạng thái qua `await`).
+
+#### T21. Chống sinh trùng giữa hai máy
+- **Làm:** thắt rules cho giao dịch định kỳ và con trỏ như mục 2, kèm test emulator với hai client. Giao diện không đổi. Trước T21, rule `createdAt` không đổi đã chặn việc ghi đè một kỳ đã có; T21 chặn nốt việc sinh lại kỳ đã bị xoá và con trỏ đi lùi.
+- **Thử:** hai simulator cùng hộ (cách làm ở phần "Two-device cases" của `MANUAL-TESTS.md`), một máy offline, cả hai cùng sinh một kỳ, bật mạng lại: một giao dịch, số dư cộng một lần.
+- **Test:** hai client cùng sinh một kỳ; client offline sinh 3 kỳ khi client kia đã sinh kỳ đầu thì nhận 2; sinh lại kỳ đã xoá bị chặn; **giao dịch thường vẫn thêm, sửa, xoá được.**
+- **Review kỹ:** toàn bộ rules. Không merge T20 vào `main` khi chưa có T21.
+
+#### T22. Nhắc giao dịch định kỳ
+- **Làm:** `ReminderPlanner` thuần trong `LedgerCore` (các kỳ sắp tới lúc 9:00, tối đa 60, gần nhất trước); `ReminderSync` thay toàn bộ thông báo nhắc khi quy tắc đổi hoặc app về foreground, dùng `LocalNotifier` của T18. Xin quyền khi lưu quy tắc đầu tiên nếu chưa xin.
+- **Thử:** danh sách thông báo đang chờ (in ra log ở bản Debug) đúng ngày giờ; dừng quy tắc thì hết nhắc.
+- **Test:** vector JSON: giới hạn 60, trộn quy tắc hằng ngày và hằng năm, đã qua 9:00 hôm nay.
+
+### Kết
+
+#### T23. Kiểm tra cuối sprint
+- **Làm:** thêm bước ngân sách và định kỳ vào `docs/OFFLINE-CHECKLIST.md`, chạy cả checklist (kể cả bước tồn của tuần 1), chạy lại toàn bộ `MANUAL-TESTS.md` (cả case tuần 1 lẫn tuần 2) trên cả 7 máy ở mục 3b, sửa lỗi phát sinh.
+- **Xong khi:** checklist đạt, mọi case có kết quả trên cả 7 máy, CI xanh.
 
 ## 4. Quy ước kỹ thuật (bổ sung cho tuần 1)
 
@@ -100,9 +244,13 @@ Nếu trễ, cắt theo thứ tự (SPEC): T22 (nhắc), biểu đồ theo ngày
 - Mọi tên field mới vào `FirestorePath`; mọi chuỗi giao diện và nội dung thông báo qua `Localizable.xcstrings`.
 - `UserNotifications` chỉ dùng trong `LedgerFeatures` sau protocol `LocalNotifier`; test dùng bản giả, không gọi `UNUserNotificationCenter`.
 - Swift Charts dùng thẳng trong `LedgerFeatures` (framework hệ thống, không phải phụ thuộc mới).
-- Rules mới phải có test trong `firebase/tests/` và chạy trên Firestore emulator (Java 21 đã cài từ T6) trước khi user publish. Chưa có Node thì tạm thử bằng bản sao ngoài repo như T6, đưa test vào repo ở tuần 3.
+- Rules mới phải có test trong `firebase/tests/` (T13) và chạy trên Firestore emulator (Java 21 đã cài từ T6) trước khi user publish.
+- Form và danh sách mới giữ các guard đã có từ tuần 1: lưu hai lần chỉ ghi một lần; cờ lỗi tải được xoá khi tải lại; form chỉ mở khi đã có dữ liệu.
+- Dùng component có sẵn (`Theme`, `CategoryPicker`, `CategoryLabel`, `MoneyInput`, `tabBarSpace()`…). Trên giao diện dùng chữ "Hide/Show" (ẩn/hiện), không dùng "Archive".
 
 ## 4b. Chuẩn bị cho bản Android (Jetpack Compose) sau này
+
+**Yêu cầu bắt buộc (user nhắc lại 23/12):** mọi dữ liệu lưu trên Firestore phải dùng được cho **cả iOS lẫn Android**. Thiết kế field nào cũng phải trả lời được: Kotlin đọc và ghi field này thế nào, có ra đúng giá trị như Swift không?
 
 Bản Android sẽ dùng chung Firebase project và dữ liệu. Thứ cần giữ chung là **hợp đồng dữ liệu**, không phải code Swift; Android hiểu khác iOS một chút là hai app ghi hỏng dữ liệu của nhau. Không dùng Kotlin Multiplatform: phần iOS đã viết bằng Swift.
 
@@ -113,23 +261,55 @@ Bản Android sẽ dùng chung Firebase project và dữ liệu. Thứ cần gi�
 - **`docs/DECISIONS.md`** (tiếng Anh): quyết định và bẫy đã gặp, ví dụ luôn dùng lịch Gregorian (lịch Phật giáo lưu năm 2569), `Timestamp` lệch 1µs khi đổi qua lại, lần mở đầu listener bị `permission-denied` rồi gắn lại, xoá một giao dịch hai lần làm lệch số dư, chống sinh trùng giao dịch định kỳ.
 - Chuỗi giao diện giữ key ổn định trong `Localizable.xcstrings` để chuyển sang `strings.xml`. Khi tách Firebase dev/prod ở tuần 3, tính sẵn chỗ cho app Android (package name, `google-services.json`).
 
+### Những chỗ hai bản dễ lệch nhau
+
+T12 đưa hết bảng này vào `docs/DATA-CONTRACT.md`. Phần về Kotlin là theo hiểu biết chung, kiểm lại khi viết bản Android.
+
+| Chỗ | Lệch thế nào | Quy định chung |
+|---|---|---|
+| Tiền | Kotlin ghi `Double` thì rules từ chối | `Long` ↔ `Int64`; tối đa 15 chữ số, hai app cùng giới hạn |
+| Field trống | Swift bỏ hẳn field, Kotlin hay ghi `null`; rules coi `null` là sai kiểu và từ chối cả batch | Không có giá trị thì **không ghi field**, không ghi `null` (`parentId`, `endDay`, `lastOccurrence`, `recurringRuleId`…) |
+| Field `isArchived`, `isDefault`, `isRemoved` | Firestore trên Kotlin tự đặt tên theo getter, có thể thành `archived` | Tên field lấy từ hợp đồng, khai báo rõ bên Kotlin, không để tự suy ra |
+| Sửa document | App này ghi đè cả document sẽ xoá field mà app kia mới thêm | Chỉ ghi field mình sửa (`updateData`); chỗ phải tạo-hoặc-sửa thì dùng `setData` với `merge: true` |
+| `monthKey`, `DayKey` | Định dạng theo ngôn ngữ máy có thể ra chữ số khác 0–9 hoặc năm Phật lịch | Lịch Gregorian, chữ số ASCII, định dạng cố định, múi giờ của máy lúc ghi; `monthKey` chỉ ghi lại khi đổi ngày |
+| Thời điểm | `Date` của Swift làm tròn khác `Timestamp` của Kotlin | Không ghi lại `createdAt`; không so sánh bằng nhau giữa hai máy |
+| ID | Swift tạo UUID chữ hoa, Kotlin chữ thường | ID là chuỗi nguyên văn, phân biệt hoa thường, không đổi hoa/thường, kể cả khi ghép ID |
+| Enum | App cũ gặp giá trị lạ sẽ bỏ qua cả document, làm tổng tiền sai | Chỉ thêm giá trị mới khi cả hai app đã đọc được |
+| Icon, màu | Tên SF Symbol vô nghĩa trên Android | Mã trung lập (T11), màu `#RRGGBB` |
+| Ví và danh mục mặc định | Mỗi app tự tạo một bộ khác nhau cho hộ mới | Một bộ duy nhất ghi trong file JSON cạnh test vector; test Swift so `HouseholdDefaults` với file đó |
+| Phép tính | Làm tròn phần trăm, 31/1 → 28/2, hạn mức theo tháng | Test vector JSON, hai app cùng chạy |
+
+**Đổi cấu trúc dữ liệu sau này:** chỉ thêm field, không đổi tên, không đổi kiểu, không đổi nghĩa của field cũ. App phải chạy được khi thiếu field mới. Quy định này áp dụng từ khi app có người dùng thật; trong lúc phát triển thì được đổi và xoá dữ liệu thử.
+
+**Mỗi task có đụng Firestore (T11, T13, T16, T19, T20, T21)** phải có trong báo cáo: phần đã cập nhật ở `DATA-CONTRACT.md` (T11 thì T12 ghi), test vector mới, và một dòng trả lời "Android đọc/ghi phần này thế nào".
+
+**Cần tài khoản dùng chung:** đăng nhập ẩn danh tạo tài khoản riêng cho từng máy, nên máy iOS và máy Android chỉ thấy cùng dữ liệu khi đã liên kết email. Phần này làm **đầu sprint 3** (user chốt 23/12, xem mục 4 của SPEC).
+
 ## 5. Bạn cần làm trước
 
-1. **Review T6–T10** trên `develop` (5 commit `f404802..607d938`) theo `docs/REVIEW-CHECKLIST.md`, trước khi bắt đầu T12, để sửa gì thì sửa trước khi chồng thêm code.
-2. **Publish rules** trên Firebase console sau T15 và sau T19 (Claude báo khi tới lúc).
-3. **T11 đổi mã icon:** dữ liệu thử trên project dev đang lưu tên SF Symbol. Hoặc bạn xoá dữ liệu thử trên console (Claude chỉ cách), hoặc giữ và app ánh xạ ngược; chọn khi làm T11.
-4. **Node mới + Firebase CLI** (tồn từ T0): `nvm install --lts`, rồi `npm i -g firebase-tools`. **Cần trước T15** để chạy test rules trong repo (`firebase/tests`), và cho tuần 3 khi tách project dev/prod. Publish rules vẫn dán tay trên console được.
+1. **Chốt các điểm "Thêm ngày 23/12"** ở mục 1. Điểm cha–con cần trước T14, các điểm về quy tắc định kỳ cần trước T19.
+2. **Node mới + Firebase CLI** (tồn từ T0; máy đang có Node 16, chưa có `firebase`): `nvm install --lts`, rồi `npm i -g firebase-tools`. **Cần trước T13.**
+3. **Xoá dữ liệu thử trên project dev** khi review T11 (Claude chỉ cách).
+4. **Publish rules** sau T13, T16, T19 và T21 (Claude báo khi tới lúc), bằng Firebase CLI hoặc dán trên console.
 5. Khi app xin quyền thông báo trên simulator: bấm Allow.
 
 ## 6. Việc tồn từ tuần 1
 
-- [ ] User review T6–T10 trên `develop` (đã commit, chưa review).
+- [ ] Đọc hiểu code T6–T10 (đã merge vào `main` qua PR #1): học song song, không chặn tuần 2. Lỗi tìm thấy thì sửa bằng commit mới.
 - [ ] `docs/OFFLINE-CHECKLIST.md`: bước 6 (danh mục khi offline), 11 (đối chiếu `transactionsTotal` trên console), 12–13 (offline thật: tắt Wi-Fi Mac, mở lại app; cài mới khi offline). Chạy ở T23 hoặc sớm hơn.
-- [ ] T0: Firebase CLI / Node mới (mục 5, cần trước T15 và cho tuần 3).
-- [ ] Rủi ro đã biết: hai máy cùng offline sửa/xoá một giao dịch có thể lệch số dư. Tuỳ chọn ở T15: rules chỉ cho xoá khi `resource != null` (chặn trường hợp xoá hai lần; không chặn được hai lần sửa).
+- [ ] T0: Firebase CLI / Node mới (mục 5, cần trước T13 và cho tuần 3).
+- [ ] Rủi ro đã biết: hai máy cùng offline sửa/xoá một giao dịch có thể lệch số dư. Tuỳ chọn ở T13: rules chỉ cho xoá khi `resource != null` (chặn trường hợp xoá hai lần; không chặn được hai lần sửa).
+- [ ] Đổi múi giờ: tiêu đề ngày theo múi giờ của máy nên có thể lệch tháng với danh sách. Chưa sửa.
+
+**Ý tưởng để ngoài tuần 2** (muốn làm thì thêm task riêng):
+- **Màn chi tiết ví** (bấm vào một ví): số dư ban đầu và thay đổi theo từng tháng. Cần truy vấn giao dịch theo ví và một index mới. Đề xuất: làm ở tuần 3 nếu còn thời gian.
+- Thanh ở đầu tab Giao dịch so với ngân sách thay vì so với thu nhập. Đề xuất: giữ như hiện tại.
 
 ## 7. Rủi ro
 
+- **CI mỗi PR mất khoảng 25 phút**, giới hạn là 30 phút. Test tăng dần nên có thể vượt; khi đó phải nâng giới hạn hoặc rút ngắn thời gian chạy.
+- **Test trên 7 máy tốn thời gian hơn hẳn đợt trước.** Nếu trễ thì cắt task theo thứ tự ở mục 3, không cắt bớt máy hay test case.
+- **Offline thật** (tắt Wi-Fi của Mac) và các bước cần Firebase console: Claude không tự làm được hết, sẽ ghi rõ case nào chờ user chạy.
 - **Rules dùng `get`/`getAfter`/`existsAfter` cho giao dịch định kỳ:** mỗi lần ghi tốn thêm lượt đọc tính phí và rules phức tạp hơn. Chấp nhận vì đây là lớp duy nhất ngăn cộng số dư hai lần; phải thử trên emulator trước khi publish.
 - **Số dư nhảy rồi về khi batch trùng bị từ chối:** máy offline lâu sẽ thấy giao dịch/số dư trùng trong lúc chờ server. Hết khi có mạng; ghi log.
 - **Luồng đọc từ cache cũ ngay khi mở app** có thể làm bộ chạy sinh kỳ mà máy khác đã sinh. Rules chặn; nếu thấy phiền có thể chờ snapshot đầu tiên từ server (có hạn giờ) trước khi chạy.
@@ -137,4 +317,4 @@ Bản Android sẽ dùng chung Firebase project và dữ liệu. Thứ cần gi�
 - **Múi giờ:** `DayKey` theo lịch của máy; hai máy ở hai múi giờ khác nhau có thể sinh kỳ hôm nay lệch vài tiếng. Bản 1 một người dùng, chấp nhận.
 - **Hợp đồng dữ liệu lệch với code:** `DATA-CONTRACT.md` chỉ đúng nếu được cập nhật cùng commit; review map của mỗi task có Firestore phải nhắc file này. Vector JSON giúp bắt lệch phần logic.
 - **Thông báo ngân sách gửi trên từng máy:** hai máy có thể cùng báo một ngưỡng. Chấp nhận ở bản 1.
-- **Đổi ngày giờ trên simulator để thử định kỳ** có thể làm Firebase Auth/Firestore báo lỗi chứng chỉ; thử bằng test với `now` giả là chính, simulator chỉ thử một lần.
+- **Đổi ngày giờ trên simulator để thử định kỳ** có thể làm Firebase Auth/Firestore báo lỗi chứng chỉ; thử bằng test với `now` giả là chính, trên simulator thì sửa `startDay` trên console (T20).

@@ -41,6 +41,31 @@ dẫn tới số bước, không chép lại.*
   United States, hoặc `₫1.250.000` nếu Region là Vietnam (xem UI-05). Chữ trên giao diện hiện chỉ
   có tiếng Anh.*
 
+### Devices / Máy phải test
+
+From week 2, every case of a task runs on all of these after the code is done.
+
+*Từ tuần 2, mọi case của một task chạy trên tất cả các máy này sau khi code xong.*
+
+| iOS | Regular screen / Màn hình thường | Large screen / Màn hình lớn |
+|---|---|---|
+| 18.5 | iPhone 16 | iPhone 16 Pro Max |
+| 26.3 | iPhone 17 | iPhone 17 Pro Max |
+| 27.2 | iPhone 17 | iPhone 18 Pro Max |
+| 27.2 | iPhone Duo: closed, half open, open<br>*gập, mở một nửa, mở hẳn* | |
+
+Start from a fresh install and new data. Wallets and households from earlier builds are not tested
+while the app is in development, so WAL-01 is skipped.
+
+*Bắt đầu từ bản cài mới và dữ liệu tạo mới. Không test ví và hộ tạo từ các bản trước khi app còn đang
+phát triển, nên bỏ qua WAL-01.*
+
+A case is `Pass` only if it passes on all of them. Otherwise name the device in Notes. Add one line
+per device to [Test runs](#test-runs--các-lần-chạy).
+
+*Case chỉ là `Pass` khi đạt trên mọi máy. Nếu không, ghi tên máy ở cột Notes. Mỗi máy thêm một dòng ở
+bảng Các lần chạy.*
+
 ### Base setup / Thiết lập chung ("Base")
 
 Most cases start from **Base**: Debug build on an iPhone simulator, dev Firebase project, app
