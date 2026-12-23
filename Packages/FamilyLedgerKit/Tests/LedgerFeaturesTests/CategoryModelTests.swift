@@ -5,10 +5,10 @@ import Testing
 
 @MainActor
 struct CategoryListModelTests {
-    let food = LedgerCore.Category(id: .init(rawValue: "food"), name: "Food", kind: .expense, icon: "fork.knife", colorHex: "#FF9500")
-    let bills = LedgerCore.Category(id: .init(rawValue: "bills"), name: "Bills", kind: .expense, icon: "bolt", colorHex: "#FFCC00")
-    let oldHobby = LedgerCore.Category(id: .init(rawValue: "hobby"), name: "Hobby", kind: .expense, icon: "film", colorHex: "#5856D6", isArchived: true)
-    let salary = LedgerCore.Category(id: .init(rawValue: "salary"), name: "Salary", kind: .income, icon: "banknote", colorHex: "#34C759")
+    let food = LedgerCore.Category(id: .init(rawValue: "food"), name: "Food", kind: .expense, icon: "food", colorHex: "#FF9500")
+    let bills = LedgerCore.Category(id: .init(rawValue: "bills"), name: "Bills", kind: .expense, icon: "electricity", colorHex: "#FFCC00")
+    let oldHobby = LedgerCore.Category(id: .init(rawValue: "hobby"), name: "Hobby", kind: .expense, icon: "movie", colorHex: "#5856D6", isArchived: true)
+    let salary = LedgerCore.Category(id: .init(rawValue: "salary"), name: "Salary", kind: .income, icon: "cash", colorHex: "#34C759")
 
     @Test func filtersByKindAndHiddenStateKeepingNameOrder() async {
         let store = InMemoryLedgerStore(categories: [food, bills, oldHobby, salary])
@@ -104,6 +104,29 @@ struct CategoryEditorModelTests {
         #expect(!saved.isArchived)
     }
 
+    @Test func newCategoryStoresAnIconCode() async throws {
+        let repository = InMemoryCategoryRepository(store: InMemoryLedgerStore())
+        let model = CategoryEditorModel(mode: .create(.expense), categories: [], repository: repository)
+        model.name = "Lunch"
+        #expect(model.save())
+
+        var iterator = repository.categories().makeAsyncIterator()
+        #expect(try await iterator.next()?.first?.icon == "food")
+    }
+
+    @Test func editingKeepsAnIconFromANewerApp() async throws {
+        let space = LedgerCore.Category(name: "Space", kind: .expense, icon: "rocket", colorHex: "#34C759")
+        let repository = InMemoryCategoryRepository(store: InMemoryLedgerStore(categories: [space]))
+        let model = CategoryEditorModel(mode: .edit(space), categories: [space], repository: repository)
+        model.name = "Trips"
+        #expect(model.save())
+
+        var iterator = repository.categories().makeAsyncIterator()
+        let saved = try #require(try await iterator.next()?.first)
+        #expect(saved.name == "Trips")
+        #expect(saved.icon == "rocket")
+    }
+
     @Test func savingTwiceAddsOneCategory() async throws {
         let repository = InMemoryCategoryRepository(store: InMemoryLedgerStore())
         let model = CategoryEditorModel(mode: .create(.expense), categories: [], repository: repository)
@@ -136,9 +159,9 @@ struct CategoryEditorModelTests {
         #expect(saved.isDefault)
     }
 
-    private let bills = LedgerCore.Category(id: .init(rawValue: "bills"), name: "Bills", kind: .expense, icon: "bolt", colorHex: "#FFCC00")
-    private let food = LedgerCore.Category(id: .init(rawValue: "food"), name: "Food", kind: .expense, icon: "fork.knife", colorHex: "#FF9500")
-    private let salary = LedgerCore.Category(id: .init(rawValue: "salary"), name: "Salary", kind: .income, icon: "banknote", colorHex: "#34C759")
+    private let bills = LedgerCore.Category(id: .init(rawValue: "bills"), name: "Bills", kind: .expense, icon: "electricity", colorHex: "#FFCC00")
+    private let food = LedgerCore.Category(id: .init(rawValue: "food"), name: "Food", kind: .expense, icon: "food", colorHex: "#FF9500")
+    private let salary = LedgerCore.Category(id: .init(rawValue: "salary"), name: "Salary", kind: .income, icon: "cash", colorHex: "#34C759")
     private var rent: LedgerCore.Category {
         LedgerCore.Category(id: .init(rawValue: "rent"), name: "Rent", kind: .expense, icon: "house", colorHex: "#FFCC00", parentId: bills.id)
     }

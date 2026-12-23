@@ -9,7 +9,7 @@ public enum HouseholdDefaults {
 
     /// One empty cash wallet, so the first transaction can be added right away.
     public static func wallets() -> [Wallet] {
-        [Wallet(name: String(localized: "Cash", bundle: .module), icon: "banknote", initialBalance: .zero)]
+        [Wallet(name: String(localized: "Cash", bundle: .module), icon: IconCode.cash.rawValue, initialBalance: .zero)]
     }
 
     /// A fresh set of default categories with new IDs. Parents come before their children.
@@ -19,7 +19,7 @@ public enum HouseholdDefaults {
 
     private struct Template {
         let name: String
-        let icon: String
+        let icon: IconCode
         let colorHex: String
         var children: [Template] = []
     }
@@ -28,7 +28,7 @@ public enum HouseholdDefaults {
         let category = Category(
             name: template.name,
             kind: kind,
-            icon: template.icon,
+            icon: template.icon.rawValue,
             colorHex: template.colorHex,
             isDefault: true,
             parentId: parentId
@@ -38,34 +38,34 @@ public enum HouseholdDefaults {
 
     private static var expense: [Template] {
         [
-            Template(name: String(localized: "Food & Drink", bundle: .module), icon: "fork.knife", colorHex: "#FF9500"),
-            Template(name: String(localized: "Groceries", bundle: .module), icon: "cart", colorHex: "#34C759"),
-            Template(name: String(localized: "Transport", bundle: .module), icon: "car", colorHex: "#007AFF"),
-            Template(name: String(localized: "Bills & Utilities", bundle: .module), icon: "doc.text", colorHex: "#FFCC00", children: [
-                Template(name: String(localized: "Rent", bundle: .module), icon: "house", colorHex: "#FFCC00"),
-                Template(name: String(localized: "Electricity", bundle: .module), icon: "bolt", colorHex: "#FFCC00"),
-                Template(name: String(localized: "Water", bundle: .module), icon: "drop", colorHex: "#FFCC00"),
-                Template(name: String(localized: "Phone", bundle: .module), icon: "phone", colorHex: "#FFCC00"),
-                Template(name: String(localized: "Internet", bundle: .module), icon: "wifi", colorHex: "#FFCC00"),
-                Template(name: String(localized: "Other Bills", bundle: .module), icon: "ellipsis.circle", colorHex: "#FFCC00"),
+            Template(name: String(localized: "Food & Drink", bundle: .module), icon: .food, colorHex: "#FF9500"),
+            Template(name: String(localized: "Groceries", bundle: .module), icon: .cart, colorHex: "#34C759"),
+            Template(name: String(localized: "Transport", bundle: .module), icon: .car, colorHex: "#007AFF"),
+            Template(name: String(localized: "Bills & Utilities", bundle: .module), icon: .document, colorHex: "#FFCC00", children: [
+                Template(name: String(localized: "Rent", bundle: .module), icon: .house, colorHex: "#FFCC00"),
+                Template(name: String(localized: "Electricity", bundle: .module), icon: .electricity, colorHex: "#FFCC00"),
+                Template(name: String(localized: "Water", bundle: .module), icon: .water, colorHex: "#FFCC00"),
+                Template(name: String(localized: "Phone", bundle: .module), icon: .phone, colorHex: "#FFCC00"),
+                Template(name: String(localized: "Internet", bundle: .module), icon: .wifi, colorHex: "#FFCC00"),
+                Template(name: String(localized: "Other Bills", bundle: .module), icon: .other, colorHex: "#FFCC00"),
             ]),
-            Template(name: String(localized: "Shopping", bundle: .module), icon: "bag", colorHex: "#FF2D55", children: [
-                Template(name: String(localized: "Personal Items", bundle: .module), icon: "tshirt", colorHex: "#FF2D55"),
-                Template(name: String(localized: "Household Items", bundle: .module), icon: "sofa", colorHex: "#FF2D55"),
-                Template(name: String(localized: "Beauty", bundle: .module), icon: "scissors", colorHex: "#FF2D55"),
+            Template(name: String(localized: "Shopping", bundle: .module), icon: .bag, colorHex: "#FF2D55", children: [
+                Template(name: String(localized: "Personal Items", bundle: .module), icon: .clothes, colorHex: "#FF2D55"),
+                Template(name: String(localized: "Household Items", bundle: .module), icon: .sofa, colorHex: "#FF2D55"),
+                Template(name: String(localized: "Beauty", bundle: .module), icon: .scissors, colorHex: "#FF2D55"),
             ]),
-            Template(name: String(localized: "Health", bundle: .module), icon: "cross.case", colorHex: "#FF3B30"),
-            Template(name: String(localized: "Education", bundle: .module), icon: "book", colorHex: "#5856D6"),
-            Template(name: String(localized: "Other Expenses", bundle: .module), icon: "ellipsis.circle", colorHex: "#8E8E93"),
+            Template(name: String(localized: "Health", bundle: .module), icon: .medical, colorHex: "#FF3B30"),
+            Template(name: String(localized: "Education", bundle: .module), icon: .book, colorHex: "#5856D6"),
+            Template(name: String(localized: "Other Expenses", bundle: .module), icon: .other, colorHex: "#8E8E93"),
         ]
     }
 
     private static var income: [Template] {
         [
-            Template(name: String(localized: "Salary", bundle: .module), icon: "banknote", colorHex: "#34C759"),
-            Template(name: String(localized: "Bonus", bundle: .module), icon: "gift", colorHex: "#FF9500"),
-            Template(name: String(localized: "Investment", bundle: .module), icon: "chart.line.uptrend.xyaxis", colorHex: "#007AFF"),
-            Template(name: String(localized: "Other Income", bundle: .module), icon: "plus.circle", colorHex: "#8E8E93"),
+            Template(name: String(localized: "Salary", bundle: .module), icon: .cash, colorHex: "#34C759"),
+            Template(name: String(localized: "Bonus", bundle: .module), icon: .gift, colorHex: "#FF9500"),
+            Template(name: String(localized: "Investment", bundle: .module), icon: .chart, colorHex: "#007AFF"),
+            Template(name: String(localized: "Other Income", bundle: .module), icon: .plus, colorHex: "#8E8E93"),
         ]
     }
 }

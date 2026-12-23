@@ -20,7 +20,7 @@ struct CategoryEditorView: View {
         Form {
             Section {
                 HStack {
-                    CategoryIcon(icon: model.icon, colorHex: model.colorHex, size: 36)
+                    CategoryIcon(iconCode: model.icon, colorHex: model.colorHex, size: 36)
                     TextField(text: $model.name) {
                         Text("Name", bundle: .module)
                     }

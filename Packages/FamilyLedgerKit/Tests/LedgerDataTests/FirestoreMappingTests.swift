@@ -18,7 +18,7 @@ struct FirestoreMappingTests {
 
     var walletFields: [String: Any] {
         [
-            "name": "Cash", "icon": "banknote", "initialBalance": Int64(1_000),
+            "name": "Cash", "icon": "cash", "initialBalance": Int64(1_000),
             "transactionsTotal": Int64(-300), "isArchived": true, "createdAt": createdAt,
         ]
     }
@@ -40,18 +40,18 @@ struct FirestoreMappingTests {
     @Test func readsWallet() throws {
         let wallet = try Wallet(document("cash", walletFields))
         #expect(wallet == Wallet(
-            id: .init(rawValue: "cash"), name: "Cash", icon: "banknote", initialBalance: 1_000,
+            id: .init(rawValue: "cash"), name: "Cash", icon: "cash", initialBalance: 1_000,
             transactionsTotal: -300, isArchived: true, createdAt: createdAt.dateValue()
         ))
     }
 
     @Test func readsCategory() throws {
         let category = try LedgerCore.Category(document("food", [
-            "name": "Food", "kind": "expense", "icon": "fork.knife", "colorHex": "#FF9500",
+            "name": "Food", "kind": "expense", "icon": "food", "colorHex": "#FF9500",
             "isDefault": true, "isArchived": false,
         ]))
         #expect(category == LedgerCore.Category(
-            id: .init(rawValue: "food"), name: "Food", kind: .expense, icon: "fork.knife",
+            id: .init(rawValue: "food"), name: "Food", kind: .expense, icon: "food",
             colorHex: "#FF9500", isDefault: true
         ))
     }
@@ -159,7 +159,7 @@ struct FirestoreMappingTests {
         let household = Household(name: "Home", ownerId: user, memberIds: [user])
         #expect(Set(household.firestoreData.keys) == ["name", "ownerId", "memberIds", "currencyCode", "createdAt"])
 
-        let category = LedgerCore.Category(name: "Food", kind: .expense, icon: "fork.knife", colorHex: "#FF9500")
+        let category = LedgerCore.Category(name: "Food", kind: .expense, icon: "food", colorHex: "#FF9500")
         #expect(Set(category.firestoreData.keys) == ["name", "kind", "icon", "colorHex", "isDefault", "isArchived"])
 
         var child = category

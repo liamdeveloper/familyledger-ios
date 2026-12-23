@@ -12,8 +12,8 @@ struct InMemoryRepositoryTests {
     init() {
         store = InMemoryLedgerStore(
             wallets: [
-                Wallet(id: F.cash, name: "Cash", icon: "banknote", initialBalance: 1_000),
-                Wallet(id: F.bank, name: "Bank", icon: "building.columns", initialBalance: 5_000),
+                Wallet(id: F.cash, name: "Cash", icon: "cash", initialBalance: 1_000),
+                Wallet(id: F.bank, name: "Bank", icon: "bank", initialBalance: 5_000),
             ],
             calendar: F.calendar
         )

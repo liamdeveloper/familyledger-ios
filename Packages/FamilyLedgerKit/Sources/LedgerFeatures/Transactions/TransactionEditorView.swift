@@ -154,7 +154,7 @@ struct TransactionEditorView: View {
         } label: {
             HStack {
                 FormRowLabel(
-                    icon: model.selectedCategory?.icon ?? "square.grid.2x2",
+                    symbol: model.selectedCategory.map { IconCode.symbolName(for: $0.icon) } ?? "square.grid.2x2",
                     colorHex: model.selectedCategory?.colorHex ?? "#8E8E93",
                     title: model.selectedParent.map { Text(verbatim: $0.name) } ?? Text("Category", bundle: .module),
                     value: model.selectedCategory.map { Text(verbatim: $0.name) } ?? Text("Choose", bundle: .module)
@@ -175,7 +175,7 @@ struct TransactionEditorView: View {
                     Label {
                         Text(verbatim: wallet.name)
                     } icon: {
-                        Image(systemName: wallet.icon)
+                        Image(systemName: IconCode.symbolName(for: wallet.icon))
                     }
                     .tag(Optional(wallet.id))
                 }
@@ -187,7 +187,7 @@ struct TransactionEditorView: View {
                 if let wallet = model.selectedWallet {
                     FormRowLabel(CategoryIcon(wallet, size: 46), title: Text("Wallet", bundle: .module), value: Text(verbatim: wallet.name))
                 } else {
-                    FormRowLabel(icon: "wallet.bifold", colorHex: "#8E8E93", title: Text("Wallet", bundle: .module), value: Text("Choose", bundle: .module))
+                    FormRowLabel(symbol: "wallet.bifold", colorHex: "#8E8E93", title: Text("Wallet", bundle: .module), value: Text("Choose", bundle: .module))
                 }
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.footnote.weight(.semibold))
@@ -200,7 +200,7 @@ struct TransactionEditorView: View {
 
     private var dateRow: some View {
         HStack(spacing: 12) {
-            CategoryIcon(icon: "calendar", colorHex: "#007AFF", size: 46)
+            CategoryIcon(symbol: "calendar", colorHex: "#007AFF", size: 46)
             DatePicker(selection: $model.date, displayedComponents: .date) {
                 Text("Date", bundle: .module).fontWeight(.semibold)
             }
@@ -211,7 +211,7 @@ struct TransactionEditorView: View {
 
     private var noteRow: some View {
         HStack(spacing: 12) {
-            CategoryIcon(icon: "note.text", colorHex: "#FFCC00", size: 46)
+            CategoryIcon(symbol: "note.text", colorHex: "#FFCC00", size: 46)
             TextField(text: $model.note, axis: .vertical) {
                 Text("Note", bundle: .module)
             }
@@ -233,8 +233,8 @@ private struct FormRowLabel: View {
         self.value = value
     }
 
-    init(icon: String, colorHex: String, title: Text, value: Text) {
-        self.init(CategoryIcon(icon: icon, colorHex: colorHex, size: 46), title: title, value: value)
+    init(symbol: String, colorHex: String, title: Text, value: Text) {
+        self.init(CategoryIcon(symbol: symbol, colorHex: colorHex, size: 46), title: title, value: value)
     }
 
     var body: some View {

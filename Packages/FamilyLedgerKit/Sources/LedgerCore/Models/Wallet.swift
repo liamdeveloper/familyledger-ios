@@ -5,7 +5,7 @@ public struct Wallet: Identifiable, Hashable, Sendable {
 
     public let id: ID
     public var name: String
-    /// SF Symbol name.
+    /// An `IconCode` raw value, or a code only a newer app knows.
     public var icon: String
     /// The balance the user entered when creating the wallet. Editable.
     public var initialBalance: Money

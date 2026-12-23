@@ -238,7 +238,7 @@ struct TransactionListView: View {
             openEditor(.edit(transaction))
         } label: {
             HStack(spacing: 12) {
-                CategoryIcon(icon: category?.icon ?? "questionmark", colorHex: category?.colorHex ?? "#8E8E93", size: 42)
+                CategoryIcon(symbol: category.map { IconCode.symbolName(for: $0.icon) } ?? "questionmark", colorHex: category?.colorHex ?? "#8E8E93", size: 42)
                 rowLayout {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: category?.name ?? "—")
@@ -286,7 +286,7 @@ struct TransactionListView: View {
 }
 
 #Preview {
-    let cash = Wallet(name: "Cash", icon: "banknote", initialBalance: 1_000_000)
+    let cash = Wallet(name: "Cash", icon: "cash", initialBalance: 1_000_000)
     let categories = HouseholdDefaults.categories()
     let food = categories.first { $0.kind == .expense }
     let salary = categories.first { $0.kind == .income }

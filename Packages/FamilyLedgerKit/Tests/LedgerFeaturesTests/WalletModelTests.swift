@@ -5,7 +5,7 @@ import Testing
 @MainActor
 struct WalletListModelTests {
     @Test func splitsActiveAndArchivedAndTotalsActiveOnly() async {
-        let archived = Wallet(name: "Old", icon: "creditcard", initialBalance: 5_000, isArchived: true)
+        let archived = Wallet(name: "Old", icon: "card", initialBalance: 5_000, isArchived: true)
         let store = InMemoryLedgerStore(wallets: [Sample.cash, Sample.bank, archived])
         let model = WalletListModel(repository: InMemoryWalletRepository(store: store))
         #expect(!model.hasLoaded)
@@ -35,8 +35,8 @@ struct WalletListModelTests {
     }
 
     @Test func totalOfHugeBalancesDoesNotCrash() async {
-        let huge = Wallet(name: "Huge", icon: "banknote", initialBalance: 4_700_000_000_000_000_000)
-        let huge2 = Wallet(name: "Huge 2", icon: "banknote", initialBalance: 4_700_000_000_000_000_000)
+        let huge = Wallet(name: "Huge", icon: "cash", initialBalance: 4_700_000_000_000_000_000)
+        let huge2 = Wallet(name: "Huge 2", icon: "cash", initialBalance: 4_700_000_000_000_000_000)
         let model = WalletListModel(repository: InMemoryWalletRepository(store: InMemoryLedgerStore(wallets: [huge, huge2])))
         await observing(model.observe) {
             await waitUntil { model.hasLoaded }
@@ -106,7 +106,7 @@ struct WalletEditorModelTests {
     @Test func createsWalletWithTrimmedNameAndParsedBalance() async {
         let model = WalletEditorModel(mode: .create, repository: repository)
         model.name = "  Cash  "
-        model.icon = "banknote"
+        model.icon = "cash"
         model.initialBalanceText = "1.500.000"
 
         #expect(model.save())
@@ -114,9 +114,26 @@ struct WalletEditorModelTests {
         let wallets = await storedWallets()
         #expect(wallets.count == 1)
         #expect(wallets.first?.name == "Cash")
-        #expect(wallets.first?.icon == "banknote")
+        #expect(wallets.first?.icon == "cash")
         #expect(wallets.first?.initialBalance == 1_500_000)
         #expect(wallets.first?.transactionsTotal == .zero)
+    }
+
+    @Test func newWalletStoresAnIconCode() async {
+        let model = WalletEditorModel(mode: .create, repository: repository)
+        model.name = "Cash"
+        #expect(model.save())
+        #expect(await storedWallets().first?.icon == "wallet")
+    }
+
+    @Test func editingKeepsAnIconFromANewerApp() async throws {
+        let wallet = Wallet(name: "Crypto", icon: "rocket", initialBalance: .zero)
+        try repository.add(wallet)
+        let model = WalletEditorModel(mode: .edit(wallet), repository: repository)
+        model.name = "Coins"
+        #expect(model.save())
+        #expect(await storedWallets().first?.name == "Coins")
+        #expect(await storedWallets().first?.icon == "rocket")
     }
 
     @Test func savingTwiceAddsOneWallet() async {

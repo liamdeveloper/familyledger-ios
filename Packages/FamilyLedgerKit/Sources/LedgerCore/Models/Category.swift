@@ -6,7 +6,7 @@ public struct Category: Identifiable, Hashable, Sendable {
     public let id: ID
     public var name: String
     public var kind: TransactionKind
-    /// SF Symbol name.
+    /// An `IconCode` raw value, or a code only a newer app knows.
     public var icon: String
     /// `#RRGGBB`.
     public var colorHex: String
