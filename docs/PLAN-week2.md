@@ -79,7 +79,7 @@ Ba lớp, lớp sau bắt cái lớp trước bỏ sót:
 
 ## 3. Các task
 
-**Tiến độ:** T11 đã merge vào `develop` (PR #2); test case kiểm tay đạt trên 4 máy, còn iPhone 17 Pro Max (26), iPhone 18 Pro Max (27) và iPhone Duo (gồm ICO-15) user chuyển sang T23. T12 (PR #4) và phần sửa danh mục cha trong form danh mục (PR #5) đã merge vào `develop`. T13 trên branch `feature/T13-rules-tests`: xong `scripts/test-rules.sh`, test cho mọi rule và hai thay đổi rules (`parentId` phải là chuỗi, chỉ xoá giao dịch khi còn tồn tại); chờ user publish rules rồi chạy case kiểm tay (mục 9e của `MANUAL-TESTS.md`) trên 3 máy và mở PR. Tiếp theo: T14. Tuần 1, giao diện mới, danh mục hai cấp và các lỗi tìm thấy khi review đã vào `main` qua PR #1 (23/12). Sprint 2 bắt đầu 23/12.
+**Tiến độ:** T11 đã merge vào `develop` (PR #2); test case kiểm tay đạt trên 4 máy, còn iPhone 17 Pro Max (26), iPhone 18 Pro Max (27) và iPhone Duo (gồm ICO-15) user chuyển sang T23. T12 (PR #4) và phần sửa danh mục cha trong form danh mục (PR #5) đã merge vào `develop`. T13 xong, chờ user review PR vào `develop`: `scripts/test-rules.sh`, test cho mọi rule và hai thay đổi rules (`parentId` phải là chuỗi, chỉ xoá giao dịch khi còn tồn tại; user đã publish 23/12); case RUL-01…13 đạt trên 3 máy (iOS 18, 26, 27), màn hình lớn và Duo để T23. Tiếp theo: T14, sau khi T13 đã merge. Tuần 1, giao diện mới, danh mục hai cấp và các lỗi tìm thấy khi review đã vào `main` qua PR #1 (23/12). Sprint 2 bắt đầu 23/12.
 
 **Cách chia:** mỗi task là **một màn hình hoặc một tính năng trọn vẹn** (logic, Firestore, rules, giao diện, test đi cùng nhau), xong là thử được ngay trên simulator. T11–T13 là phần nền, không có màn hình mới. Số task cũ (bản 18/12) không còn đúng: số nào cũng tra theo bảng này.
 
