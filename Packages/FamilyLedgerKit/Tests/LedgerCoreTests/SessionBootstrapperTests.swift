@@ -28,6 +28,11 @@ struct SessionBootstrapperTests {
         #expect(household.ownerId == newUser)
         #expect(household.memberIds == [newUser])
         #expect(households.categories(in: household.id).count == HouseholdDefaults.categories().count)
+        let wallet = try #require(households.wallets(in: household.id).first)
+        #expect(households.wallets(in: household.id).count == 1)
+        #expect(wallet.name == "Cash")
+        #expect(wallet.balance == .zero)
+        #expect(!wallet.isArchived)
     }
 
     @Test func laterLaunchReusesUserAndHousehold() async throws {
@@ -81,6 +86,17 @@ struct HouseholdDefaultsTests {
         #expect(categories.allSatisfy { $0.isDefault && !$0.isArchived })
         #expect(categories.allSatisfy { !$0.name.isEmpty && !$0.icon.isEmpty })
         #expect(categories.allSatisfy { $0.colorHex.wholeMatch(of: /#[0-9A-F]{6}/) != nil })
+    }
+
+    @Test func defaultChildrenAreGroupedUnderVisibleParents() {
+        let groups = CategoryTree(HouseholdDefaults.categories()).visibleGroups(of: .expense)
+        let children = Dictionary(uniqueKeysWithValues: groups.map { ($0.category.name, $0.children.map(\.name)) })
+
+        #expect(children["Bills & Utilities"] == ["Rent", "Electricity", "Water", "Phone", "Internet", "Other Bills"])
+        #expect(children["Shopping"] == ["Personal Items", "Household Items", "Beauty"])
+        #expect(children["Food & Drink"] == [])
+        #expect(children["Housing"] == nil)
+        #expect(groups.count == 8)
     }
 
     @Test func eachCallCreatesNewIDs() {

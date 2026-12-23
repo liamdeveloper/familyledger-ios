@@ -6,7 +6,7 @@ import os
 /// `HouseholdRepository` backed by Firestore.
 ///
 /// `users/{uid}` stores which household a user belongs to. A new household, its link and its
-/// default categories are written in one `WriteBatch`, which applies to the local cache at once
+/// default wallet and categories are written in one `WriteBatch`, which applies to the local cache at once
 /// and syncs when the device is online.
 struct FirestoreHouseholdRepository: HouseholdRepository, @unchecked Sendable {
     // `Firestore` is not marked `Sendable`, but Firebase documents it as thread-safe.
@@ -25,14 +25,15 @@ struct FirestoreHouseholdRepository: HouseholdRepository, @unchecked Sendable {
             guard !snapshot.metadata.isFromCache else { throw LedgerDataError.unconfirmedHousehold }
             return nil
         }
-        guard let rawValue = snapshot.get(FirestorePath.UserField.householdId) as? String else {
-            throw LedgerDataError.invalidDocument(path: snapshot.reference.path)
+        let field = FirestorePath.UserField.householdId
+        guard let rawValue = snapshot.get(field) as? String else {
+            throw LedgerDataError.invalidDocument(path: snapshot.reference.path, field: field)
         }
         return Household.ID(rawValue: rawValue)
     }
 
-    func create(_ household: Household, categories: [LedgerCore.Category]) throws {
-        let householdRef = firestore.collection(FirestorePath.households).document(household.id.rawValue)
+    func create(_ household: Household, wallets: [Wallet], categories: [LedgerCore.Category]) throws {
+        let householdRef = firestore.householdDocument(household.id)
         let batch = firestore.batch()
         batch.setData(household.firestoreData, forDocument: householdRef)
         batch.setData(
@@ -42,17 +43,15 @@ struct FirestoreHouseholdRepository: HouseholdRepository, @unchecked Sendable {
             ],
             forDocument: userDocument(household.ownerId)
         )
+        for wallet in wallets {
+            let ref = householdRef.collection(FirestorePath.wallets).document(wallet.id.rawValue)
+            batch.setData(wallet.firestoreData, forDocument: ref)
+        }
         for category in categories {
             let ref = householdRef.collection(FirestorePath.categories).document(category.id.rawValue)
             batch.setData(category.firestoreData, forDocument: ref)
         }
-        // Not awaited: the completion only runs once the server confirms, which may be much later.
-        let logger = logger
-        batch.commit { error in
-            if let error {
-                logger.error("Creating household failed on the server: \(error.localizedDescription, privacy: .public)")
-            }
-        }
+        batch.commitInBackground("Creating a household", logger: logger)
     }
 
     private func userDocument(_ user: UserID) -> DocumentReference {

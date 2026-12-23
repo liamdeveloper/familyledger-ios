@@ -18,19 +18,24 @@ public struct Money: Hashable, Comparable, Sendable {
     }
 
     public static prefix func - (operand: Money) -> Money {
-        Money(minorUnits: -operand.minorUnits)
+        .zero - operand
     }
 }
 
+/// Addition and subtraction stop at the `Int64` limits instead of trapping, so a stored amount
+/// that is far too large shows a wrong total rather than crashing the app on every launch.
+/// `MoneyInput.maximum` keeps typed amounts far below those limits.
 extension Money: AdditiveArithmetic {
     public static let zero = Money(minorUnits: 0)
 
     public static func + (lhs: Money, rhs: Money) -> Money {
-        Money(minorUnits: lhs.minorUnits + rhs.minorUnits)
+        let (sum, overflow) = lhs.minorUnits.addingReportingOverflow(rhs.minorUnits)
+        return Money(minorUnits: overflow ? (rhs.minorUnits > 0 ? .max : .min) : sum)
     }
 
     public static func - (lhs: Money, rhs: Money) -> Money {
-        Money(minorUnits: lhs.minorUnits - rhs.minorUnits)
+        let (difference, overflow) = lhs.minorUnits.subtractingReportingOverflow(rhs.minorUnits)
+        return Money(minorUnits: overflow ? (rhs.minorUnits > 0 ? .min : .max) : difference)
     }
 }
 

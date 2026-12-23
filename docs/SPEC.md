@@ -16,7 +16,7 @@ Một người dùng. Dữ liệu được tổ chức sẵn theo "hộ gia đì
 |---|---|
 | Ví | Tạo, sửa, lưu trữ ví; số dư ban đầu và số dư hiện tại |
 | Giao dịch | Thu/chi: số tiền, danh mục, ví, ngày, ghi chú; sửa, xoá, tìm theo tháng |
-| Danh mục | Bộ mặc định và danh mục tự tạo |
+| Danh mục | Bộ mặc định và danh mục tự tạo; hai cấp cha–con, ẩn cha thì ẩn cả con |
 | Báo cáo tháng | Tổng thu/chi, biểu đồ theo danh mục và theo ngày (Swift Charts) |
 | Ngân sách | Hạn mức theo danh mục theo tháng, cảnh báo ở 80% và 100% |
 | Giao dịch định kỳ | Ngày/tuần/tháng/năm, kèm thông báo nhắc trên máy |
@@ -32,7 +32,7 @@ Một người dùng. Dữ liệu được tổ chức sẵn theo "hộ gia đì
 - Repository là protocol; Firebase nằm sau protocol để test bằng bản giả trong bộ nhớ.
 - Firebase Auth và Firestore, cài bằng Swift Package Manager.
 - Test bằng Swift Testing; CI bằng GitHub Actions.
-- Giao diện dùng component chuẩn của iOS, hỗ trợ Dark Mode và Dynamic Type.
+- Giao diện dùng component chuẩn của iOS với bộ màu riêng (`Common/Theme.swift`) và thanh tab tự vẽ, hỗ trợ Dark Mode và Dynamic Type.
 
 ### Quyết định cần giữ từ đầu
 

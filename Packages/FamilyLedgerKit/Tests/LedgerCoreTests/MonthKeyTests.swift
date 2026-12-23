@@ -32,3 +32,9 @@ struct MonthKeyTests {
         #expect(a < b)
     }
 }
+
+struct LedgerCalendarTests {
+    @Test func isGregorianWhateverTheDeviceUses() {
+        #expect(Calendar.ledger.identifier == .gregorian)
+    }
+}

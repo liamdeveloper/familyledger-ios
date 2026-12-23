@@ -44,6 +44,7 @@ public final class InMemoryHouseholdRepository: HouseholdRepository {
     private struct State {
         var households: [Household.ID: Household] = [:]
         var householdByUser: [UserID: Household.ID] = [:]
+        var wallets: [Household.ID: [Wallet]] = [:]
         var categories: [Household.ID: [Category]] = [:]
         var lookupError: (any Error & Sendable)?
         var lookupCount = 0
@@ -62,6 +63,10 @@ public final class InMemoryHouseholdRepository: HouseholdRepository {
     }
 
     public var households: [Household] { state.withLock { Array($0.households.values) } }
+
+    public func wallets(in household: Household.ID) -> [Wallet] {
+        state.withLock { $0.wallets[household] ?? [] }
+    }
 
     public func categories(in household: Household.ID) -> [Category] {
         state.withLock { $0.categories[household] ?? [] }
@@ -83,10 +88,11 @@ public final class InMemoryHouseholdRepository: HouseholdRepository {
         }
     }
 
-    public func create(_ household: Household, categories: [Category]) throws {
+    public func create(_ household: Household, wallets: [Wallet], categories: [Category]) throws {
         state.withLock { state in
             state.households[household.id] = household
             state.householdByUser[household.ownerId] = household.id
+            state.wallets[household.id] = wallets
             state.categories[household.id] = categories
         }
     }

@@ -1,21 +1,54 @@
+import LedgerCore
 import SwiftUI
 
-/// Top-level tab navigation. Each tab is a placeholder until its feature task lands.
+/// Top-level tab navigation.
 struct MainTabView: View {
+    let repositories: LedgerRepositories
+    let session: Session
     @State private var selectedTab: AppTab = .transactions
+    /// Owned here, not by Settings, so the switch keeps its state while Settings is rebuilt.
+    @State private var networkSwitch: NetworkSwitchModel?
+
+    init(repositories: LedgerRepositories, session: Session, networkControl: (any NetworkControl)?) {
+        self.repositories = repositories
+        self.session = session
+        _networkSwitch = State(initialValue: networkControl.map { NetworkSwitchModel(control: $0) })
+    }
 
     var body: some View {
         TabView(selection: $selectedTab) {
             ForEach(AppTab.allCases) { tab in
                 Tab(value: tab) {
                     NavigationStack {
-                        ContentUnavailableView(tab.title, systemImage: tab.systemImage)
+                        content(of: tab)
                             .navigationTitle(tab.title)
+                            .inlineNavigationTitle()
+                            // Tabs have no text fields. On a wide screen they show around a sheet,
+                            // and its keyboard would push the buttons up.
+                            .ignoresSafeArea(.keyboard)
                     }
+                    .ledgerNavigation()
+                    .hidingSystemTabBar()
                 } label: {
                     Label(tab.title, systemImage: tab.systemImage)
                 }
             }
+        }
+        .overlay(alignment: .bottom) {
+            LedgerTabBar(selection: $selectedTab)
+        }
+        .ignoresSafeArea(.keyboard)
+    }
+
+    @ViewBuilder
+    private func content(of tab: AppTab) -> some View {
+        switch tab {
+        case .transactions:
+            TransactionListView(repositories: repositories, userID: session.userID)
+        case .wallets:
+            WalletListView(repository: repositories.wallets)
+        case .settings:
+            SettingsView(repositories: repositories, networkSwitch: networkSwitch)
         }
     }
 }

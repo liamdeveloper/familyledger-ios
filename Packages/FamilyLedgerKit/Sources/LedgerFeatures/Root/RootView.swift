@@ -11,6 +11,7 @@ public struct RootView: View {
 
     public var body: some View {
         content
+            .tint(Theme.tint)
             .task { await model.start() }
     }
 
@@ -21,8 +22,10 @@ public struct RootView: View {
             ProgressView {
                 Text("Setting up…", bundle: .module)
             }
-        case .ready:
-            MainTabView()
+        case .ready(let session):
+            if let repositories = model.repositories {
+                MainTabView(repositories: repositories, session: session, networkControl: model.networkControl)
+            }
         case .failed:
             ContentUnavailableView {
                 Label {
@@ -38,7 +41,7 @@ public struct RootView: View {
                 } label: {
                     Text("Try Again", bundle: .module)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AccentButtonStyle())
             }
         case .notConfigured:
             ContentUnavailableView {
@@ -55,12 +58,15 @@ public struct RootView: View {
 }
 
 #Preview("Ready") {
-    RootView(model: AppRootModel(bootstrapper: SessionBootstrapper(
-        auth: InMemoryAuthService(),
-        households: InMemoryHouseholdRepository()
+    RootView(model: AppRootModel(dependencies: AppDependencies(
+        bootstrapper: SessionBootstrapper(
+            auth: InMemoryAuthService(),
+            households: InMemoryHouseholdRepository()
+        ),
+        makeRepositories: { _ in .inMemory() }
     )))
 }
 
 #Preview("Not configured") {
-    RootView(model: AppRootModel(bootstrapper: nil))
+    RootView(model: AppRootModel(dependencies: nil))
 }

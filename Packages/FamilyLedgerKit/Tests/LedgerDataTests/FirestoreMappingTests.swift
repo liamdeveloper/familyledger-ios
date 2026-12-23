@@ -1,0 +1,172 @@
+import FirebaseFirestore
+import Foundation
+import LedgerCore
+import Testing
+@testable import LedgerData
+
+/// Field names are written out on purpose instead of using `FirestorePath`: they are the stored
+/// format and must match `firestore.rules`, so renaming a constant has to break a test.
+struct FirestoreMappingTests {
+    let createdAt = Timestamp(seconds: 1_780_000_000, nanoseconds: 0)
+    let date = Timestamp(seconds: 1_798_747_200, nanoseconds: 0)  // 31 Dec 2026, 20:00 UTC
+
+    var vietnam: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .gmt
+        return calendar
+    }
+
+    var walletFields: [String: Any] {
+        [
+            "name": "Cash", "icon": "banknote", "initialBalance": Int64(1_000),
+            "transactionsTotal": Int64(-300), "isArchived": true, "createdAt": createdAt,
+        ]
+    }
+
+    var transactionFields: [String: Any] {
+        [
+            "amount": Int64(300), "kind": "expense", "walletId": "cash", "categoryId": "food",
+            "date": date, "monthKey": "2027-01", "note": "Lunch", "createdBy": "user-1",
+            "createdAt": createdAt, "updatedAt": date,
+        ]
+    }
+
+    private func document(_ id: String, _ fields: [String: Any]) -> FirestoreDocument {
+        FirestoreDocument(id: id, path: "test/\(id)", fields: fields)
+    }
+
+    // MARK: Reading
+
+    @Test func readsWallet() throws {
+        let wallet = try Wallet(document("cash", walletFields))
+        #expect(wallet == Wallet(
+            id: .init(rawValue: "cash"), name: "Cash", icon: "banknote", initialBalance: 1_000,
+            transactionsTotal: -300, isArchived: true, createdAt: createdAt.dateValue()
+        ))
+    }
+
+    @Test func readsCategory() throws {
+        let category = try LedgerCore.Category(document("food", [
+            "name": "Food", "kind": "expense", "icon": "fork.knife", "colorHex": "#FF9500",
+            "isDefault": true, "isArchived": false,
+        ]))
+        #expect(category == LedgerCore.Category(
+            id: .init(rawValue: "food"), name: "Food", kind: .expense, icon: "fork.knife",
+            colorHex: "#FF9500", isDefault: true
+        ))
+    }
+
+    @Test func readsParentCategoryAndRejectsOtherTypes() throws {
+        let fields: [String: Any] = [
+            "name": "Rent", "kind": "expense", "icon": "house", "colorHex": "#FFCC00",
+            "isDefault": true, "isArchived": false,
+        ]
+        let child = try LedgerCore.Category(document("rent", fields.merging(["parentId": "bills"]) { $1 }))
+        #expect(child.parentId == LedgerCore.Category.ID(rawValue: "bills"))
+        #expect(try LedgerCore.Category(document("rent", fields.merging(["parentId": NSNull()]) { $1 })).parentId == nil)
+        #expect(throws: LedgerDataError.invalidDocument(path: "test/rent", field: "parentId")) {
+            try LedgerCore.Category(document("rent", fields.merging(["parentId": 1]) { $1 }))
+        }
+    }
+
+    @Test func readsTransactionAndIgnoresUnknownFields() throws {
+        let fields = transactionFields.merging(["recurringRuleId": "rule"]) { $1 }
+        let transaction = try LedgerTransaction(document("tx", fields))
+        #expect(transaction == LedgerTransaction(
+            id: .init(rawValue: "tx"), amount: 300, kind: .expense,
+            walletId: .init(rawValue: "cash"), categoryId: .init(rawValue: "food"),
+            date: date.dateValue(), note: "Lunch", createdBy: UserID(rawValue: "user-1"),
+            createdAt: createdAt.dateValue(), updatedAt: date.dateValue()
+        ))
+    }
+
+    @Test(arguments: ["amount", "kind", "walletId", "categoryId", "date", "note", "createdBy", "createdAt", "updatedAt"])
+    func missingFieldIsReported(field: String) {
+        var fields = transactionFields
+        fields[field] = nil
+        #expect(throws: LedgerDataError.invalidDocument(path: "test/tx", field: field)) {
+            try LedgerTransaction(document("tx", fields))
+        }
+    }
+
+    @Test func wrongValuesAreReported() {
+        let unknownKind = transactionFields.merging(["kind": "transfer"]) { $1 }
+        #expect(throws: LedgerDataError.invalidDocument(path: "test/tx", field: "kind")) {
+            try LedgerTransaction(document("tx", unknownKind))
+        }
+        let fractionalAmount = transactionFields.merging(["amount": 300.5]) { $1 }
+        #expect(throws: LedgerDataError.invalidDocument(path: "test/tx", field: "amount")) {
+            try LedgerTransaction(document("tx", fractionalAmount))
+        }
+    }
+
+    // MARK: Writing
+
+    @Test func newWalletAlwaysStartsWithZeroTotal() throws {
+        let data = try Wallet(document("cash", walletFields)).firestoreData
+        #expect(Set(data.keys) == Set(walletFields.keys))
+        #expect(data["initialBalance"] as? Int64 == 1_000)
+        #expect(data["transactionsTotal"] as? Int64 == 0)
+    }
+
+    @Test func walletEditLeavesOutTotalAndCreation() throws {
+        let data = try Wallet(document("cash", walletFields)).editableFirestoreData
+        #expect(Set(data.keys) == ["name", "icon", "initialBalance", "isArchived"])
+    }
+
+    @Test func newTransactionWritesEveryField() throws {
+        let data = try LedgerTransaction(document("tx", transactionFields)).firestoreData(calendar: vietnam)
+        #expect(Set(data.keys) == Set(transactionFields.keys))
+        #expect(data["amount"] as? Int64 == 300)
+        #expect(data["kind"] as? String == "expense")
+        #expect(data["createdBy"] as? String == "user-1")
+    }
+
+    @Test func monthKeyUsesTheCalendarTimeZone() throws {
+        let transaction = try LedgerTransaction(document("tx", transactionFields))
+        var utc = vietnam
+        utc.timeZone = .gmt
+        #expect(transaction.firestoreData(calendar: vietnam)["monthKey"] as? String == "2027-01")
+        #expect(transaction.firestoreData(calendar: utc)["monthKey"] as? String == "2026-12")
+    }
+
+    @Test func transactionEditLeavesOutCreation() throws {
+        let old = try LedgerTransaction(document("tx", transactionFields))
+        var new = old
+        new.date = old.date.addingTimeInterval(86_400)
+        let data = new.updateFirestoreData(replacing: old, calendar: vietnam)
+        #expect(Set(data.keys) == Set(transactionFields.keys).subtracting(["createdBy", "createdAt"]))
+        #expect(data["monthKey"] as? String == "2027-01")
+    }
+
+    /// Stored in January by a phone in Vietnam, edited while the phone is in a time zone where the
+    /// same moment is still December.
+    @Test func editingOnlyTheNoteInAnotherTimeZoneKeepsTheMonth() throws {
+        var utc = vietnam
+        utc.timeZone = .gmt
+        let old = try LedgerTransaction(document("tx", transactionFields))
+        var new = old
+        new.note = "Dinner"
+
+        let data = new.updateFirestoreData(replacing: old, calendar: utc)
+
+        #expect(data["note"] as? String == "Dinner")
+        #expect(data["monthKey"] == nil)
+    }
+
+    @Test func householdAndCategoryFieldNames() {
+        let user = UserID(rawValue: "user-1")
+        let household = Household(name: "Home", ownerId: user, memberIds: [user])
+        #expect(Set(household.firestoreData.keys) == ["name", "ownerId", "memberIds", "currencyCode", "createdAt"])
+
+        let category = LedgerCore.Category(name: "Food", kind: .expense, icon: "fork.knife", colorHex: "#FF9500")
+        #expect(Set(category.firestoreData.keys) == ["name", "kind", "icon", "colorHex", "isDefault", "isArchived"])
+
+        var child = category
+        child.parentId = .init(rawValue: "bills")
+        #expect(child.firestoreData["parentId"] as? String == "bills")
+        #expect(child.editableFirestoreData["parentId"] as? String == "bills")
+        // Moving to the top level must delete the stored parent, not leave it as it was.
+        #expect(category.editableFirestoreData["parentId"] is FieldValue)
+    }
+}

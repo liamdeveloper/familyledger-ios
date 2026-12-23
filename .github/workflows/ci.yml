@@ -13,7 +13,9 @@ concurrency:
 jobs:
   test:
     name: Build and test
-    runs-on: macos-latest
+    # Intel on purpose: GitHub is short of Apple silicon runners (`macos-latest`) and cancels jobs
+    # that get none within 15 minutes. See https://github.com/actions/runner-images/issues/15291
+    runs-on: macos-26-intel
     timeout-minutes: 30
 
     steps:

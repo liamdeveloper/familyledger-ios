@@ -2,23 +2,27 @@ import Foundation
 
 /// Runs on every launch: signs in if needed and makes sure the user has a household.
 ///
-/// First launch: sign in anonymously, then create a household with the default categories.
+/// First launch: sign in anonymously, then create a household with the default
+/// wallet and categories.
 /// Later launches: reuse the stored user and household, which works offline.
 public struct SessionBootstrapper: Sendable {
     private let auth: any AuthService
     private let households: any HouseholdRepository
     private let householdName: @Sendable () -> String
+    private let defaultWallets: @Sendable () -> [Wallet]
     private let defaultCategories: @Sendable () -> [Category]
 
     public init(
         auth: any AuthService,
         households: any HouseholdRepository,
         householdName: @escaping @Sendable () -> String = HouseholdDefaults.name,
+        defaultWallets: @escaping @Sendable () -> [Wallet] = HouseholdDefaults.wallets,
         defaultCategories: @escaping @Sendable () -> [Category] = HouseholdDefaults.categories
     ) {
         self.auth = auth
         self.households = households
         self.householdName = householdName
+        self.defaultWallets = defaultWallets
         self.defaultCategories = defaultCategories
     }
 
@@ -35,7 +39,7 @@ public struct SessionBootstrapper: Sendable {
         }
 
         let household = Household(name: householdName(), ownerId: userID, memberIds: [userID])
-        try households.create(household, categories: defaultCategories())
+        try households.create(household, wallets: defaultWallets(), categories: defaultCategories())
         return Session(userID: userID, householdID: household.id)
     }
 }

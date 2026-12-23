@@ -7,6 +7,7 @@ public protocol WalletRepository: Sendable {
     /// then again after every change.
     func wallets() -> AsyncThrowingStream<[Wallet], any Error>
 
+    /// A new wallet has no transactions, so `transactionsTotal` is always stored as zero.
     func add(_ wallet: Wallet) throws
 
     /// Saves name, icon, initial balance and archive state. Never writes `transactionsTotal`,

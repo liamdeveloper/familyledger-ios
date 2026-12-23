@@ -43,3 +43,11 @@ public struct LedgerTransaction: Identifiable, Hashable, Sendable {
         self.updatedAt = updatedAt
     }
 }
+
+extension Sequence<LedgerTransaction> {
+    /// The order `TransactionRepository` promises: newest date first. Transactions with the
+    /// same date show the last one added first, then go by ID so the order never changes.
+    public func sortedNewestFirst() -> [LedgerTransaction] {
+        sorted { ($0.date, $0.createdAt, $0.id.rawValue) > ($1.date, $1.createdAt, $1.id.rawValue) }
+    }
+}
