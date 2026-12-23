@@ -20,7 +20,7 @@ Family finance tracker (Money Lover–style) built as a portfolio project. Swift
 
 - `main` is the stable branch, `develop` the working branch. Never work on a task directly on either.
 - Every new task starts on its own branch from an up-to-date `develop`: `feature/T14-monthly-report` (`fix/...` for a bug fix, `docs/...` for documents only).
-- A pull request into `develop` (`gh pr create --base develop`; GitHub's default base is `main`) is opened only when the task is finished: code done, every test case run on all devices, results recorded. It is merged after the user's review and a green CI.
+- A pull request into `develop` (`gh pr create --base develop`; GitHub's default base is `main`) is opened only when the task is finished: code done, every test case run on the three task devices, results recorded. It is merged after the user's review and a green CI.
 - Use "Squash and merge" for task pull requests, so one task is one commit on `develop` and can be undone with one revert. Merge `develop` into `main` with a normal merge commit.
 - Do not start a task that needs another one before that one is merged into `develop`.
 - An unfinished task that went wrong is dropped by leaving its branch; a merged one is undone with a revert pull request. Never reset or force-push `develop` or `main`.
@@ -76,7 +76,7 @@ CI (`.github/workflows/ci.yml`) runs `scripts/test.sh` on `macos-26-intel` (Appl
 Finishing the code does not finish the task. After the code is done:
 
 1. Write the full set of manual test cases for the task in `docs/MANUAL-TESTS.md` (English and Vietnamese): main flow, invalid input, limits, empty and error states, offline, Dark Mode, largest text, and the existing screens it affects.
-2. Run every case on all seven devices, and the automated tests on all three iOS versions:
+2. Run every case on the three **task devices**, the regular screens: iPhone 16 (iOS 18), iPhone 17 (iOS 26) and iPhone 17 (iOS 27). Run the automated tests on all three iOS versions. The large screens and iPhone Duo wait for the last task of the sprint, which runs every case on all seven devices:
 
    | iOS | Regular screen | Large screen |
    |---|---|---|
@@ -85,13 +85,13 @@ Finishing the code does not finish the task. After the code is done:
    | 27 | iPhone 17 | iPhone 18 Pro Max |
    | 27 | iPhone Duo: closed, half open, open, and folding in the middle of an action | |
 
-3. Fix what fails and run the failed cases again on all devices.
-4. Record the results per device in `docs/MANUAL-TESTS.md`. A case that was not run on a device is written down with the reason, never as Pass.
+3. Fix what fails and run the failed cases again on the devices of that run.
+4. Record the results per device in `docs/MANUAL-TESTS.md`. A case that was not run on a device is written down with the reason, never as Pass. Cases for the large screens or Duo only are still written with the task and marked as left for the end of the sprint.
 
 Test with newly created data only: start from a fresh install and create the wallets and transactions the cases need. While the app has no real users, write no migration code and no cases for data from earlier builds; old test data is deleted.
 
-Only a task that changes nothing the app uses (documents and test files) can skip the manual cases. A change to the Firestore rules cannot. If time is short, cut tasks, not devices or test cases.
+Only a task that changes nothing the app uses (documents and test files) can skip the manual cases. A change to the Firestore rules cannot. If time is short, cut tasks, not test cases or the full run at the end of the sprint.
 
 ## Definition of done
 
-Builds with no warnings, new logic has tests, automated tests pass on iOS 18, 26 and 27, every manual test case of the task has a result on every device above, and the results are in the task report.
+Builds with no warnings, new logic has tests, automated tests pass on iOS 18, 26 and 27, every manual test case of the task has a result on the three task devices (all seven at the end of the sprint), and the results are in the task report.

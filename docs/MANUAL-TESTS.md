@@ -43,9 +43,11 @@ dẫn tới số bước, không chép lại.*
 
 ### Devices / Máy phải test
 
-From week 2, every case of a task runs on all of these after the code is done.
+From week 2, every case of a task runs on the three regular screens after the code is done. At the end
+of the sprint every case runs on all of these.
 
-*Từ tuần 2, mọi case của một task chạy trên tất cả các máy này sau khi code xong.*
+*Từ tuần 2, mọi case của một task chạy trên ba máy màn hình thường sau khi code xong. Cuối sprint, mọi
+case chạy trên tất cả các máy này.*
 
 | iOS | Regular screen / Màn hình thường | Large screen / Màn hình lớn |
 |---|---|---|
@@ -60,10 +62,12 @@ while the app is in development, so WAL-01 is skipped.
 *Bắt đầu từ bản cài mới và dữ liệu tạo mới. Không test ví và hộ tạo từ các bản trước khi app còn đang
 phát triển, nên bỏ qua WAL-01.*
 
-A case is `Pass` only if it passes on all of them. Otherwise name the device in Notes. Add one line
+A case is `Pass` only if it passes on all of them. Before the full run, write `Pass on 3 of 7` and name
+the missing devices in Notes; name a device that fails there too. Add one line
 per device to [Test runs](#test-runs--các-lần-chạy).
 
-*Case chỉ là `Pass` khi đạt trên mọi máy. Nếu không, ghi tên máy ở cột Notes. Mỗi máy thêm một dòng ở
+*Case chỉ là `Pass` khi đạt trên mọi máy. Trước lần chạy đủ máy, ghi `Pass on 3 of 7` và tên các
+máy còn thiếu ở cột Notes; máy nào fail cũng ghi ở đó. Mỗi máy thêm một dòng ở
 bảng Các lần chạy.*
 
 ### Base setup / Thiết lập chung ("Base")

@@ -105,7 +105,7 @@ Cỡ ước theo commit tuần 1, tính cả test: nhỏ dưới 300 dòng, vừ
 0. **Tạo branch** của task từ `develop` mới nhất, ví dụ `feature/T14-monthly-report`.
 1. **Code** kèm test tự động cho logic, ánh xạ và view model.
 2. **Viết đầy đủ test case** của task vào `docs/MANUAL-TESTS.md` (Anh–Việt): luồng chính, nhập sai, giá trị biên, màn trống và lỗi tải, offline, sáng/tối, cỡ chữ lớn nhất, và các màn cũ bị ảnh hưởng. Mục "Thử" của mỗi task bên dưới chỉ là phần tối thiểu.
-3. **Claude chạy hết các case đó sau khi code xong**, trên cả 7 máy ở mục 3b. Có lỗi thì sửa rồi chạy lại case đó trên cả 7 máy.
+3. **Claude chạy hết các case đó sau khi code xong**, trên 3 máy của task ở mục 3b. Có lỗi thì sửa rồi chạy lại case đó trên cả 3 máy. Đủ 7 máy thì để T23.
 4. **Ghi kết quả** vào `MANUAL-TESTS.md`. Case nào không chạy được trên máy nào thì ghi rõ lý do, không ghi Pass.
 5. **Báo cáo** kèm kết quả theo từng máy và review map.
 6. **Claude commit, push và mở PR vào `develop`** khi mọi thứ ở trên đã xong. User review trên GitHub, CI xanh thì user merge bằng "Squash and merge", để mỗi task là một commit trên `develop`.
@@ -138,8 +138,8 @@ Xong mỗi nhóm thì có thể mở PR `develop` → `main`. Task sau cần tas
 | 27.2 | **iPhone Duo:** gập, mở một nửa, mở hẳn; gập/mở khi đang ở giữa thao tác | |
 
 - **Test tự động** (`scripts/test.sh` với `SIMULATOR_ID`) chạy trên cả ba bản iOS, ở mọi task.
-- **Test case kiểm tay** chạy trên cả 7 máy, ở mọi task. Ngoại lệ duy nhất là **T12**, vì chỉ có tài liệu và file test.
-- **T13** đổi rules trên server: test rules trên emulator, rồi chạy các case thêm/sửa/xoá trong app trên cả 7 máy.
+- **Test case kiểm tay** (user đổi 23/12): mỗi task chạy trên **3 máy màn hình thường**, mỗi bản iOS một máy. Màn hình lớn và iPhone Duo để cuối sprint: **T23 chạy mọi case trên cả 7 máy**. Case chỉ dành cho màn hình lớn hoặc Duo vẫn viết cùng task, ghi là để T23. Ngoại lệ duy nhất là **T12**, vì chỉ có tài liệu và file test.
+- **T13** đổi rules trên server: test rules trên emulator, rồi chạy các case thêm/sửa/xoá trong app trên 3 máy của task.
 - **Chỉ test với dữ liệu tạo mới** (user chọn 23/12): mỗi lượt bắt đầu từ bản cài mới, tạo ví và giao dịch rồi test trên đó. Không test ví, hộ tạo từ các bản trước (ví dụ WAL-01).
 - **T21** cần hai máy cùng hộ: nhân bản từng máy trong bảng bằng `simctl clone`.
 
@@ -308,7 +308,7 @@ T12 đưa hết bảng này vào `docs/DATA-CONTRACT.md`. Phần về Kotlin là
 ## 7. Rủi ro
 
 - **CI mỗi PR mất khoảng 25 phút**, giới hạn là 30 phút. Test tăng dần nên có thể vượt; khi đó phải nâng giới hạn hoặc rút ngắn thời gian chạy.
-- **Test trên 7 máy tốn thời gian hơn hẳn đợt trước.** Nếu trễ thì cắt task theo thứ tự ở mục 3, không cắt bớt máy hay test case.
+- **Lỗi chỉ có trên màn hình lớn hoặc Duo sẽ lộ muộn, ở T23.** Dành đủ thời gian cho T23. Nếu trễ thì cắt task theo thứ tự ở mục 3, không cắt test case hay lần chạy 7 máy cuối sprint.
 - **Offline thật** (tắt Wi-Fi của Mac) và các bước cần Firebase console: Claude không tự làm được hết, sẽ ghi rõ case nào chờ user chạy.
 - **Rules dùng `get`/`getAfter`/`existsAfter` cho giao dịch định kỳ:** mỗi lần ghi tốn thêm lượt đọc tính phí và rules phức tạp hơn. Chấp nhận vì đây là lớp duy nhất ngăn cộng số dư hai lần; phải thử trên emulator trước khi publish.
 - **Số dư nhảy rồi về khi batch trùng bị từ chối:** máy offline lâu sẽ thấy giao dịch/số dư trùng trong lúc chờ server. Hết khi có mạng; ghi log.
