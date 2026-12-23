@@ -35,8 +35,11 @@ final class CategoryEditorModel {
     /// filed under an income category would put it in the wrong report.
     let kind: TransactionKind
 
-    /// Top-level categories of the same kind that this one can go under. Empty for a category that
-    /// has children, because there are only two levels.
+    /// Categories of the same kind that this one can go under. Empty for a category that has
+    /// children, because there are only two levels.
+    ///
+    /// Leaves out a category that is at the top level only because its stored parent is invalid:
+    /// `CategoryTree` does not accept it as a parent, so the choice would be lost.
     @ObservationIgnored let availableParents: [LedgerCore.Category]
     @ObservationIgnored let hasChildren: Bool
 
@@ -56,7 +59,7 @@ final class CategoryEditorModel {
             self.kind = kind
             parentId = nil
             hasChildren = false
-            availableParents = tree.visibleGroups(of: kind).map(\.category)
+            availableParents = tree.visibleGroups(of: kind).map(\.category).filter { $0.parentId == nil }
             name = ""
             icon = Self.icons[0].rawValue
             colorHex = Self.colors[0]
@@ -71,7 +74,7 @@ final class CategoryEditorModel {
             hasChildren = !tree.children(of: category).isEmpty
             availableParents = hasChildren ? [] : tree.visibleGroups(of: category.kind, keeping: parent?.id)
                 .map(\.category)
-                .filter { $0.id != category.id && tree.parent(of: $0) == nil }
+                .filter { $0.id != category.id && $0.parentId == nil }
         }
     }
 

@@ -186,6 +186,40 @@ struct CategoryEditorModelTests {
         #expect(parent.availableParents.isEmpty)
     }
 
+    /// Each stored parent is invalid, so `stray` shows at the top level but `CategoryTree` does not
+    /// accept it as a parent: a child put under it would show at the top level too.
+    @Test(arguments: ["missing", "salary", "rent", "stray"])
+    func neverOffersACategoryWithAnInvalidParent(invalidParent: String) {
+        let stray = LedgerCore.Category(
+            id: .init(rawValue: "stray"), name: "Stray", kind: .expense, icon: "bag", colorHex: "#FF2D55",
+            parentId: .init(rawValue: invalidParent)
+        )
+        let categories = [bills, food, rent, salary, stray]
+        let repository = InMemoryCategoryRepository(store: InMemoryLedgerStore(categories: categories))
+
+        let new = CategoryEditorModel(mode: .create(.expense), categories: categories, repository: repository)
+        #expect(new.availableParents.map(\.name) == ["Bills", "Food"])
+
+        let edit = CategoryEditorModel(mode: .edit(food), categories: categories, repository: repository)
+        #expect(edit.availableParents.map(\.name) == ["Bills"])
+    }
+
+    @Test func savingACategoryWithAnInvalidParentMakesItAvailableAsAParent() async throws {
+        let stray = LedgerCore.Category(
+            id: .init(rawValue: "stray"), name: "Stray", kind: .expense, icon: "bag", colorHex: "#FF2D55",
+            parentId: .init(rawValue: "missing")
+        )
+        let repository = InMemoryCategoryRepository(store: InMemoryLedgerStore(categories: [stray]))
+        let edit = CategoryEditorModel(mode: .edit(stray), categories: [stray], repository: repository)
+        #expect(edit.parentId == nil)
+        #expect(edit.save())
+
+        var iterator = repository.categories().makeAsyncIterator()
+        let saved = try #require(try await iterator.next())
+        let new = CategoryEditorModel(mode: .create(.expense), categories: saved, repository: repository)
+        #expect(new.availableParents.map(\.name) == ["Stray"])
+    }
+
     @Test func childOfAHiddenParentKeepsItWhenSaved() async throws {
         var hiddenBills = bills
         hiddenBills.isArchived = true
