@@ -1,0 +1,225 @@
+# Data contract
+
+The Firestore data shared by the iOS app and a later Android app. Both apps read and write the same documents, so this file, not the Swift code, says what the data means.
+
+It describes what is **stored today**. A task that changes stored data updates this file and the [test vectors](#test-vectors) in the same commit. The reasons behind the choices are in [DECISIONS.md](DECISIONS.md).
+
+Words used below: **rules** are the security rules in [`firebase/firestore.rules`](../firebase/firestore.rules), checked by the server for every app. **App** marks what only the app code guarantees: the server accepts data that breaks it, so each app has to do it right.
+
+## Paths
+
+| Path | One document per |
+|---|---|
+| `users/{uid}` | Signed-in user; `uid` is the Firebase Auth user ID |
+| `households/{householdId}` | Household |
+| `households/{householdId}/wallets/{walletId}` | Wallet |
+| `households/{householdId}/categories/{categoryId}` | Category |
+| `households/{householdId}/transactions/{transactionId}` | Transaction |
+
+All user data lives under a household, even with one member. `users/{uid}` only says which household to open.
+
+## IDs
+
+- IDs are opaque strings, compared exactly and **case-sensitive**. Never change the case of an ID, and never assume a format when reading one.
+- New households, wallets, categories and transactions get a random UUID made on the device, so creating works offline. iOS writes it in upper case (`UUID().uuidString`).
+- The ID is only the document name. It is not repeated as a field.
+
+## Types
+
+| Type here | Firestore type | Notes |
+|---|---|---|
+| string | string | |
+| boolean | boolean | |
+| money | integer (64-bit) | Smallest unit of the currency; VND: 1 = 1đ. Never a floating-point number |
+| timestamp | timestamp | A moment in time, without a time zone |
+| month | string | `yyyy-MM`, see [monthKey](#monthkey) |
+| kind | string | `income` or `expense` |
+| icon | string | See [Icon codes](#icon-codes) |
+| color | string | `#RRGGBB`. App: the rules accept any string, and iOS shows gray for an invalid one |
+
+**Money limits.** The apps accept at most 15 digits: 999,999,999,999,999, also as a negative initial balance. App: the rules accept any 64-bit integer. Sums on iOS stop at the 64-bit limits instead of overflowing.
+
+## Fields
+
+Every field is required unless marked optional. In the "Written" column:
+
+- **create**: written once, when the document is created. Never write it again.
+- **edit**: written at creation and by edits.
+- **increment**: only changed with `FieldValue.increment`.
+
+### `users/{uid}`
+
+| Field | Type | Written | Meaning |
+|---|---|---|---|
+| `householdId` | string | create | The user's household. Rules: the user must be a member of it |
+| `createdAt` | timestamp | create | App: not checked by the rules |
+
+### `households/{householdId}`
+
+| Field | Type | Written | Meaning |
+|---|---|---|---|
+| `name` | string | create | |
+| `ownerId` | string | create | `uid` of the creator. Rules: cannot change |
+| `memberIds` | array of string | create | Exactly `[ownerId]` for now. Rules: cannot change |
+| `currencyCode` | string | create | `VND`, the only currency for now |
+| `createdAt` | timestamp | create | Rules: cannot change |
+
+The rules allow a member to change `name` and `currencyCode`, but no app does so yet.
+
+### `wallets/{walletId}`
+
+| Field | Type | Written | Meaning |
+|---|---|---|---|
+| `name` | string | edit | App: trimmed, not empty |
+| `icon` | icon | edit | |
+| `initialBalance` | money | edit | Entered by the user, may be negative |
+| `transactionsTotal` | money | increment | Sum of the wallet's transactions, income minus expense. Rules: must be `0` at creation |
+| `isArchived` | boolean | edit | Hidden from pickers and from the total balance |
+| `createdAt` | timestamp | create | Wallets are listed in this order. Rules: cannot change |
+
+The balance is `initialBalance + transactionsTotal`. It is computed, not stored. Wallets have no color field: each app picks one from the icon.
+
+### `categories/{categoryId}`
+
+| Field | Type | Written | Meaning |
+|---|---|---|---|
+| `name` | string | edit | App: trimmed, not empty |
+| `kind` | kind | edit | App: never changes after creation, although an edit writes the same value again. The rules do not check that |
+| `icon` | icon | edit | |
+| `colorHex` | color | edit | |
+| `isDefault` | boolean | edit | Created with the household. App: never changes, like `kind` |
+| `isArchived` | boolean | edit | Hidden from pickers |
+| `parentId` | string, **optional** | edit | See [Category levels](#category-levels) |
+
+### `transactions/{transactionId}`
+
+| Field | Type | Written | Meaning |
+|---|---|---|---|
+| `amount` | money | edit | Rules: always greater than 0; `kind` gives the direction |
+| `kind` | kind | edit | App: the same as the category's kind |
+| `walletId` | string | edit | App: an existing wallet |
+| `categoryId` | string | edit | App: an existing category. A child category stores the child's ID only |
+| `date` | timestamp | edit | When the money was spent or received, chosen by the user |
+| `monthKey` | month | with `date` | See [monthKey](#monthkey) |
+| `note` | string | edit | `""` when there is none: the field is required |
+| `createdBy` | string | create | `uid` of the author. Rules: must be the signed-in user, cannot change |
+| `createdAt` | timestamp | create | Rules: cannot change |
+| `updatedAt` | timestamp | edit | Device time of the last write |
+
+## Reading
+
+- Ignore fields you do not know: a newer app may have added them.
+- iOS leaves out a document with a missing required field, a wrong type or an unknown `kind`, and logs it. The rest of the list still shows. A skipped transaction is missing from the month's totals but still counts in the wallet balance.
+- `monthKey` is only used in queries. A transaction without it never appears.
+- Transactions of a month: `monthKey == "2026-12"`, ordered by `date` descending. This needs the index in [`firebase/firestore.indexes.json`](../firebase/firestore.indexes.json). Equal dates are then sorted on the device by `createdAt` descending, then by ID descending.
+- A listener opened right after creating the household can be denied once; see [DECISIONS.md](DECISIONS.md#the-first-listener-can-be-denied).
+
+## Writing
+
+1. **One `WriteBatch` per user action**, and never a Firestore transaction, which fails offline. Apply it locally and do not wait for the server before updating the screen. If the server rejects the batch, Firestore undoes all of it.
+2. **Leave a missing value out. Never write `null`.** The rules reject `null` in every required field they check. They do not check `parentId` yet, so there it is up to the app.
+3. **Create with `set`, edit with `update`.** An `update` keeps the fields a newer app added, and it cannot bring a deleted document back. Never `set` an existing document.
+4. **An edit writes only editable fields.** Never `create` fields or `transactionsTotal`. In particular, do not write back a `createdAt` that was read: it can differ by 1µs, and the rules reject that.
+5. **Remove an optional field** with `FieldValue.delete()`. Leaving it out of an `update` keeps the old value.
+6. Wallets, categories, households and users are never deleted (rules). Wallets and categories are hidden with `isArchived`. Transactions are deleted.
+
+What iOS does today: an edit writes **all** editable fields of the document, changed or not, with `monthKey` as the only exception. When two devices edit different fields of one document while offline, the later write therefore also restores the older value of the other field. Writing only the changed fields is allowed and is better.
+
+### Wallet balances
+
+Creating, editing or deleting a transaction also changes `transactionsTotal` in the affected wallets, **in the same batch**, with `FieldValue.increment`.
+
+| Action | Batch |
+|---|---|
+| Create | `set` the transaction, increment its wallet by the signed amount |
+| Edit | `update` the transaction, undo the old signed amount and add the new one; two wallets if it moved |
+| Delete | `delete` the transaction, increment its wallet by minus the signed amount |
+
+The signed amount is `+amount` for income and `-amount` for expense. A wallet whose change is zero is not written. The exact results are in [`balance-delta.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/balance-delta.json).
+
+The rules cannot check that an increment matches its transaction. Use the stored version of the transaction as "old", not a copy taken when a form was opened, and make sure that a second tap cannot save or delete twice.
+
+### A new household
+
+The first launch writes everything in one batch: the household, `users/{uid}`, the default wallet and the default categories. All apps create the same set, listed in [`household-defaults.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/household-defaults.json). IDs are new for each household. Names are stored in the app's language at that moment (only English for now) and are ordinary data afterwards.
+
+Create a household only when the server confirms that `users/{uid}` does not exist. An answer from the local cache is not enough: it could give the user a second household.
+
+## monthKey
+
+The month of `date`, as `yyyy-MM`, for example `2026-12`.
+
+- Always the Gregorian calendar and the digits 0–9, whatever the device settings are.
+- The time zone is the one of the device at the moment of writing.
+- An edit writes `monthKey` **only if `date` changed**; a new time on the same day counts as a change. Otherwise correcting a note in another time zone could move the transaction to another month.
+- Rules: must match `[0-9]{4}-(0[1-9]|1[0-2])`. App: the rules do not check that it fits `date`.
+
+The exact results are in [`month-key.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/month-key.json).
+
+## Category levels
+
+Categories have at most two levels. A child has the ID of its parent in `parentId`. A top-level category has no `parentId` field.
+
+A stored `parentId` counts only if all of these are true:
+
+1. the parent exists;
+2. it has the same `kind`;
+3. it has no `parentId` itself, not even an invalid one.
+
+Otherwise the category is treated as top-level, so bad data, for example from two offline devices, never makes a category disappear. The stored value is left as it is until the user saves the category's form.
+
+App: the rules check none of this. They even accept a `parentId` that is not a string, which makes iOS skip the category. iOS reads `null` as missing, but do not write it.
+
+Hiding a parent also hides its children, without changing the children's own `isArchived`. Showing it again brings back the children that were visible before.
+
+The exact results are in [`category-tree.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/category-tree.json).
+
+## Icon codes
+
+`icon` holds a neutral code, never the name of a platform's image. Each app maps codes to its own images. The list is `IconCode` in [`IconCode.swift`](../Packages/FamilyLedgerKit/Sources/LedgerCore/Models/IconCode.swift):
+
+`food` `coffee` `cart` `bag` `car` `fuel` `bus` `airplane` `house` `electricity` `water` `wifi` `phone` `tv` `game` `movie` `book` `graduation` `medical` `heart` `pet` `running` `clothes` `scissors` `gift` `cash` `card` `chart` `briefcase` `people` `tools` `sofa` `document` `other` `plus` `wallet` `bank` `coin`
+
+- Show a fallback image for an unknown code, and keep the code when saving. The rules accept any string.
+- `plus` is used by a default category but is not offered in the icon pickers.
+
+## Changing the data later
+
+- Once the app has real users, only add: never rename a field, or change its type or meaning, and never rename or remove an icon code.
+- An app must work when a newer field is missing.
+- Add an enum value (such as a new `kind`) only after every app can read it. An older app skips the whole document, which makes its totals wrong.
+
+While the app has no real users, breaking changes are allowed and old test data is deleted.
+
+## Where the two apps could drift apart
+
+> The statements about Kotlin come from general knowledge. They are **unconfirmed until the Android app is written**; check them then.
+>
+> Parts marked *planned* are about data that is not stored yet.
+
+| Topic | How they could differ | Common rule |
+|---|---|---|
+| Money | If Kotlin writes a `Double`, the rules reject it | `Long` ↔ `Int64`; at most 15 digits, the same limit in both apps |
+| Missing values | Swift leaves the field out, Kotlin tends to write `null`; the rules treat `null` as a wrong type and reject the whole batch (not for `parentId` yet, see [Category levels](#category-levels)) | No value means **no field**, never `null` (`parentId`; *planned:* `endDay`, `lastOccurrence`, `recurringRuleId`) |
+| `isArchived`, `isDefault` (*planned:* `isRemoved`) | Firestore on Kotlin names fields after getters, so it may store `archived` | Take field names from this contract and declare them explicitly in Kotlin; do not let them be derived |
+| Editing a document | An app that overwrites the whole document deletes fields the other app added | Write only the fields being edited (`update`). *Planned:* where a write has to create or edit, use `set` with merge |
+| `monthKey` (*planned:* day keys) | Formatting in the device's language can give digits other than 0–9, or a Buddhist year | Gregorian calendar, ASCII digits, fixed format, time zone of the device when writing; `monthKey` is rewritten only when the date changes |
+| Moments in time | Swift's `Date` rounds differently from Kotlin's `Timestamp` | Never write `createdAt` again; never compare times from two devices for equality |
+| IDs | Swift makes upper-case UUIDs, Kotlin lower-case ones | IDs are verbatim, case-sensitive strings; never change their case, also when joining them into another ID |
+| Enums | An old app that meets an unknown value skips the whole document, which makes totals wrong | Add a value only when both apps can read it |
+| Icons and colors | SF Symbol names mean nothing on Android | Neutral codes, colors as `#RRGGBB` |
+| Default wallets and categories | Each app could create a different set for a new household | One set, in `household-defaults.json`; a Swift test compares `HouseholdDefaults` with it |
+| Calculations | *Planned:* rounding percentages, 31 January → 28 February, the budget limit of a month | JSON test vectors that both apps run |
+
+## Test vectors
+
+JSON files in [`Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/). Swift tests read them now, and the Android tests will read the same files. They are the specification of the shared logic.
+
+| File | Specifies |
+|---|---|
+| `balance-delta.json` | Wallet increments for creating, editing and deleting a transaction |
+| `month-key.json` | `monthKey` of an instant in a time zone, and the months before and after |
+| `category-tree.json` | Parents, hidden categories, and the groups shown in lists and pickers |
+| `household-defaults.json` | What a new household starts with |
+
+Format: plain JSON. Amounts are integers and need a 64-bit type. Instants are ISO 8601 in UTC with whole seconds, and time zones are IANA names. A missing value is left out, as in Firestore: `old`, `new`, `parentId` and `keptId` are optional. The order inside `visibleGroups` and `hiddenGroups` matters; the order of `hidden` and of object keys does not.

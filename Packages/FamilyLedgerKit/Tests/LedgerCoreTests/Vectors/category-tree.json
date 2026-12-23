@@ -1,0 +1,208 @@
+{
+  "description": "How a flat list of categories becomes parents and children. parents: child ID to the parent that counts; a category missing from it is at the top level. hidden: hidden itself or through its parent. keptId: a category visibleGroups includes even if hidden, such as the one an old transaction uses.",
+  "cases": [
+    {
+      "name": "groups keep the input order",
+      "categories": [
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "food", "kind": "expense", "isArchived": false},
+        {"id": "household", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "salary", "kind": "income", "isArchived": false},
+        {"id": "shopping", "kind": "expense", "isArchived": false}
+      ],
+      "expected": {
+        "parents": {"beauty": "shopping", "household": "shopping"},
+        "hidden": [],
+        "visibleGroups": {"expense": [{"id": "food", "children": []}, {"id": "shopping", "children": ["beauty", "household"]}], "income": [{"id": "salary", "children": []}]},
+        "hiddenGroups": {"expense": [], "income": []}
+      }
+    },
+    {
+      "name": "a hidden parent hides its children",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": true},
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "household", "kind": "expense", "isArchived": true, "parentId": "shopping"}
+      ],
+      "expected": {
+        "parents": {"beauty": "shopping", "household": "shopping"},
+        "hidden": ["shopping", "beauty", "household"],
+        "visibleGroups": {"expense": [], "income": []},
+        "hiddenGroups": {"expense": [{"id": "shopping", "children": ["beauty", "household"]}], "income": []}
+      }
+    },
+    {
+      "name": "showing the parent again keeps a child hidden on its own",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": false},
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "household", "kind": "expense", "isArchived": true, "parentId": "shopping"}
+      ],
+      "expected": {
+        "parents": {"beauty": "shopping", "household": "shopping"},
+        "hidden": ["household"],
+        "visibleGroups": {"expense": [{"id": "shopping", "children": ["beauty"]}], "income": []},
+        "hiddenGroups": {"expense": [{"id": "household", "children": []}], "income": []}
+      }
+    },
+    {
+      "name": "kept child of a hidden parent gets its own group",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": true},
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "household", "kind": "expense", "isArchived": false, "parentId": "shopping"}
+      ],
+      "keptId": "beauty",
+      "expected": {
+        "parents": {"beauty": "shopping", "household": "shopping"},
+        "hidden": ["shopping", "beauty", "household"],
+        "visibleGroups": {"expense": [{"id": "beauty", "children": []}], "income": []},
+        "hiddenGroups": {"expense": [{"id": "shopping", "children": ["beauty", "household"]}], "income": []}
+      }
+    },
+    {
+      "name": "kept child hidden on its own stays under its parent",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": false},
+        {"id": "beauty", "kind": "expense", "isArchived": true, "parentId": "shopping"},
+        {"id": "household", "kind": "expense", "isArchived": false, "parentId": "shopping"}
+      ],
+      "keptId": "beauty",
+      "expected": {
+        "parents": {"beauty": "shopping", "household": "shopping"},
+        "hidden": ["beauty"],
+        "visibleGroups": {"expense": [{"id": "shopping", "children": ["beauty", "household"]}], "income": []},
+        "hiddenGroups": {"expense": [{"id": "beauty", "children": []}], "income": []}
+      }
+    },
+    {
+      "name": "kept parent does not bring back its children",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": true},
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"}
+      ],
+      "keptId": "shopping",
+      "expected": {
+        "parents": {"beauty": "shopping"},
+        "hidden": ["shopping", "beauty"],
+        "visibleGroups": {"expense": [{"id": "shopping", "children": []}], "income": []},
+        "hiddenGroups": {"expense": [{"id": "shopping", "children": ["beauty"]}], "income": []}
+      }
+    },
+    {
+      "name": "invalid: the parent does not exist",
+      "categories": [
+        {"id": "a", "kind": "expense", "isArchived": false, "parentId": "missing"}
+      ],
+      "expected": {
+        "parents": {},
+        "hidden": [],
+        "visibleGroups": {"expense": [{"id": "a", "children": []}], "income": []},
+        "hiddenGroups": {"expense": [], "income": []}
+      }
+    },
+    {
+      "name": "invalid: empty parent ID",
+      "categories": [
+        {"id": "a", "kind": "expense", "isArchived": false, "parentId": ""}
+      ],
+      "expected": {
+        "parents": {},
+        "hidden": [],
+        "visibleGroups": {"expense": [{"id": "a", "children": []}], "income": []},
+        "hiddenGroups": {"expense": [], "income": []}
+      }
+    },
+    {
+      "name": "invalid: parent IDs are case-sensitive",
+      "categories": [
+        {"id": "a", "kind": "expense", "isArchived": false, "parentId": "B"},
+        {"id": "b", "kind": "expense", "isArchived": false}
+      ],
+      "expected": {
+        "parents": {},
+        "hidden": [],
+        "visibleGroups": {"expense": [{"id": "a", "children": []}, {"id": "b", "children": []}], "income": []},
+        "hiddenGroups": {"expense": [], "income": []}
+      }
+    },
+    {
+      "name": "invalid: the parent has the other kind",
+      "categories": [
+        {"id": "a", "kind": "expense", "isArchived": false, "parentId": "b"},
+        {"id": "b", "kind": "income", "isArchived": false}
+      ],
+      "expected": {
+        "parents": {},
+        "hidden": [],
+        "visibleGroups": {"expense": [{"id": "a", "children": []}], "income": [{"id": "b", "children": []}]},
+        "hiddenGroups": {"expense": [], "income": []}
+      }
+    },
+    {
+      "name": "invalid: the parent is itself a child",
+      "categories": [
+        {"id": "a", "kind": "expense", "isArchived": false, "parentId": "b"},
+        {"id": "b", "kind": "expense", "isArchived": false, "parentId": "c"},
+        {"id": "c", "kind": "expense", "isArchived": false}
+      ],
+      "expected": {
+        "parents": {"b": "c"},
+        "hidden": [],
+        "visibleGroups": {"expense": [{"id": "a", "children": []}, {"id": "c", "children": ["b"]}], "income": []},
+        "hiddenGroups": {"expense": [], "income": []}
+      }
+    },
+    {
+      "name": "invalid: the parent has a parentId, although an invalid one",
+      "categories": [
+        {"id": "a", "kind": "expense", "isArchived": false, "parentId": "b"},
+        {"id": "b", "kind": "expense", "isArchived": false, "parentId": "missing"}
+      ],
+      "expected": {
+        "parents": {},
+        "hidden": [],
+        "visibleGroups": {"expense": [{"id": "a", "children": []}, {"id": "b", "children": []}], "income": []},
+        "hiddenGroups": {"expense": [], "income": []}
+      }
+    },
+    {
+      "name": "invalid: two categories point at each other",
+      "categories": [
+        {"id": "a", "kind": "expense", "isArchived": false, "parentId": "b"},
+        {"id": "b", "kind": "expense", "isArchived": false, "parentId": "a"}
+      ],
+      "expected": {
+        "parents": {},
+        "hidden": [],
+        "visibleGroups": {"expense": [{"id": "a", "children": []}, {"id": "b", "children": []}], "income": []},
+        "hiddenGroups": {"expense": [], "income": []}
+      }
+    },
+    {
+      "name": "invalid: a category points at itself",
+      "categories": [
+        {"id": "a", "kind": "expense", "isArchived": false, "parentId": "a"}
+      ],
+      "expected": {
+        "parents": {},
+        "hidden": [],
+        "visibleGroups": {"expense": [{"id": "a", "children": []}], "income": []},
+        "hiddenGroups": {"expense": [], "income": []}
+      }
+    },
+    {
+      "name": "invalid: a hidden category does not hide the one that wrongly points at it",
+      "categories": [
+        {"id": "a", "kind": "expense", "isArchived": false, "parentId": "b"},
+        {"id": "b", "kind": "income", "isArchived": true}
+      ],
+      "expected": {
+        "parents": {},
+        "hidden": ["b"],
+        "visibleGroups": {"expense": [{"id": "a", "children": []}], "income": []},
+        "hiddenGroups": {"expense": [], "income": [{"id": "b", "children": []}]}
+      }
+    }
+  ]
+}

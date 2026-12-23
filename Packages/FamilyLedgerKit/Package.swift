@@ -35,7 +35,8 @@ let package = Package(
             resources: [.process("Resources")]
         ),
 
-        .testTarget(name: "LedgerCoreTests", dependencies: ["LedgerCore"]),
+        // `Vectors` holds JSON shared with the Android app: see docs/DATA-CONTRACT.md.
+        .testTarget(name: "LedgerCoreTests", dependencies: ["LedgerCore"], resources: [.copy("Vectors")]),
         // Mapping only: these tests never configure Firebase or use the network.
         .testTarget(
             name: "LedgerDataTests",

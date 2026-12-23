@@ -1,0 +1,32 @@
+{
+  "description": "What the app writes for a new household, with new random IDs. Every category also has isDefault true and isArchived false; every wallet has transactionsTotal 0 and isArchived false. children become categories with a parentId.",
+  "household": { "name": "My Household", "currencyCode": "VND" },
+  "wallets": [
+    { "name": "Cash", "icon": "cash", "initialBalance": 0 }
+  ],
+  "categories": [
+    { "name": "Food & Drink", "kind": "expense", "icon": "food", "colorHex": "#FF9500", "children": [] },
+    { "name": "Groceries", "kind": "expense", "icon": "cart", "colorHex": "#34C759", "children": [] },
+    { "name": "Transport", "kind": "expense", "icon": "car", "colorHex": "#007AFF", "children": [] },
+    { "name": "Bills & Utilities", "kind": "expense", "icon": "document", "colorHex": "#FFCC00", "children": [
+      { "name": "Rent", "kind": "expense", "icon": "house", "colorHex": "#FFCC00", "children": [] },
+      { "name": "Electricity", "kind": "expense", "icon": "electricity", "colorHex": "#FFCC00", "children": [] },
+      { "name": "Water", "kind": "expense", "icon": "water", "colorHex": "#FFCC00", "children": [] },
+      { "name": "Phone", "kind": "expense", "icon": "phone", "colorHex": "#FFCC00", "children": [] },
+      { "name": "Internet", "kind": "expense", "icon": "wifi", "colorHex": "#FFCC00", "children": [] },
+      { "name": "Other Bills", "kind": "expense", "icon": "other", "colorHex": "#FFCC00", "children": [] }
+    ] },
+    { "name": "Shopping", "kind": "expense", "icon": "bag", "colorHex": "#FF2D55", "children": [
+      { "name": "Personal Items", "kind": "expense", "icon": "clothes", "colorHex": "#FF2D55", "children": [] },
+      { "name": "Household Items", "kind": "expense", "icon": "sofa", "colorHex": "#FF2D55", "children": [] },
+      { "name": "Beauty", "kind": "expense", "icon": "scissors", "colorHex": "#FF2D55", "children": [] }
+    ] },
+    { "name": "Health", "kind": "expense", "icon": "medical", "colorHex": "#FF3B30", "children": [] },
+    { "name": "Education", "kind": "expense", "icon": "book", "colorHex": "#5856D6", "children": [] },
+    { "name": "Other Expenses", "kind": "expense", "icon": "other", "colorHex": "#8E8E93", "children": [] },
+    { "name": "Salary", "kind": "income", "icon": "cash", "colorHex": "#34C759", "children": [] },
+    { "name": "Bonus", "kind": "income", "icon": "gift", "colorHex": "#FF9500", "children": [] },
+    { "name": "Investment", "kind": "income", "icon": "chart", "colorHex": "#007AFF", "children": [] },
+    { "name": "Other Income", "kind": "income", "icon": "plus", "colorHex": "#8E8E93", "children": [] }
+  ]
+}
