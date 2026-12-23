@@ -18,7 +18,6 @@ struct TransactionListView: View {
     @State private var model: TransactionListModel
     @State private var editorRoute: EditorRoute?
     @State private var isShowingEditorDataFailure = false
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(repositories: LedgerRepositories, userID: UserID) {
@@ -59,7 +58,12 @@ struct TransactionListView: View {
             .tabBarSpace()
         }
         .ledgerScreen()
-        .toolbar { monthBar }
+        .toolbar {
+            MonthBar(
+                month: model.month, calendar: model.calendar,
+                showPrevious: model.showPreviousMonth, showNext: model.showNextMonth
+            )
+        }
         .sheet(item: $editorRoute) { route in
             NavigationStack {
                 TransactionEditorView(model: editorModel(for: route), hasActiveWallet: model.hasActiveWallet)
@@ -69,11 +73,7 @@ struct TransactionListView: View {
         .task(id: model.month) { await model.observeTransactions() }
         .task(id: model.editorDataAttempt) { await model.observeWallets() }
         .task(id: model.editorDataAttempt) { await model.observeCategories() }
-        // `onAppear` covers a return to the app on another tab.
-        .onAppear { followCurrentMonth() }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { followCurrentMonth() }
-        }
+        .onReturn { followCurrentMonth() }
     }
 
     /// Not while the form is open: it looks up the transaction being edited in the month on screen.
@@ -139,38 +139,6 @@ struct TransactionListView: View {
                 }
             } description: {
                 Text("Transactions you add for this month appear here.", bundle: .module)
-            }
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var monthBar: some ToolbarContent {
-        ToolbarItem(placement: .navigation) {
-            Button {
-                model.showPreviousMonth()
-            } label: {
-                Label {
-                    Text("Previous Month", bundle: .module)
-                } icon: {
-                    Image(systemName: "chevron.left")
-                }
-            }
-        }
-        ToolbarItem(placement: .principal) {
-            Text(model.month.firstDay(in: model.calendar), format: .dateTime.month(.wide).year())
-                .font(.headline)
-                .foregroundStyle(Theme.onHeader)
-                .accessibilityAddTraits(.isHeader)
-        }
-        ToolbarItem(placement: .primaryAction) {
-            Button {
-                model.showNextMonth()
-            } label: {
-                Label {
-                    Text("Next Month", bundle: .module)
-                } icon: {
-                    Image(systemName: "chevron.right")
-                }
             }
         }
     }

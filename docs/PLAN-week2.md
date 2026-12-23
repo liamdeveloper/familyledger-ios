@@ -21,12 +21,16 @@ Trạng thái: duyệt lần đầu 18/12/2026; chia lại task ngày 23/12; **s
 - Định kỳ: chỉ "mỗi 1 ngày/tuần/tháng/năm" (không có "mỗi N tuần"). Ngày 29–31 hàng tháng rơi vào ngày cuối tháng nếu tháng ngắn hơn; 29/2 hàng năm rơi vào 28/2 năm không nhuận; mốc gốc không bị trôi (31/1 → 28/2 → 31/3).
 - Giao dịch định kỳ **tự ghi** khi tới hạn (SPEC quyết định 4), bù cả các kỳ bị lỡ khi lâu không mở app. Sửa quy tắc chỉ ảnh hưởng các kỳ sau; giao dịch đã sinh là giao dịch thường, sửa/xoá tự do; xoá một giao dịch đã sinh thì nó **không** được sinh lại. Dừng quy tắc = `isArchived`, không xoá thật.
 
+**User chốt 23/12 (khi lập plan T14):**
+- **Danh mục cha–con:** báo cáo và ngân sách của danh mục cha **gồm cả danh mục con**. Biểu đồ tròn chỉ vẽ cấp trên cùng, vì các con mặc định cùng màu với cha. Chuyển danh mục con sang cha khác thì báo cáo tháng cũ cũng đổi theo.
+- Trong báo cáo, tiền ghi thẳng vào danh mục cha là một dòng riêng "No Subcategory" ở cuối các con; dòng con chỉ hiện số tiền, không có phần trăm.
+- Mỗi tab (Giao dịch, Báo cáo, Ngân sách) giữ tháng đang xem riêng.
+
 **Thêm ngày 23/12, chờ user chốt:**
-- **Danh mục cha–con** (chưa có khi duyệt plan 18/12): báo cáo và ngân sách của danh mục cha **gồm cả danh mục con**. Đặt được ngân sách cho cha, cho con, hoặc cả hai; một khoản chi ở con tính vào cả hai. Biểu đồ tròn chỉ vẽ cấp cha, vì các con mặc định cùng màu với cha. Chuyển danh mục con sang cha khác thì báo cáo tháng cũ cũng đổi theo.
+- Đặt được ngân sách cho danh mục cha, cho con, hoặc cả hai; một khoản chi ở con tính vào cả hai.
 - **Dừng quy tắc là dừng hẳn**, có hỏi lại, muốn chạy tiếp thì tạo quy tắc mới. Nếu cho bật lại, app sẽ ghi bù mọi kỳ trong lúc dừng.
 - **Ngày bắt đầu từ hôm nay trở đi**, để tạo quy tắc không ghi ngay một loạt giao dịch cũ.
 - Ví hoặc danh mục của quy tắc bị ẩn thì vẫn ghi tiếp; ẩn chỉ là không hiện để chọn.
-- Mỗi tab (Giao dịch, Báo cáo, Ngân sách) giữ tháng đang xem riêng.
 
 ## 2. Mô hình dữ liệu Firestore (thay đổi)
 
@@ -79,7 +83,7 @@ Ba lớp, lớp sau bắt cái lớp trước bỏ sót:
 
 ## 3. Các task
 
-**Tiến độ:** T11 đã merge vào `develop` (PR #2); test case kiểm tay đạt trên 4 máy, còn iPhone 17 Pro Max (26), iPhone 18 Pro Max (27) và iPhone Duo (gồm ICO-15) user chuyển sang T23. T12 (PR #4) và phần sửa danh mục cha trong form danh mục (PR #5) đã merge vào `develop`. T13 xong, chờ user review PR vào `develop`: `scripts/test-rules.sh`, test cho mọi rule và hai thay đổi rules (`parentId` phải là chuỗi, chỉ xoá giao dịch khi còn tồn tại; user đã publish 23/12); case RUL-01…13 đạt trên 3 máy (iOS 18, 26, 27), màn hình lớn và Duo để T23. Tiếp theo: T14, sau khi T13 đã merge. Tuần 1, giao diện mới, danh mục hai cấp và các lỗi tìm thấy khi review đã vào `main` qua PR #1 (23/12). Sprint 2 bắt đầu 23/12.
+**Tiến độ:** T11 đã merge vào `develop` (PR #2); test case kiểm tay đạt trên 4 máy, còn iPhone 17 Pro Max (26), iPhone 18 Pro Max (27) và iPhone Duo (gồm ICO-15) user chuyển sang T23. T12 (PR #4) và phần sửa danh mục cha trong form danh mục (PR #5) đã merge vào `develop`. T13 (PR #6) đã merge vào `develop`: `scripts/test-rules.sh`, test cho mọi rule và hai thay đổi rules (`parentId` phải là chuỗi, chỉ xoá giao dịch khi còn tồn tại; user đã publish 23/12); case RUL-01…13 đạt trên 3 máy (iOS 18, 26, 27), màn hình lớn và Duo để T23. T14 tách làm hai PR (user chọn 23/12). T14a xong, chờ user review PR vào `develop`: tab Báo cáo với tổng thu, chi, chênh lệch; case REP-01…18 chạy trên 3 máy (REP-13 chỉ có test tự động), REP-19 để T23. Tiếp theo: T14b, sau khi T14a đã merge. Tuần 1, giao diện mới, danh mục hai cấp và các lỗi tìm thấy khi review đã vào `main` qua PR #1 (23/12). Sprint 2 bắt đầu 23/12.
 
 **Cách chia:** mỗi task là **một màn hình hoặc một tính năng trọn vẹn** (logic, Firestore, rules, giao diện, test đi cùng nhau), xong là thử được ngay trên simulator. T11–T13 là phần nền, không có màn hình mới. Số task cũ (bản 18/12) không còn đúng: số nào cũng tra theo bảng này.
 
@@ -88,9 +92,10 @@ Ba lớp, lớp sau bắt cái lớp trước bỏ sót:
 | Nền | T11 Mã icon trung lập | Icon hiện như cũ | Nhỏ | |
 | | T12 Hợp đồng dữ liệu và test vector | Tài liệu, test | Nhỏ | T11 |
 | | T13 Test Security Rules trong repo | Lệnh chạy test rules | Vừa | Node, Firebase CLI |
-| Báo cáo | T14 Tab Báo cáo: tổng và theo danh mục | Tab mới | Lớn | T12 |
-| | T15 Biểu đồ theo ngày | Thêm một biểu đồ | Nhỏ | T14 |
-| Ngân sách | T16 Đặt ngân sách | Tab mới, form | Lớn | T13, T14 |
+| Báo cáo | T14a Tab Báo cáo: tổng thu, chi của tháng | Tab mới | Vừa | T12 |
+| | T14b Báo cáo theo danh mục | Biểu đồ tròn, danh sách | Lớn | T14a |
+| | T15 Biểu đồ theo ngày | Thêm một biểu đồ | Nhỏ | T14b |
+| Ngân sách | T16 Đặt ngân sách | Tab mới, form | Lớn | T13, T14b |
 | | T17 Tiến độ ngân sách | Thanh màu, badge | Vừa | T16 |
 | | T18 Thông báo vượt ngân sách | Thông báo máy | Vừa | T17 |
 | Định kỳ | T19 Màn hình quy tắc định kỳ | Danh sách, form trong Cài đặt | Lớn | T13 |
@@ -166,6 +171,7 @@ Xong mỗi nhóm thì có thể mở PR `develop` → `main`. Task sau cần tas
 ### Báo cáo
 
 #### T14. Tab Báo cáo: tổng và theo danh mục
+- **Tách hai PR** (user chọn 23/12, vì ước gần 1.000 dòng): **T14a** là tab, chọn tháng, thẻ tổng và phần dùng chung tách khỏi tab Giao dịch; **T14b** là `MonthlyReport`, chuyển chi/thu, biểu đồ tròn, danh sách danh mục và vector JSON.
 - **Làm:**
   - `MonthlyReport` trong `LedgerCore`: tổng thu, chi, chênh lệch; theo danh mục cha (gồm cả danh mục con), sắp giảm dần, tỉ lệ phần trăm nguyên cộng lại đúng 100; quá 6 mục thì gộp phần nhỏ trên biểu đồ (nhãn không trùng danh mục có sẵn "Other Expenses").
   - `ReportView`/`ReportModel`: chọn tháng, thẻ tổng, chuyển chi/thu, biểu đồ tròn (`SectorMark`), danh sách danh mục; bấm danh mục cha để mở danh mục con.
@@ -287,7 +293,7 @@ T12 đưa hết bảng này vào `docs/DATA-CONTRACT.md`. Phần về Kotlin là
 
 ## 5. Bạn cần làm trước
 
-1. **Chốt các điểm "Thêm ngày 23/12"** ở mục 1. Điểm cha–con cần trước T14, các điểm về quy tắc định kỳ cần trước T19.
+1. **Chốt các điểm "Thêm ngày 23/12"** ở mục 1. Điểm cha–con đã chốt; ngân sách cho cả cha lẫn con cần trước T16, các điểm về quy tắc định kỳ cần trước T19.
 2. ~~**Node mới + Firebase CLI**~~: đã cài 23/12 (Node 26, `firebase-tools` 16.0.1, Java 25).
 3. **Xoá dữ liệu thử trên project dev** khi review T11 (Claude chỉ cách).
 4. **Publish rules** sau T13, T16, T19 và T21 (Claude báo khi tới lúc), bằng Firebase CLI hoặc dán trên console.

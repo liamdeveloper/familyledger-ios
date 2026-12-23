@@ -42,10 +42,11 @@ struct LedgerTabBar: View {
         }
         .padding(4)
         .background(Capsule().fill(Theme.tabBar))
-        // Like the system bar: its labels do not grow with accessibility sizes. A long press
-        // shows them large instead.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .padding(.horizontal, 24)
+        // Like the system bar: its labels hardly grow, and at accessibility sizes a long press
+        // shows them large instead. With a larger limit "Transactions" is cut off next to four
+        // other tabs.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .padding(.horizontal, 16)
         .padding(.bottom, 4)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)

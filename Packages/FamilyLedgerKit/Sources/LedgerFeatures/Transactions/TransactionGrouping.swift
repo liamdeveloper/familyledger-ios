@@ -28,32 +28,3 @@ struct TransactionDayGroup: Identifiable, Equatable {
         return groups
     }
 }
-
-/// Totals for the transactions of a month.
-struct MonthSummary: Equatable {
-    var income: Money = .zero
-    var expense: Money = .zero
-
-    var net: Money { income - expense }
-
-    init(income: Money = .zero, expense: Money = .zero) {
-        self.income = income
-        self.expense = expense
-    }
-
-    init(_ transactions: [LedgerTransaction]) {
-        for transaction in transactions {
-            switch transaction.kind {
-            case .income: income += transaction.amount
-            case .expense: expense += transaction.amount
-            }
-        }
-    }
-}
-
-extension MonthKey {
-    /// Noon on the first day of the month, for formatting the month's name.
-    func firstDay(in calendar: Calendar) -> Date {
-        calendar.date(from: DateComponents(year: year, month: month, day: 1, hour: 12)) ?? .distantPast
-    }
-}

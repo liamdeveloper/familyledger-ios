@@ -7,9 +7,7 @@ import os
 /// show and edit them.
 @MainActor @Observable
 final class TransactionListModel {
-    private(set) var month: MonthKey
-    /// The current month when the app was last opened or came back, see `followCurrentMonth(now:)`.
-    @ObservationIgnored private var currentMonth: MonthKey
+    private var monthSelection: MonthSelection
     private(set) var transactions: [LedgerTransaction] = []
     /// The month `transactions` belong to; differs from `month` until the new month loads.
     private(set) var loadedMonth: MonthKey?
@@ -34,9 +32,10 @@ final class TransactionListModel {
         self.repositories = repositories
         self.userID = userID
         self.calendar = calendar
-        currentMonth = MonthKey(date: now, calendar: calendar)
-        month = currentMonth
+        monthSelection = MonthSelection(now: now, calendar: calendar)
     }
+
+    var month: MonthKey { monthSelection.month }
 
     var hasLoaded: Bool { loadedMonth == month }
 
@@ -63,22 +62,15 @@ final class TransactionListModel {
         transactions.first { $0.id == id }
     }
 
-    func showPreviousMonth() { month = month.previous }
-    func showNextMonth() { month = month.next }
-
-    /// Moves on to the new month if one has begun while the list was showing the current month.
-    /// A month the user chose stays.
-    func followCurrentMonth(now: Date = .now) {
-        let new = MonthKey(date: now, calendar: calendar)
-        if month == currentMonth { month = new }
-        currentMonth = new
-    }
+    func showPreviousMonth() { monthSelection.showPrevious() }
+    func showNextMonth() { monthSelection.showNext() }
+    func followCurrentMonth(now: Date = .now) { monthSelection.followCurrent(now: now, calendar: calendar) }
 
     /// Shows the month of a transaction that was just added or moved to another date, so it does
     /// not seem to be lost. Any other edit stays in the month on screen.
     func showMonth(of transaction: LedgerTransaction, replacing old: LedgerTransaction?) {
         guard transaction.date != old?.date else { return }
-        month = MonthKey(date: transaction.date, calendar: calendar)
+        monthSelection.show(MonthKey(date: transaction.date, calendar: calendar))
     }
 
     func reloadEditorData() { editorDataAttempt += 1 }
