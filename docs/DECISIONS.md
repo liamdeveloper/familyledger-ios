@@ -1,0 +1,75 @@
+# Decisions and pitfalls
+
+Why the data and the code are the way they are, and the traps found on the way. The data format itself is in [DATA-CONTRACT.md](DATA-CONTRACT.md).
+
+Status: **Built** is in the app today. **Planned** is decided but not built.
+
+## Decisions
+
+### Share the data contract, not the code
+
+**Built** (iOS side). A later Android app in Jetpack Compose will use the same Firebase project. The two apps share the format of the data, the security rules and the JSON test vectors. Kotlin Multiplatform is not used, because the iOS logic is already written in Swift.
+
+### Specify shared logic with JSON test vectors
+
+**Built** for balances, months and categories. Input and expected output are plain JSON that any language can read, so the vectors describe the logic instead of prose. Vectors for reports, budgets, recurring dates and reminders are **planned** together with those features.
+
+### Store nothing only one platform understands
+
+**Built.** Icons are neutral codes such as `food`, not SF Symbol names, and each app maps them to its own images. Colors are `#RRGGBB`. The same applies to every new field.
+
+### Change balances with increments in the same batch
+
+**Built.** Firestore transactions fail offline, so a transaction and its `FieldValue.increment` on the wallet go in one `WriteBatch`. Nothing waits for the server. The cost is that the rules cannot check that an increment matches its transaction.
+
+### Always use the Gregorian calendar
+
+**Built** (`Calendar.ledger`). `Calendar.current` follows the device settings: with the Buddhist calendar, 2026 would be stored as 2569 and other devices would never find the transaction.
+
+### Test the security rules in the repository
+
+**Planned** (T13). The rules protect the data for both apps, so their tests have to be repeatable when Android starts writing. Until now they were only tried by hand on the emulator.
+
+### Keep string keys stable
+
+**Built** as a convention. Text goes through `Localizable.xcstrings`, and keys stay stable so they can be moved to Android's `strings.xml`.
+
+### Prepare for Android when separating environments
+
+**Planned** (sprint 3). Separate development and production Firebase projects should leave room for an Android app, with its own package name and `google-services.json`.
+
+### Link an email to share data between devices
+
+**Planned** (sprint 3). Anonymous sign-in creates a separate account on every device. An iPhone and an Android phone see the same data only after both use an account linked to an email.
+
+### Prevent duplicate recurring transactions
+
+**Planned** (T19–T21); no recurring data is stored yet. Two devices, or one that was offline, must not record the same occurrence twice. There are three layers:
+
+1. The device only records days after the rule's last recorded one, read from the cache.
+2. The transaction ID is fixed: `{ruleId}_{yyyy-MM-dd}`. Two devices write the same document, not two. One wrong character breaks this.
+3. The security rules reject a batch for a day that the server has already passed. This layer decides: without it, a second accepted batch would change the balance again even though the document is the same.
+
+A device that was offline may show the balance jump and then return when its batch is rejected.
+
+## Pitfalls
+
+### Timestamps change by up to 1µs
+
+**Handled.** A Firestore `Timestamp` loses up to 1µs on its way through Swift's `Date`. The rules reject an update that changes `createdAt`, so writing back the value that was read can fail the whole batch. Edits therefore never contain `createdAt`. Do not compare times from two devices for equality.
+
+### The first listener can be denied
+
+**Handled.** On the first launch a listener can reach the server before the batch that creates the household. The rules answer `permission-denied`, and Firestore never restarts a denied listener. The app waits for its pending writes and subscribes once more (`liveDocuments`, `resubscribingStream`). Android needs the same.
+
+### Deleting a transaction twice breaks the balance
+
+**Known, partly handled.** Deleting a document that is already gone succeeds, so the increment in the same batch is applied again. The app prevents this on one device by deleting only what is still in its list. Two offline devices deleting the same transaction still undo it twice. **Planned** (T13, if approved): rules that allow a delete only when the document exists.
+
+Two offline devices *editing* the same transaction also make the balance wrong, because both compute the change from the same old version. No fix is planned. This is accepted while a household has one user.
+
+### Editing in another time zone can move a transaction
+
+**Handled.** `monthKey` depends on the device's time zone. If every edit wrote it, correcting a note while abroad could move a transaction to another month. It is written only when the date changes.
+
+The day headers in the list still use the current time zone, so near midnight they can show a day outside the selected month. **Not fixed.**

@@ -1,0 +1,73 @@
+{
+  "description": "Increments for wallets' transactionsTotal when a transaction is created (no old), edited (old and new) or deleted (no new). A wallet missing from expected must not be written at all.",
+  "cases": [
+    {
+      "name": "create income",
+      "new": { "amount": 500, "kind": "income", "walletId": "cash" },
+      "expected": { "cash": 500 }
+    },
+    {
+      "name": "create expense",
+      "new": { "amount": 500, "kind": "expense", "walletId": "cash" },
+      "expected": { "cash": -500 }
+    },
+    {
+      "name": "delete income",
+      "old": { "amount": 500, "kind": "income", "walletId": "cash" },
+      "expected": { "cash": -500 }
+    },
+    {
+      "name": "delete expense",
+      "old": { "amount": 500, "kind": "expense", "walletId": "cash" },
+      "expected": { "cash": 500 }
+    },
+    {
+      "name": "raise an expense",
+      "old": { "amount": 500, "kind": "expense", "walletId": "cash" },
+      "new": { "amount": 800, "kind": "expense", "walletId": "cash" },
+      "expected": { "cash": -300 }
+    },
+    {
+      "name": "lower an expense",
+      "old": { "amount": 800, "kind": "expense", "walletId": "cash" },
+      "new": { "amount": 500, "kind": "expense", "walletId": "cash" },
+      "expected": { "cash": 300 }
+    },
+    {
+      "name": "income becomes expense",
+      "old": { "amount": 100, "kind": "income", "walletId": "cash" },
+      "new": { "amount": 100, "kind": "expense", "walletId": "cash" },
+      "expected": { "cash": -200 }
+    },
+    {
+      "name": "move to another wallet",
+      "old": { "amount": 500, "kind": "expense", "walletId": "cash" },
+      "new": { "amount": 500, "kind": "expense", "walletId": "bank" },
+      "expected": { "cash": 500, "bank": -500 }
+    },
+    {
+      "name": "move to another wallet, change amount and kind",
+      "old": { "amount": 500, "kind": "expense", "walletId": "cash" },
+      "new": { "amount": 700, "kind": "income", "walletId": "bank" },
+      "expected": { "cash": 500, "bank": 700 }
+    },
+    {
+      "name": "edit that does not touch amount, kind or wallet",
+      "old": { "amount": 500, "kind": "expense", "walletId": "cash" },
+      "new": { "amount": 500, "kind": "expense", "walletId": "cash" },
+      "expected": {}
+    },
+    {
+      "name": "wallet IDs are case-sensitive",
+      "old": { "amount": 500, "kind": "expense", "walletId": "3F2A" },
+      "new": { "amount": 500, "kind": "expense", "walletId": "3f2a" },
+      "expected": { "3F2A": 500, "3f2a": -500 }
+    },
+    {
+      "name": "largest amount the apps accept, needs 64 bits",
+      "old": { "amount": 999999999999999, "kind": "income", "walletId": "cash" },
+      "new": { "amount": 999999999999999, "kind": "expense", "walletId": "cash" },
+      "expected": { "cash": -1999999999999998 }
+    }
+  ]
+}

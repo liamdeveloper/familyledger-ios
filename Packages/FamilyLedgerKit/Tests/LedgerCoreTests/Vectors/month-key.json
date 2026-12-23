@@ -1,0 +1,25 @@
+{
+  "description": "monthKey is the Gregorian month of an instant in a time zone, as yyyy-MM with ASCII digits. Instants are ISO 8601 in UTC, time zones are IANA names.",
+  "fromInstant": [
+    { "name": "middle of a month", "instant": "2026-12-14T05:00:00Z", "timeZone": "Asia/Ho_Chi_Minh", "expected": "2026-12" },
+    { "name": "one-digit month is padded", "instant": "2026-03-15T05:00:00Z", "timeZone": "Asia/Ho_Chi_Minh", "expected": "2026-03" },
+    { "name": "last second of a month in Vietnam", "instant": "2026-11-30T16:59:59Z", "timeZone": "Asia/Ho_Chi_Minh", "expected": "2026-11" },
+    { "name": "first second of a month in Vietnam", "instant": "2026-11-30T17:00:00Z", "timeZone": "Asia/Ho_Chi_Minh", "expected": "2026-12" },
+    { "name": "new year in Vietnam", "instant": "2026-12-31T20:00:00Z", "timeZone": "Asia/Ho_Chi_Minh", "expected": "2027-01" },
+    { "name": "same instant, still the old year in UTC", "instant": "2026-12-31T20:00:00Z", "timeZone": "UTC", "expected": "2026-12" },
+    { "name": "west of UTC, still the old year", "instant": "2027-01-01T04:59:59Z", "timeZone": "America/New_York", "expected": "2026-12" },
+    { "name": "west of UTC, new year", "instant": "2027-01-01T05:00:00Z", "timeZone": "America/New_York", "expected": "2027-01" },
+    { "name": "daylight saving time, last second of October", "instant": "2026-11-01T03:59:59Z", "timeZone": "America/New_York", "expected": "2026-10" },
+    { "name": "daylight saving time, first second of November", "instant": "2026-11-01T04:00:00Z", "timeZone": "America/New_York", "expected": "2026-11" },
+    { "name": "offset that is not a whole hour, last second", "instant": "2026-12-31T18:14:59Z", "timeZone": "Asia/Kathmandu", "expected": "2026-12" },
+    { "name": "offset that is not a whole hour, first second", "instant": "2026-12-31T18:15:00Z", "timeZone": "Asia/Kathmandu", "expected": "2027-01" },
+    { "name": "29 February in a leap year", "instant": "2028-02-29T16:59:59Z", "timeZone": "Asia/Ho_Chi_Minh", "expected": "2028-02" },
+    { "name": "1 March after a short February", "instant": "2027-02-28T17:00:00Z", "timeZone": "Asia/Ho_Chi_Minh", "expected": "2027-03" }
+  ],
+  "neighbors": [
+    { "year": 2026, "month": 6, "key": "2026-06", "previous": "2026-05", "next": "2026-07" },
+    { "year": 2026, "month": 9, "key": "2026-09", "previous": "2026-08", "next": "2026-10" },
+    { "year": 2026, "month": 12, "key": "2026-12", "previous": "2026-11", "next": "2027-01" },
+    { "year": 2027, "month": 1, "key": "2027-01", "previous": "2026-12", "next": "2027-02" }
+  ]
+}
