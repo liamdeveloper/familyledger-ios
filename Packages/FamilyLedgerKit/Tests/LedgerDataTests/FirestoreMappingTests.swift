@@ -131,8 +131,27 @@ struct FirestoreMappingTests {
     }
 
     @Test func transactionEditLeavesOutCreation() throws {
-        let data = try LedgerTransaction(document("tx", transactionFields)).editableFirestoreData(calendar: vietnam)
+        let old = try LedgerTransaction(document("tx", transactionFields))
+        var new = old
+        new.date = old.date.addingTimeInterval(86_400)
+        let data = new.updateFirestoreData(replacing: old, calendar: vietnam)
         #expect(Set(data.keys) == Set(transactionFields.keys).subtracting(["createdBy", "createdAt"]))
+        #expect(data["monthKey"] as? String == "2027-01")
+    }
+
+    /// Stored in January by a phone in Vietnam, edited while the phone is in a time zone where the
+    /// same moment is still December.
+    @Test func editingOnlyTheNoteInAnotherTimeZoneKeepsTheMonth() throws {
+        var utc = vietnam
+        utc.timeZone = .gmt
+        let old = try LedgerTransaction(document("tx", transactionFields))
+        var new = old
+        new.note = "Dinner"
+
+        let data = new.updateFirestoreData(replacing: old, calendar: utc)
+
+        #expect(data["note"] as? String == "Dinner")
+        #expect(data["monthKey"] == nil)
     }
 
     @Test func householdAndCategoryFieldNames() {

@@ -30,6 +30,7 @@ struct CategoryListView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
             content
+                .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $model.writeFailed) {}
                 .ledgerSurface()
                 .tabBarSpace()
         }
@@ -58,7 +59,6 @@ struct CategoryListView: View {
             }
             .ledgerNavigation()
         }
-        .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $model.writeFailed) {}
         .task { await model.observe() }
     }
 

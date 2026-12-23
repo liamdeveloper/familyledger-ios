@@ -40,6 +40,8 @@ final class CategoryEditorModel {
     @ObservationIgnored let hasChildren: Bool
 
     @ObservationIgnored let mode: Mode
+    /// A quick second tap on Save while the form closes must not add the category twice.
+    @ObservationIgnored private var hasSaved = false
     @ObservationIgnored private let repository: any CategoryRepository
     @ObservationIgnored private let logger = Logger(subsystem: "FamilyLedger", category: "CategoryEditor")
 
@@ -80,8 +82,10 @@ final class CategoryEditorModel {
 
     var canSave: Bool { !trimmedName.isEmpty }
 
+    /// Once saved, further calls do nothing.
     /// - Returns: `false` if the form is invalid or the repository rejected the write.
     func save() -> Bool {
+        guard !hasSaved else { return true }
         guard canSave else { return false }
         do {
             switch mode {
@@ -95,6 +99,7 @@ final class CategoryEditorModel {
                 category.parentId = parentId
                 try repository.update(category)
             }
+            hasSaved = true
             return true
         } catch {
             logger.error("Saving category failed: \(error.localizedDescription, privacy: .public)")

@@ -17,6 +17,8 @@ struct TransactionListView: View {
 
     @State private var model: TransactionListModel
     @State private var editorRoute: EditorRoute?
+    @State private var isShowingEditorDataFailure = false
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(repositories: LedgerRepositories, userID: UserID) {
@@ -40,6 +42,18 @@ struct TransactionListView: View {
             .ledgerList()
             // Lets the last row scroll clear of the add button.
             .contentMargins(.bottom, 88, for: .scrollContent)
+            .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $model.writeFailed) {}
+            .alert(editorDataFailureTitle, isPresented: $isShowingEditorDataFailure) {
+                Button {
+                    model.reloadEditorData()
+                } label: {
+                    Text("Try Again", bundle: .module)
+                }
+                Button(role: .cancel) {
+                } label: {
+                    Text("Cancel", bundle: .module)
+                }
+            }
             .ledgerSurface()
             .overlay(alignment: .bottomTrailing) { addButton }
             .tabBarSpace()
@@ -52,10 +66,33 @@ struct TransactionListView: View {
             }
             .ledgerNavigation()
         }
-        .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $model.writeFailed) {}
         .task(id: model.month) { await model.observeTransactions() }
-        .task { await model.observeWallets() }
-        .task { await model.observeCategories() }
+        .task(id: model.editorDataAttempt) { await model.observeWallets() }
+        .task(id: model.editorDataAttempt) { await model.observeCategories() }
+        // `onAppear` covers a return to the app on another tab.
+        .onAppear { followCurrentMonth() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { followCurrentMonth() }
+        }
+    }
+
+    /// Not while the form is open: it looks up the transaction being edited in the month on screen.
+    private func followCurrentMonth() {
+        if editorRoute == nil { model.followCurrentMonth() }
+    }
+
+    private var editorDataFailureTitle: Text {
+        model.walletsFailed
+            ? Text("Couldn't Load Wallets", bundle: .module)
+            : Text("Couldn't Load Categories", bundle: .module)
+    }
+
+    private func openEditor(_ route: EditorRoute) {
+        if model.canOpenEditor {
+            editorRoute = route
+        } else if model.editorDataFailed {
+            isShowingEditorDataFailure = true
+        }
     }
 
     private var header: some View {
@@ -64,7 +101,7 @@ struct TransactionListView: View {
 
     private var addButton: some View {
         Button {
-            editorRoute = .create
+            openEditor(.create)
         } label: {
             Image(systemName: "plus")
                 .font(.system(size: 24, weight: .semibold))
@@ -74,7 +111,7 @@ struct TransactionListView: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .disabled(!model.canOpenEditor)
+        .disabled(!model.canOpenEditor && !model.editorDataFailed)
         .shadow(color: .black.opacity(0.3), radius: 8, y: 6)
         .accessibilityLabel(Text("Add Transaction", bundle: .module))
         .padding(.trailing, 20)
@@ -198,7 +235,7 @@ struct TransactionListView: View {
         let category = model.category(id: transaction.categoryId)
         let wallet = model.wallet(id: transaction.walletId)
         return Button {
-            if model.canOpenEditor { editorRoute = .edit(transaction) }
+            openEditor(.edit(transaction))
         } label: {
             HStack(spacing: 12) {
                 CategoryIcon(icon: category?.icon ?? "questionmark", colorHex: category?.colorHex ?? "#8E8E93", size: 42)
@@ -242,7 +279,8 @@ struct TransactionListView: View {
             categories: model.categories,
             repository: model.repositories.transactions,
             userID: model.userID,
-            latestVersion: { [model] id in model.latestVersion(of: id) }
+            latestVersion: { [model] id in model.latestVersion(of: id) },
+            didSave: { [model] new, old in model.showMonth(of: new, replacing: old) }
         )
     }
 }

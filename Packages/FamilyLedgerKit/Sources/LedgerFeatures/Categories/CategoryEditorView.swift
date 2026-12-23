@@ -51,6 +51,7 @@ struct CategoryEditorView: View {
             }
             .listRowBackground(Theme.card)
         }
+        .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $saveFailed) {}
         .ledgerForm(canSave: model.canSave) {
             if model.save() { dismiss() } else { saveFailed = true }
         }
@@ -59,7 +60,6 @@ struct CategoryEditorView: View {
         .toolbar {
             CancelToolbarItem { dismiss() }
         }
-        .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $saveFailed) {}
     }
 
     @ViewBuilder

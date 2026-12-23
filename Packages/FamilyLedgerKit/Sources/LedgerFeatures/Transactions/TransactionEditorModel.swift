@@ -40,12 +40,17 @@ final class TransactionEditorModel {
     @ObservationIgnored private let repository: any TransactionRepository
     @ObservationIgnored private let userID: UserID
     @ObservationIgnored private let latestVersion: @MainActor (LedgerTransaction.ID) -> LedgerTransaction?
+    @ObservationIgnored private let didSave: @MainActor (_ new: LedgerTransaction, _ old: LedgerTransaction?) -> Void
+    /// Saving again, for example with a quick second tap while the form closes, would add the
+    /// transaction or its balance change twice.
+    @ObservationIgnored private var hasSaved = false
     @ObservationIgnored private let logger = Logger(subsystem: "FamilyLedger", category: "TransactionEditor")
 
     /// - Parameters:
     ///   - wallets: All wallets, archived included, so an old transaction can show its wallet.
     ///   - categories: All categories, archived included.
     ///   - latestVersion: Looks up the stored version when saving an edit.
+    ///   - didSave: Called once after a save, with the version it replaced, or `nil` if it is new.
     init(
         mode: Mode,
         wallets: [Wallet],
@@ -53,6 +58,7 @@ final class TransactionEditorModel {
         repository: any TransactionRepository,
         userID: UserID,
         latestVersion: @escaping @MainActor (LedgerTransaction.ID) -> LedgerTransaction?,
+        didSave: @escaping @MainActor (_ new: LedgerTransaction, _ old: LedgerTransaction?) -> Void = { _, _ in },
         now: Date = .now
     ) {
         self.mode = mode
@@ -61,6 +67,7 @@ final class TransactionEditorModel {
         self.repository = repository
         self.userID = userID
         self.latestVersion = latestVersion
+        self.didSave = didSave
         switch mode {
         case .create:
             kind = .expense
@@ -117,14 +124,15 @@ final class TransactionEditorModel {
 
     func category(id: LedgerCore.Category.ID) -> LedgerCore.Category? { categories.first { $0.id == id } }
 
-    /// Saves to the local cache without waiting for the server.
+    /// Saves to the local cache without waiting for the server. Once saved, further calls do nothing.
     func save() -> SaveOutcome {
+        guard !hasSaved else { return .saved }
         guard canSave, let amount, let walletId, let categoryId else { return .invalid }
         let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             switch mode {
             case .create:
-                try repository.add(LedgerTransaction(
+                let new = LedgerTransaction(
                     amount: amount,
                     kind: kind,
                     walletId: walletId,
@@ -132,7 +140,10 @@ final class TransactionEditorModel {
                     date: date,
                     note: trimmedNote,
                     createdBy: userID
-                ))
+                )
+                try repository.add(new)
+                hasSaved = true
+                didSave(new, nil)
             case .edit(let opened):
                 // The balance change is computed against what is stored now, not against the
                 // copy taken when the form opened: the transaction may have changed since.
@@ -146,6 +157,8 @@ final class TransactionEditorModel {
                 updated.note = trimmedNote
                 updated.updatedAt = .now
                 try repository.update(updated, replacing: stored)
+                hasSaved = true
+                didSave(updated, stored)
             }
             return .saved
         } catch {

@@ -66,6 +66,19 @@ struct CategoryListModelTests {
 
         #expect(model.writeFailed)
     }
+
+    @Test func loadingAgainClearsTheFailure() async {
+        let model = CategoryListModel(repository: RecoveringCategoryRepository(store: InMemoryLedgerStore(categories: [food])))
+        await model.observe()
+        #expect(model.loadFailed)
+
+        await observing(model.observe) {
+            await waitUntil { model.hasLoaded }
+        }
+
+        #expect(!model.loadFailed)
+        #expect(model.visibleGroups.map(\.id) == [food.id])
+    }
 }
 
 @MainActor
@@ -89,6 +102,18 @@ struct CategoryEditorModelTests {
         #expect(saved.colorHex == "#007AFF")
         #expect(!saved.isDefault)
         #expect(!saved.isArchived)
+    }
+
+    @Test func savingTwiceAddsOneCategory() async throws {
+        let repository = InMemoryCategoryRepository(store: InMemoryLedgerStore())
+        let model = CategoryEditorModel(mode: .create(.expense), categories: [], repository: repository)
+        model.name = "Coffee"
+
+        #expect(model.save())
+        #expect(model.save())
+
+        var iterator = repository.categories().makeAsyncIterator()
+        #expect(try await iterator.next()?.count == 1)
     }
 
     @Test func editKeepsKindIdentityAndDefaultFlag() async throws {

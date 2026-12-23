@@ -29,6 +29,7 @@ struct WalletListView: View {
         VStack(spacing: 0) {
             if !dynamicTypeSize.isAccessibilitySize { header }
             list
+                .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $model.writeFailed) {}
                 .ledgerSurface()
                 .tabBarSpace()
         }
@@ -52,7 +53,6 @@ struct WalletListView: View {
             }
             .ledgerNavigation()
         }
-        .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $model.writeFailed) {}
         .task { await model.observe() }
     }
 

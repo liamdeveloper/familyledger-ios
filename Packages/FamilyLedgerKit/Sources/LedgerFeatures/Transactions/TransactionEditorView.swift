@@ -48,17 +48,6 @@ struct TransactionEditorView: View {
         .navigationDestination(isPresented: $isChoosingCategory) {
             CategoryPicker(groups: model.categoryGroups, selection: $model.categoryId)
         }
-        .alert(failureTitle, isPresented: Binding(
-            get: { failure != nil },
-            set: { if !$0 { failure = nil } }
-        )) {
-            Button {
-                if failure == .deleted { dismiss() }
-                failure = nil
-            } label: {
-                Text("OK", bundle: .module)
-            }
-        }
     }
 
     private var failureTitle: Text {
@@ -98,6 +87,17 @@ struct TransactionEditorView: View {
                         let outcome = model.save()
                         if outcome == .saved { dismiss() } else { failure = outcome }
                     }
+                }
+            }
+            .alert(failureTitle, isPresented: Binding(
+                get: { failure != nil },
+                set: { if !$0 { failure = nil } }
+            )) {
+                Button {
+                    if failure == .deleted { dismiss() }
+                    failure = nil
+                } label: {
+                    Text("OK", bundle: .module)
                 }
             }
             .ledgerSurface()

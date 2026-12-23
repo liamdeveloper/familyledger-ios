@@ -70,7 +70,9 @@ private struct SurfaceShape: ViewModifier {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { shape.fill(Theme.surface).ignoresSafeArea(edges: .bottom) }
             .mask { shape.ignoresSafeArea(edges: .bottom) }
-            // `ledgerNavigation` makes everything on the header white; undo that here.
+            // `ledgerNavigation` makes everything on the header white; undo that here. An alert
+            // takes the tint of the view it is attached to: attach it to the surface's content,
+            // or its buttons are white on white.
             .tint(Theme.tint)
     }
 }

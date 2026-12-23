@@ -28,6 +28,7 @@ final class WalletListModel {
 
     /// Follows the repository until the calling task is cancelled.
     func observe() async {
+        loadFailed = false
         do {
             for try await wallets in repository.wallets() {
                 self.wallets = wallets

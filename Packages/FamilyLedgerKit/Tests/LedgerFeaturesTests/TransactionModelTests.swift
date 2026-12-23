@@ -193,6 +193,103 @@ struct TransactionListModelTests {
         #expect(model.transactions.map(\.id.rawValue) == ["t"])
         #expect(model.writeFailed)
     }
+
+    // MARK: Loading again after a failure
+
+    @Test func failureOfOneMonthDoesNotStickToTheNext() async {
+        let model = TransactionListModel(
+            repositories: LedgerRepositories(
+                wallets: repositories.wallets,
+                categories: repositories.categories,
+                transactions: RecoveringTransactionRepository(store: store)
+            ),
+            userID: Sample.user, calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
+        )
+        await model.observeTransactions()
+        #expect(model.loadFailed)
+
+        model.showNextMonth()
+        await observing(model.observeTransactions) {
+            await waitUntil { model.hasLoaded }
+        }
+
+        #expect(!model.loadFailed)
+        #expect(model.transactions.isEmpty)
+    }
+
+    @Test func walletFailureBlocksOnlyTheFormUntilLoadedAgain() async {
+        let model = TransactionListModel(
+            repositories: LedgerRepositories(
+                wallets: RecoveringWalletRepository(store: store),
+                categories: RecoveringCategoryRepository(store: store),
+                transactions: repositories.transactions
+            ),
+            userID: Sample.user, calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
+        )
+        #expect(!model.editorDataFailed)
+
+        await model.observeWallets()
+        #expect(model.walletsFailed)
+        #expect(!model.categoriesFailed)
+        await model.observeCategories()
+        #expect(model.categoriesFailed)
+        #expect(model.editorDataFailed)
+        #expect(!model.loadFailed)
+
+        let attempt = model.editorDataAttempt
+        model.reloadEditorData()
+        #expect(model.editorDataAttempt != attempt)
+        await observing(model.observeWallets) {
+            await observing(model.observeCategories) {
+                await waitUntil { model.canOpenEditor }
+            }
+        }
+        #expect(!model.editorDataFailed)
+        #expect(!model.walletsFailed)
+        #expect(!model.categoriesFailed)
+    }
+
+    // MARK: Current month
+
+    @Test func followsTheNewMonthOnlyFromTheCurrentOne() {
+        let model = makeModel()
+        model.followCurrentMonth(now: Sample.date(2026, 12, 31))
+        #expect(model.month == MonthKey(year: 2026, month: 12))
+
+        model.followCurrentMonth(now: Sample.date(2027, 1, 1))
+        #expect(model.month == MonthKey(year: 2027, month: 1))
+
+        // A month the user chose stays, also when the next month begins.
+        model.showPreviousMonth()
+        model.followCurrentMonth(now: Sample.date(2027, 1, 2))
+        #expect(model.month == MonthKey(year: 2026, month: 12))
+        model.followCurrentMonth(now: Sample.date(2027, 2, 1))
+        #expect(model.month == MonthKey(year: 2026, month: 12))
+    }
+
+    @Test func showsTheMonthOfANewOrMovedTransaction() {
+        let model = makeModel()
+        let january = transaction("a", 1, date: Sample.date(2027, 1, 1))
+        model.showMonth(of: january, replacing: nil)
+        #expect(model.month == MonthKey(year: 2027, month: 1))
+
+        var moved = january
+        moved.date = Sample.date(2026, 11, 5)
+        model.showMonth(of: moved, replacing: january)
+        #expect(model.month == MonthKey(year: 2026, month: 11))
+    }
+
+    /// In another time zone the stored month can differ from the one `date` falls in now.
+    @Test func editWithoutANewDateStaysInTheMonthOnScreen() {
+        let model = makeModel()
+        let old = transaction("a", 1, date: Sample.date(2026, 11, 30))
+        var edited = old
+        edited.note = "Lunch"
+
+        model.showMonth(of: edited, replacing: old)
+
+        #expect(model.month == MonthKey(year: 2026, month: 12))
+    }
 }
 
 @MainActor
@@ -207,7 +304,8 @@ struct TransactionEditorModelTests {
     private func makeEditor(
         _ mode: TransactionEditorModel.Mode,
         wallets: [Wallet] = [Sample.cash, Sample.bank],
-        latestVersion: @escaping @MainActor (LedgerTransaction.ID) -> LedgerTransaction? = { _ in nil }
+        latestVersion: @escaping @MainActor (LedgerTransaction.ID) -> LedgerTransaction? = { _ in nil },
+        didSave: @escaping @MainActor (LedgerTransaction, LedgerTransaction?) -> Void = { _, _ in }
     ) -> TransactionEditorModel {
         TransactionEditorModel(
             mode: mode,
@@ -216,6 +314,7 @@ struct TransactionEditorModelTests {
             repository: repositories.transactions,
             userID: Sample.user,
             latestVersion: latestVersion,
+            didSave: didSave,
             now: Sample.date(2026, 12, 17)
         )
     }
@@ -251,6 +350,49 @@ struct TransactionEditorModelTests {
         #expect(saved?.note == "Phở")
         #expect(saved?.createdBy == Sample.user)
         #expect(await storedWallets(repositories)[Sample.cash.id]?.balance == 55_000)
+    }
+
+    @Test func savingTwiceAddsOneTransaction() async {
+        var saved: [LedgerTransaction] = []
+        let editor = makeEditor(.create, didSave: { new, old in
+            #expect(old == nil)
+            saved.append(new)
+        })
+        editor.amountText = "45000"
+        editor.categoryId = food.id
+
+        #expect(editor.save() == .saved)
+        #expect(editor.save() == .saved)
+
+        #expect(saved.count == 1)
+        #expect(await storedWallets(repositories)[Sample.cash.id]?.balance == 55_000)
+    }
+
+    /// The second save may come before the list has the first one, so it would add the same
+    /// balance change again.
+    @Test func savingAnEditTwiceChangesTheBalanceOnce() async throws {
+        let original = transaction("t", 30_000, date: Sample.date(2026, 12, 10))
+        try repositories.transactions.add(original)
+        let editor = makeEditor(.edit(original), latestVersion: { _ in original })
+        editor.amountText = "50000"
+
+        #expect(editor.save() == .saved)
+        #expect(editor.save() == .saved)
+
+        #expect(await storedWallets(repositories)[Sample.cash.id]?.balance == 50_000)
+    }
+
+    @Test func failedSaveCanBeTriedAgain() {
+        let editor = TransactionEditorModel(
+            mode: .create, wallets: [Sample.cash], categories: [food],
+            repository: RejectingTransactionRepository(stored: []), userID: Sample.user,
+            latestVersion: { _ in nil }, didSave: { _, _ in Issue.record("Nothing was saved") }
+        )
+        editor.amountText = "1000"
+        editor.categoryId = food.id
+
+        #expect(editor.save() == .failed)
+        #expect(editor.save() == .failed)
     }
 
     @Test(arguments: ["", "0", "-5", "abc", "1.5e3"])
@@ -351,6 +493,20 @@ struct TransactionEditorModelTests {
         #expect(editor.save() == .deleted)
         #expect(await storedWallets(repositories)[Sample.cash.id]?.balance == 100_000)
     }
+}
+
+/// Fails to load the first time, then works like the fake over `store`.
+private struct RecoveringTransactionRepository: TransactionRepository {
+    let store: InMemoryLedgerStore
+    let failing = FailingFirst()
+
+    func transactions(in month: MonthKey) -> AsyncThrowingStream<[LedgerTransaction], any Error> {
+        failing.stream { InMemoryTransactionRepository(store: store).transactions(in: month) }
+    }
+
+    func add(_ transaction: LedgerTransaction) throws { throw TestError() }
+    func update(_ transaction: LedgerTransaction, replacing old: LedgerTransaction) throws { throw TestError() }
+    func delete(_ transaction: LedgerTransaction) throws { throw TestError() }
 }
 
 /// Serves a fixed list and rejects every write.

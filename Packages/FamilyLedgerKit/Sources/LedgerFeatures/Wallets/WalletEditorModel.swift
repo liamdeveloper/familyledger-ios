@@ -23,6 +23,8 @@ final class WalletEditorModel {
     var initialBalanceText: String
 
     @ObservationIgnored let mode: Mode
+    /// A quick second tap on Save while the form closes must not add the wallet twice.
+    @ObservationIgnored private var hasSaved = false
     @ObservationIgnored private let repository: any WalletRepository
     @ObservationIgnored private let logger = Logger(subsystem: "FamilyLedger", category: "WalletEditor")
 
@@ -56,9 +58,10 @@ final class WalletEditorModel {
 
     var canSave: Bool { !trimmedName.isEmpty && initialBalance != nil }
 
-    /// Saves to the local cache; it never waits for the server.
+    /// Saves to the local cache; it never waits for the server. Once saved, further calls do nothing.
     /// - Returns: `false` if the form is invalid or the repository rejected the write.
     func save() -> Bool {
+        guard !hasSaved else { return true }
         guard canSave, let initialBalance else { return false }
         do {
             switch mode {
@@ -71,6 +74,7 @@ final class WalletEditorModel {
                 wallet.initialBalance = initialBalance
                 try repository.update(wallet)
             }
+            hasSaved = true
             return true
         } catch {
             logger.error("Saving wallet failed: \(error.localizedDescription, privacy: .public)")

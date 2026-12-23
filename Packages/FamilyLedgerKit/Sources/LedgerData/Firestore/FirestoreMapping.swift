@@ -125,7 +125,17 @@ extension LedgerTransaction {
         ]) { $1 }
     }
 
-    func editableFirestoreData(calendar: Calendar) -> [String: Any] {
+    /// The fields to write when this version replaces `old`.
+    ///
+    /// `monthKey` is written only with a new date. Otherwise an edit made in another time zone,
+    /// even one that only changes the note, could move the transaction to a different month.
+    func updateFirestoreData(replacing old: LedgerTransaction, calendar: Calendar) -> [String: Any] {
+        var data = editableFirestoreData(calendar: calendar)
+        if date == old.date { data[Field.monthKey] = nil }
+        return data
+    }
+
+    private func editableFirestoreData(calendar: Calendar) -> [String: Any] {
         [
             Field.amount: amount.minorUnits,
             Field.kind: kind.rawValue,

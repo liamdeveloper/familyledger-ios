@@ -77,6 +77,20 @@ struct WalletListModelTests {
         #expect(model.loadFailed)
         #expect(!model.hasLoaded)
     }
+
+    @Test func loadingAgainClearsTheFailure() async {
+        let store = InMemoryLedgerStore(wallets: [Sample.cash])
+        let model = WalletListModel(repository: RecoveringWalletRepository(store: store))
+        await model.observe()
+        #expect(model.loadFailed)
+
+        await observing(model.observe) {
+            await waitUntil { model.hasLoaded }
+        }
+
+        #expect(!model.loadFailed)
+        #expect(model.activeWallets.map(\.id) == [Sample.cash.id])
+    }
 }
 
 @MainActor
@@ -103,6 +117,16 @@ struct WalletEditorModelTests {
         #expect(wallets.first?.icon == "banknote")
         #expect(wallets.first?.initialBalance == 1_500_000)
         #expect(wallets.first?.transactionsTotal == .zero)
+    }
+
+    @Test func savingTwiceAddsOneWallet() async {
+        let model = WalletEditorModel(mode: .create, repository: repository)
+        model.name = "Cash"
+
+        #expect(model.save())
+        #expect(model.save())
+
+        #expect(await storedWallets().count == 1)
     }
 
     @Test func emptyBalanceMeansZero() async {

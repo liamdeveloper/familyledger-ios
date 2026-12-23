@@ -23,6 +23,7 @@ final class CategoryListModel {
     var hiddenGroups: [CategoryTree.Group] { CategoryTree(categories).hiddenGroups(of: kind) }
 
     func observe() async {
+        loadFailed = false
         do {
             for try await categories in repository.categories() {
                 self.categories = categories

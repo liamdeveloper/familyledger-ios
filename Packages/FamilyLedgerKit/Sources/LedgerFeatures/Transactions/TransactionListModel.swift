@@ -8,6 +8,8 @@ import os
 @MainActor @Observable
 final class TransactionListModel {
     private(set) var month: MonthKey
+    /// The current month when the app was last opened or came back, see `followCurrentMonth(now:)`.
+    @ObservationIgnored private var currentMonth: MonthKey
     private(set) var transactions: [LedgerTransaction] = []
     /// The month `transactions` belong to; differs from `month` until the new month loads.
     private(set) var loadedMonth: MonthKey?
@@ -15,7 +17,12 @@ final class TransactionListModel {
     private(set) var categories: [LedgerCore.Category] = []
     private var hasLoadedWallets = false
     private var hasLoadedCategories = false
+    /// The transactions of `month` could not be loaded.
     private(set) var loadFailed = false
+    private(set) var walletsFailed = false
+    private(set) var categoriesFailed = false
+    /// Changes to make the view load the wallets and categories again.
+    private(set) var editorDataAttempt = 0
     var writeFailed = false
 
     @ObservationIgnored let repositories: LedgerRepositories
@@ -27,7 +34,8 @@ final class TransactionListModel {
         self.repositories = repositories
         self.userID = userID
         self.calendar = calendar
-        self.month = MonthKey(date: now, calendar: calendar)
+        currentMonth = MonthKey(date: now, calendar: calendar)
+        month = currentMonth
     }
 
     var hasLoaded: Bool { loadedMonth == month }
@@ -35,6 +43,9 @@ final class TransactionListModel {
     /// The form copies the wallets and categories when it opens, so it must not open before
     /// both have arrived: it would stay empty.
     var canOpenEditor: Bool { hasLoadedWallets && hasLoadedCategories }
+
+    /// The form cannot open until the wallets or categories are loaded again.
+    var editorDataFailed: Bool { !canOpenEditor && (walletsFailed || categoriesFailed) }
 
     var dayGroups: [TransactionDayGroup] { TransactionDayGroup.groups(transactions, calendar: calendar) }
 
@@ -55,11 +66,29 @@ final class TransactionListModel {
     func showPreviousMonth() { month = month.previous }
     func showNextMonth() { month = month.next }
 
+    /// Moves on to the new month if one has begun while the list was showing the current month.
+    /// A month the user chose stays.
+    func followCurrentMonth(now: Date = .now) {
+        let new = MonthKey(date: now, calendar: calendar)
+        if month == currentMonth { month = new }
+        currentMonth = new
+    }
+
+    /// Shows the month of a transaction that was just added or moved to another date, so it does
+    /// not seem to be lost. Any other edit stays in the month on screen.
+    func showMonth(of transaction: LedgerTransaction, replacing old: LedgerTransaction?) {
+        guard transaction.date != old?.date else { return }
+        month = MonthKey(date: transaction.date, calendar: calendar)
+    }
+
+    func reloadEditorData() { editorDataAttempt += 1 }
+
     // MARK: Streams
 
     /// Follows the transactions of `month`. The view restarts it whenever `month` changes.
     func observeTransactions() async {
         let month = month
+        loadFailed = false
         do {
             for try await transactions in repositories.transactions.transactions(in: month) {
                 // A late value from the previous month must not replace the new month's list.
@@ -71,11 +100,13 @@ final class TransactionListModel {
             // The month changed or the view went away.
         } catch {
             logger.error("Transaction stream failed: \(error.localizedDescription, privacy: .public)")
-            loadFailed = true
+            // A late failure of the previous month says nothing about the new one.
+            if month == self.month { loadFailed = true }
         }
     }
 
     func observeWallets() async {
+        walletsFailed = false
         do {
             for try await wallets in repositories.wallets.wallets() {
                 self.wallets = wallets
@@ -83,11 +114,12 @@ final class TransactionListModel {
             }
         } catch {
             logger.error("Wallet stream failed: \(error.localizedDescription, privacy: .public)")
-            loadFailed = true
+            walletsFailed = true
         }
     }
 
     func observeCategories() async {
+        categoriesFailed = false
         do {
             for try await categories in repositories.categories.categories() {
                 self.categories = categories
@@ -95,7 +127,7 @@ final class TransactionListModel {
             }
         } catch {
             logger.error("Category stream failed: \(error.localizedDescription, privacy: .public)")
-            loadFailed = true
+            categoriesFailed = true
         }
     }
 

@@ -50,7 +50,7 @@ struct FirestoreTransactionRepository: TransactionRepository, @unchecked Sendabl
         guard transaction.amount.isPositive else { throw LedgerError.nonPositiveAmount }
         let batch = firestore.batch()
         batch.updateData(
-            transaction.editableFirestoreData(calendar: calendar),
+            transaction.updateFirestoreData(replacing: old, calendar: calendar),
             forDocument: document(transaction.id)
         )
         addBalanceChanges(from: old, to: transaction, to: batch)
