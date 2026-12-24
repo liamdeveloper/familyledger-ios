@@ -78,7 +78,7 @@ CI (`.github/workflows/ci.yml`) runs `scripts/test.sh` on `macos-26-intel` (Appl
 Finishing the code does not finish the task. After the code is done:
 
 1. Write the full set of manual test cases for the task in `docs/MANUAL-TESTS.md` (English and Vietnamese): main flow, invalid input, limits, empty and error states, offline, Dark Mode, largest text, and the existing screens it affects.
-2. Run every case on the three **task devices**, the regular screens: iPhone 16 (iOS 18), iPhone 17 (iOS 26) and iPhone 17 (iOS 27). Run the automated tests on all three iOS versions. The large screens and iPhone Duo wait for the last task of the sprint, which runs every case on all seven devices:
+2. Run every case on the three **task devices**: one per iOS version, two regular screens and one large screen. The large screen moves to another iOS version with every task: iOS 27, then 26, then 18, then 27 again (the turn of each task is in section 3b of the current plan). Run the automated tests on all three iOS versions. The other large screens and iPhone Duo wait for the last task of the sprint, which runs every case on all seven devices:
 
    | iOS | Regular screen | Large screen |
    |---|---|---|
@@ -88,7 +88,7 @@ Finishing the code does not finish the task. After the code is done:
    | 27 | iPhone Duo: closed, half open, open, and folding in the middle of an action | |
 
 3. Fix what fails and run the failed cases again on the devices of that run.
-4. Record the results per device in `docs/MANUAL-TESTS.md`. A case that was not run on a device is written down with the reason, never as Pass. Cases for the large screens or Duo only are still written with the task and marked as left for the end of the sprint.
+4. Record the results per device in `docs/MANUAL-TESTS.md`. A case that was not run on a device is written down with the reason, never as Pass. Cases for Duo only are still written with the task and marked as left for the end of the sprint; cases for the large screens only run on the large screen of the task, the other two are left.
 
 Test with newly created data only: start from a fresh install and create the wallets and transactions the cases need. While the app has no real users, write no migration code and no cases for data from earlier builds; old test data is deleted.
 
