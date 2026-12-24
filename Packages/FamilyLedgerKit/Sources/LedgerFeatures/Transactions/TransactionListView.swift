@@ -206,7 +206,7 @@ struct TransactionListView: View {
             openEditor(.edit(transaction))
         } label: {
             HStack(spacing: 12) {
-                CategoryIcon(symbol: category.map { IconCode.symbolName(for: $0.icon) } ?? "questionmark", colorHex: category?.colorHex ?? "#8E8E93", size: 42)
+                CategoryIcon(category, size: 42)
                 rowLayout {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: category?.name ?? "—")

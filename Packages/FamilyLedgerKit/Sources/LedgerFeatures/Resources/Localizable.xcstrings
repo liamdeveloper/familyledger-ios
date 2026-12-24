@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "<%@" : {
+      "comment" : "Less than one percent. The placeholder is 1%."
+    },
     "A category with subcategories stays at the top level." : {},
     "Add a wallet for each place you keep money, like cash or a bank account." : {},
     "Add a wallet in the Wallets tab before adding transactions." : {},
@@ -13,6 +16,9 @@
     "Categories" : {},
     "Category" : {},
     "Choose" : {},
+    "Collapsed" : {
+      "comment" : "Read by VoiceOver: the subcategories of this category are hidden."
+    },
     "Color" : {},
     "Couldn't Connect" : {},
     "Couldn't Load Categories" : {},
@@ -29,6 +35,9 @@
     "Edit Wallet" : {},
     "Enter a whole number of đồng greater than zero, up to 15 digits." : {},
     "Enter a whole number of đồng, up to 15 digits. Use a minus sign for debt." : {},
+    "Expanded" : {
+      "comment" : "Read by VoiceOver: the subcategories of this category are shown."
+    },
     "Expense" : {},
     "Firebase Not Configured" : {},
     "Hidden" : {},
@@ -43,6 +52,11 @@
     "New Transaction" : {},
     "New Wallet" : {},
     "Next Month" : {},
+    "No Expenses" : {},
+    "No Income" : {},
+    "No Subcategory" : {
+      "comment" : "Money recorded in a parent category itself, listed after its subcategories."
+    },
     "No Transactions" : {},
     "No Wallets" : {},
     "None" : {},
@@ -56,6 +70,12 @@
     "Setting up…" : {},
     "Settings" : {},
     "Show" : {},
+    "Smaller Categories" : {
+      "comment" : "The smallest categories, combined into one slice of the chart."
+    },
+    "Smaller Categories: %@" : {
+      "comment" : "The smallest categories, combined into one slice of the chart. The placeholder is a percentage."
+    },
     "Spent %lld%%: %@" : {},
     "Spent This Month" : {},
     "The first launch needs an internet connection. Check your connection and try again." : {},
@@ -66,6 +86,7 @@
     "Transactions you add for this month appear here." : {},
     "Try Again" : {},
     "Type" : {},
+    "Unknown Category" : {},
     "Wallet" : {},
     "Wallets" : {}
   },

@@ -234,7 +234,7 @@ struct InfoButton: View {
     }
 }
 
-/// Expense or income, on the header.
+/// Expense or income, on the header or on the surface.
 struct KindPicker: View {
     @Binding var selection: TransactionKind
 

@@ -174,6 +174,18 @@ Hiding a parent also hides its children, without changing the children's own `is
 
 The exact results are in [`category-tree.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/category-tree.json).
 
+## Monthly report
+
+Nothing is stored for reports. Each app reads the transactions of a `monthKey` and all categories, and adds them up itself:
+
+- A transaction counts as income or expense by its **own** `kind`, not by that of its category. Transactions of hidden wallets and in hidden categories count.
+- A parent's total includes its children, by the [category levels](#category-levels) of today: moving a category to another parent also changes the reports of past months.
+- Transactions whose category does not exist are shown together as one entry.
+- Entries are sorted by total, largest first. Equal totals keep the order of the category list. That list is sorted by name on the device, so this order can differ between languages.
+- Percentages are whole numbers that add up to exactly 100: round every share down, then give the missing points to the largest remainders. The calculation needs more than 64 bits; do not use floating point.
+
+The exact results are in [`monthly-report.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/monthly-report.json). How a chart combines small entries is up to each app.
+
 ## Icon codes
 
 `icon` holds a neutral code, never the name of a platform's image. Each app maps codes to its own images. The list is `IconCode` in [`IconCode.swift`](../Packages/FamilyLedgerKit/Sources/LedgerCore/Models/IconCode.swift):
@@ -209,7 +221,7 @@ While the app has no real users, breaking changes are allowed and old test data 
 | Enums | An old app that meets an unknown value skips the whole document, which makes totals wrong | Add a value only when both apps can read it |
 | Icons and colors | SF Symbol names mean nothing on Android | Neutral codes, colors as `#RRGGBB` |
 | Default wallets and categories | Each app could create a different set for a new household | One set, in `household-defaults.json`; a Swift test compares `HouseholdDefaults` with it |
-| Calculations | *Planned:* rounding percentages, 31 January → 28 February, the budget limit of a month | JSON test vectors that both apps run |
+| Calculations | Totals of a parent category, order of equal totals, percentages that add up to 100. *Planned:* 31 January → 28 February, the budget limit of a month | JSON test vectors that both apps run |
 
 ## Test vectors
 
@@ -221,5 +233,6 @@ JSON files in [`Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/`](../Pac
 | `month-key.json` | `monthKey` of an instant in a time zone, and the months before and after |
 | `category-tree.json` | Parents, hidden categories, and the groups shown in lists and pickers |
 | `household-defaults.json` | What a new household starts with |
+| `monthly-report.json` | Totals of a month, by category, with percentages |
 
-Format: plain JSON. Amounts are integers and need a 64-bit type. Instants are ISO 8601 in UTC with whole seconds, and time zones are IANA names. A missing value is left out, as in Firestore: `old`, `new`, `parentId` and `keptId` are optional. The order inside `visibleGroups` and `hiddenGroups` matters; the order of `hidden` and of object keys does not.
+Format: plain JSON. Amounts are integers and need a 64-bit type. Instants are ISO 8601 in UTC with whole seconds, and time zones are IANA names. A missing value is left out, as in Firestore: `old`, `new`, `parentId` and `keptId` are optional, and in `monthly-report.json` the entry for categories that do not exist has no `id`. The order inside `visibleGroups`, `hiddenGroups`, `expenseEntries`, `incomeEntries` and their `children` matters; the order of `hidden` and of object keys does not.

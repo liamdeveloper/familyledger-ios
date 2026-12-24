@@ -32,8 +32,8 @@ struct CategoryIcon: View {
         .house: "#AF52DE", .car: "#007AFF", .gift: "#FF9500", .people: "#00C7BE",
     ]
 
-    init(_ category: LedgerCore.Category, size: CGFloat = 32) {
-        self.init(iconCode: category.icon, colorHex: category.colorHex, size: size)
+    init(_ category: LedgerCore.Category?, size: CGFloat = 32) {
+        self.init(symbol: category.symbolName, colorHex: category.displayColorHex, size: size)
     }
 
     var body: some View {
@@ -44,6 +44,13 @@ struct CategoryIcon: View {
             .background(Circle().fill(Theme.pastel(colorHex)))
             .accessibilityHidden(true)
     }
+}
+
+/// How a category looks. `nil` is one that a transaction refers to but that is not stored.
+extension LedgerCore.Category? {
+    var displayName: String { self?.name ?? String(localized: "Unknown Category", bundle: .module) }
+    var symbolName: String { map { IconCode.symbolName(for: $0.icon) } ?? "questionmark" }
+    var displayColorHex: String { self?.colorHex ?? "#8E8E93" }
 }
 
 extension TransactionKind {

@@ -46,7 +46,7 @@ struct MainTabView: View {
         case .transactions:
             TransactionListView(repositories: repositories, userID: session.userID)
         case .reports:
-            ReportView(repository: repositories.transactions)
+            ReportView(repositories: repositories)
         case .wallets:
             WalletListView(repository: repositories.wallets)
         case .settings:

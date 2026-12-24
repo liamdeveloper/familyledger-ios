@@ -15,8 +15,17 @@ struct ReportModelTests {
     let store = InMemoryLedgerStore(wallets: [Sample.cash], calendar: Sample.calendar)
     var repositories: LedgerRepositories { .inMemory(store: store) }
 
-    private func makeModel(_ repository: (any TransactionRepository)? = nil) -> ReportModel {
-        ReportModel(repository: repository ?? repositories.transactions, calendar: Sample.calendar, now: Sample.date(2026, 12, 17))
+    private func makeModel(
+        _ transactions: (any TransactionRepository)? = nil, categories: (any CategoryRepository)? = nil
+    ) -> ReportModel {
+        ReportModel(
+            repositories: LedgerRepositories(
+                wallets: repositories.wallets,
+                categories: categories ?? repositories.categories,
+                transactions: transactions ?? repositories.transactions
+            ),
+            calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
+        )
     }
 
     @Test func totalsFollowTheSelectedMonth() async throws {
@@ -134,6 +143,119 @@ struct ReportModelTests {
         model.showPreviousMonth()
         model.followCurrentMonth(now: Sample.date(2027, 2, 1))
         #expect(model.month == MonthKey(year: 2026, month: 12))
+    }
+
+    // MARK: By category
+
+    private func category(_ id: String, kind: TransactionKind = .expense, parent: String? = nil) -> LedgerCore.Category {
+        LedgerCore.Category(
+            id: .init(rawValue: id), name: id, kind: kind, icon: "bag", colorHex: "#FF2D55",
+            parentId: parent.map(LedgerCore.Category.ID.init(rawValue:))
+        )
+    }
+
+    @Test func totalsDoNotWaitForTheCategories() async throws {
+        try repositories.categories.add(category("expense"))
+        try repositories.categories.add(category("income", kind: .income))
+        try repositories.transactions.add(transaction("a", 45_000, date: Sample.date(2026, 12, 3)))
+        try repositories.transactions.add(transaction("b", 20_000, kind: .income, date: Sample.date(2026, 12, 4)))
+        let model = makeModel()
+
+        await observing(model.observeTransactions) {
+            await waitUntil { model.hasLoaded }
+            #expect(!model.hasLoadedCategories)
+            #expect(model.summary == MonthSummary(income: 20_000, expense: 45_000))
+
+            await observing(model.observeCategories) {
+                await waitUntil { model.hasLoadedCategories }
+            }
+        }
+        #expect(model.kind == .expense)
+        #expect(model.entries.map(\.category?.name) == ["expense"])
+        model.kind = .income
+        #expect(model.entries.map(\.category?.name) == ["income"])
+        #expect(model.entries.map(\.total) == [20_000])
+    }
+
+    @Test func categoryFailureKeepsTheTotalsAndEndsWithTheNextLoad() async throws {
+        try repositories.categories.add(category("expense"))
+        try repositories.transactions.add(transaction("a", 45_000, date: Sample.date(2026, 12, 3)))
+        let model = makeModel(categories: RecoveringCategoryRepository(store: store))
+        await observing(model.observeTransactions) {
+            await waitUntil { model.hasLoaded }
+        }
+
+        await model.observeCategories()
+        #expect(model.categoriesFailed)
+        #expect(!model.hasLoadedCategories)
+        #expect(!model.loadFailed)
+        #expect(model.summary.expense == 45_000)
+
+        await observing(model.observeCategories) {
+            await waitUntil { model.hasLoadedCategories }
+        }
+        #expect(!model.categoriesFailed)
+        #expect(model.entries.map(\.category?.name) == ["expense"])
+    }
+
+    /// Reports always use the parents of today, also for months in the past.
+    @Test func movingACategoryToAnotherParentChangesOldMonths() async throws {
+        for name in ["health", "shopping"] { try repositories.categories.add(category(name)) }
+        // `transaction` records in the category called "expense".
+        try repositories.categories.add(category("expense", parent: "shopping"))
+        try repositories.transactions.add(transaction("a", 45_000, date: Sample.date(2026, 11, 3)))
+        let model = makeModel()
+        model.showPreviousMonth()
+
+        try await observing(model.observeTransactions) {
+            try await observing(model.observeCategories) {
+                await waitUntil { model.hasLoaded && model.hasLoadedCategories }
+                #expect(model.entries.map(\.category?.name) == ["shopping"])
+                #expect(model.entries.first?.children.map(\.category.name) == ["expense"])
+
+                try repositories.categories.update(category("expense", parent: "health"))
+                await waitUntil { model.entries.first?.category?.name == "health" }
+                #expect(model.entries.count == 1)
+            }
+        }
+    }
+}
+
+struct ReportSliceTests {
+    /// Categories "0", "1"… with 100, 99… in each.
+    private func entries(_ count: Int) -> [MonthlyReport.Entry] {
+        let categories = (0..<count).map {
+            LedgerCore.Category(id: .init(rawValue: "\($0)"), name: "\($0)", kind: .expense, icon: "bag", colorHex: "#FF2D55")
+        }
+        let transactions = categories.enumerated().map { index, category in
+            LedgerTransaction(
+                amount: Money(minorUnits: Int64(100 - index)), kind: .expense, walletId: Sample.cash.id,
+                categoryId: category.id, date: .now, createdBy: Sample.user
+            )
+        }
+        return MonthlyReport(transactions: transactions, categories: categories).entries(of: .expense)
+    }
+
+    @Test func sixEntriesHaveASliceEach() {
+        let slices = ReportSlice.slices(entries(6))
+        #expect(slices.map(\.name) == ["0", "1", "2", "3", "4", "5"])
+        #expect(!slices.contains { $0.id == .smaller })
+    }
+
+    @Test(arguments: [7, 12])
+    func moreEntriesShareTheSixthSlice(count: Int) {
+        let entries = entries(count)
+        let slices = ReportSlice.slices(entries)
+        #expect(slices.count == 6)
+        #expect(slices.dropLast().map(\.name) == ["0", "1", "2", "3", "4"])
+        #expect(slices.last?.id == .smaller)
+        #expect(slices.last?.total == entries.dropFirst(5).reduce(.zero) { $0 + $1.total })
+        #expect(slices.reduce(0) { $0 + $1.percent } == 100)
+    }
+
+    @Test func percentTextNeverSaysZero() {
+        #expect(ReportPercent.text(0).hasPrefix("<"))
+        #expect(!ReportPercent.text(1).hasPrefix("<"))
     }
 }
 

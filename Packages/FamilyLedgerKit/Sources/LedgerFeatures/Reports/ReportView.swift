@@ -1,12 +1,14 @@
 import LedgerCore
 import SwiftUI
 
-/// Income, expense and their difference for one month.
+/// Income, expense and their difference for one month, and where the money went or came from.
 struct ReportView: View {
     @State private var model: ReportModel
+    /// Parents whose children are shown. Kept when the month or the kind changes.
+    @State private var expanded: Set<LedgerCore.Category.ID> = []
 
-    init(repository: any TransactionRepository) {
-        _model = State(initialValue: ReportModel(repository: repository))
+    init(repositories: LedgerRepositories) {
+        _model = State(initialValue: ReportModel(repositories: repositories))
     }
 
     var body: some View {
@@ -14,6 +16,9 @@ struct ReportView: View {
             if model.hasLoaded && !model.isEmpty {
                 ReportTotals(summary: model.summary)
                     .ledgerRow()
+                KindPicker(selection: $model.kind)
+                    .ledgerRow()
+                categories
             } else {
                 placeholder
                     .frame(maxWidth: .infinity)
@@ -36,7 +41,48 @@ struct ReportView: View {
             )
         }
         .task(id: model.month) { await model.observeTransactions() }
+        .task(id: model.month) { await model.observeCategories() }
         .onReturn { model.followCurrentMonth() }
+    }
+
+    /// The part that needs the categories. The totals above do not wait for it.
+    @ViewBuilder
+    private var categories: some View {
+        if model.hasLoadedCategories && !model.entries.isEmpty {
+            ReportChart(kind: model.kind, entries: model.entries)
+                .ledgerRow()
+            ReportCategoryRows(entries: model.entries, expanded: $expanded)
+        } else {
+            categoriesPlaceholder
+                .frame(maxWidth: .infinity)
+                .padding(.top, 24)
+                .ledgerRow()
+        }
+    }
+
+    @ViewBuilder
+    private var categoriesPlaceholder: some View {
+        if model.hasLoadedCategories {
+            ContentUnavailableView {
+                Label {
+                    (model.kind == .expense ? Text("No Expenses", bundle: .module) : Text("No Income", bundle: .module))
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "chart.pie")
+                }
+            }
+        } else if model.categoriesFailed {
+            ContentUnavailableView {
+                Label {
+                    Text("Couldn't Load Categories", bundle: .module)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                }
+            }
+        } else {
+            ProgressView()
+        }
     }
 
     @ViewBuilder
@@ -108,12 +154,15 @@ private struct ReportTotals: View {
 #Preview {
     let user = UserID(rawValue: "preview")
     let cash = Wallet(name: "Cash", icon: "cash", initialBalance: .zero)
-    let category = LedgerCore.Category(name: "Food", kind: .expense, icon: "food", colorHex: "#FF9500")
-    let store = InMemoryLedgerStore(wallets: [cash], categories: [category], transactions: [
-        LedgerTransaction(amount: 45_000, kind: .expense, walletId: cash.id, categoryId: category.id, date: .now, createdBy: user),
-    ])
+    let categories = HouseholdDefaults.categories()
+    let store = InMemoryLedgerStore(wallets: [cash], categories: categories, transactions: categories.enumerated().map { index, category in
+        LedgerTransaction(
+            amount: Money(minorUnits: Int64(index + 1) * 45_000), kind: category.kind, walletId: cash.id,
+            categoryId: category.id, date: .now, createdBy: user
+        )
+    })
     return NavigationStack {
-        ReportView(repository: LedgerRepositories.inMemory(store: store).transactions)
+        ReportView(repositories: .inMemory(store: store))
             .inlineNavigationTitle()
     }
 }
