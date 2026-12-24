@@ -87,6 +87,34 @@ struct RecoveringCategoryRepository: CategoryRepository {
     func update(_ category: LedgerCore.Category) throws { throw TestError() }
 }
 
+/// Transaction streams the test feeds itself, to send a value or an error at an exact moment.
+final class ManualTransactionRepository: TransactionRepository {
+    private typealias Continuation = AsyncThrowingStream<[LedgerTransaction], any Error>.Continuation
+    private let continuations = Mutex<[MonthKey: Continuation]>([:])
+
+    func transactions(in month: MonthKey) -> AsyncThrowingStream<[LedgerTransaction], any Error> {
+        let (stream, continuation) = AsyncThrowingStream<[LedgerTransaction], any Error>.makeStream()
+        continuations.withLock { $0[month] = continuation }
+        return stream
+    }
+
+    func isObserved(_ month: MonthKey) -> Bool {
+        continuations.withLock { $0[month] != nil }
+    }
+
+    func send(_ transactions: [LedgerTransaction], in month: MonthKey) {
+        _ = continuations.withLock { $0[month]?.yield(transactions) }
+    }
+
+    func finish(_ month: MonthKey, throwing error: (any Error)? = nil) {
+        continuations.withLock { $0[month]?.finish(throwing: error) }
+    }
+
+    func add(_ transaction: LedgerTransaction) throws { throw TestError() }
+    func update(_ transaction: LedgerTransaction, replacing old: LedgerTransaction) throws { throw TestError() }
+    func delete(_ transaction: LedgerTransaction) throws { throw TestError() }
+}
+
 /// A wallet repository whose stream fails at once.
 struct FailingWalletRepository: WalletRepository {
     func wallets() -> AsyncThrowingStream<[Wallet], any Error> {

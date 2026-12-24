@@ -217,6 +217,49 @@ struct TransactionListModelTests {
         #expect(model.transactions.isEmpty)
     }
 
+    // MARK: Late results of the previous month
+
+    /// Starts loading December, then moves on to January before December delivers anything.
+    private func leaveDecemberWhileItLoads(
+        _ repository: ManualTransactionRepository
+    ) async -> (model: TransactionListModel, december: MonthKey, observation: Task<Void, Never>) {
+        let model = TransactionListModel(
+            repositories: LedgerRepositories(
+                wallets: repositories.wallets, categories: repositories.categories, transactions: repository
+            ),
+            userID: Sample.user, calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
+        )
+        let december = model.month
+        let observation = Task { await model.observeTransactions() }
+        await waitUntil { repository.isObserved(december) }
+        model.showNextMonth()
+        return (model, december, observation)
+    }
+
+    @Test func ignoresLateValuesOfThePreviousMonth() async {
+        let repository = ManualTransactionRepository()
+        let (model, december, observation) = await leaveDecemberWhileItLoads(repository)
+
+        repository.send([transaction("dec", 10_000, date: Sample.date(2026, 12, 3))], in: december)
+        repository.finish(december)
+        await observation.value
+
+        #expect(model.transactions.isEmpty)
+        #expect(model.loadedMonth == nil)
+    }
+
+    @Test func ignoresALateFailureOfThePreviousMonth() async {
+        let repository = ManualTransactionRepository()
+        let (model, december, observation) = await leaveDecemberWhileItLoads(repository)
+
+        repository.finish(december, throwing: TestError())
+        await observation.value
+
+        #expect(!model.loadFailed)
+    }
+
+    // MARK: Wallets and categories
+
     @Test func walletFailureBlocksOnlyTheFormUntilLoadedAgain() async {
         let model = TransactionListModel(
             repositories: LedgerRepositories(

@@ -112,6 +112,20 @@ struct ReportModelTests {
         #expect(!model.loadFailed)
     }
 
+    @Test func ignoresALateFailureOfThePreviousMonth() async {
+        let repository = ManualTransactionRepository()
+        let model = makeModel(repository)
+        let december = model.month
+        let observation = Task { await model.observeTransactions() }
+        await waitUntil { repository.isObserved(december) }
+
+        model.showNextMonth()
+        repository.finish(december, throwing: TestError())
+        await observation.value
+
+        #expect(!model.loadFailed)
+    }
+
     @Test func followsTheNewMonthOnlyFromTheCurrentOne() {
         let model = makeModel()
         model.followCurrentMonth(now: Sample.date(2027, 1, 1))
