@@ -48,16 +48,26 @@ struct CategoryPicker: View {
 
 /// Icon and name of a category in a list. Children are smaller and indented.
 struct CategoryLabel: View {
-    let category: LedgerCore.Category
+    /// `nil` for a category that is not stored.
+    let category: LedgerCore.Category?
     let isChild: Bool
+    /// Shown instead of the category's name.
+    var title: String?
+
+    private static let spacing: CGFloat = 12
+    private static func iconSize(isChild: Bool) -> CGFloat { isChild ? 32 : 42 }
+    private static func indent(isChild: Bool) -> CGFloat { isChild ? iconSize(isChild: false) + spacing : 0 }
+
+    /// Where the name begins, to align other text with it.
+    static func textInset(isChild: Bool) -> CGFloat { indent(isChild: isChild) + iconSize(isChild: isChild) + spacing }
 
     var body: some View {
-        HStack(spacing: 12) {
-            CategoryIcon(category, size: isChild ? 32 : 42)
-            Text(verbatim: category.name)
+        HStack(spacing: Self.spacing) {
+            CategoryIcon(category, size: Self.iconSize(isChild: isChild))
+            Text(verbatim: title ?? category.displayName)
                 .fontWeight(isChild ? .regular : .semibold)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.leading, isChild ? 54 : 0)
+        .padding(.leading, Self.indent(isChild: isChild))
     }
 }

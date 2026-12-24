@@ -12,7 +12,7 @@ Status: **Built** is in the app today. **Planned** is decided but not built.
 
 ### Specify shared logic with JSON test vectors
 
-**Built** for balances, months and categories. Input and expected output are plain JSON that any language can read, so the vectors describe the logic instead of prose. Vectors for reports, budgets, recurring dates and reminders are **planned** together with those features.
+**Built** for balances, months, categories and monthly reports. Input and expected output are plain JSON that any language can read, so the vectors describe the logic instead of prose. Vectors for budgets, recurring dates and reminders are **planned** together with those features.
 
 ### Store nothing only one platform understands
 

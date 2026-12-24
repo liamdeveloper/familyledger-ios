@@ -1,0 +1,256 @@
+{
+  "description": "Totals of a month, overall and by category. Entries are the top-level categories, largest first; equal totals keep the order of categories, and an entry without an id (categories that do not exist) comes after them. total includes the children, direct does not. children: only those with transactions, in the same order. percent: whole numbers that add up to exactly 100 (largest remainder method, the first of equal remainders wins). Money stops at the limits of a 64-bit integer; percentages need more than 64 bits on the way.",
+  "cases": [
+    {
+      "name": "empty month",
+      "categories": [{"id": "food", "kind": "expense", "isArchived": false}],
+      "transactions": [],
+      "expected": {
+        "income": 0, "expense": 0, "net": 0,
+        "expenseEntries": [],
+        "incomeEntries": []
+      }
+    },
+    {
+      "name": "income only",
+      "categories": [{"id": "food", "kind": "expense", "isArchived": false}, {"id": "salary", "kind": "income", "isArchived": false}],
+      "transactions": [{"kind": "income", "categoryId": "salary", "amount": 20000000}],
+      "expected": {
+        "income": 20000000, "expense": 0, "net": 20000000,
+        "expenseEntries": [],
+        "incomeEntries": [{"id": "salary", "total": 20000000, "direct": 20000000, "percent": 100, "children": []}]
+      }
+    },
+    {
+      "name": "transactions of a category are added up, largest entry first",
+      "categories": [{"id": "food", "kind": "expense", "isArchived": false}, {"id": "health", "kind": "expense", "isArchived": false}, {"id": "salary", "kind": "income", "isArchived": false}],
+      "transactions": [
+        {"kind": "expense", "categoryId": "food", "amount": 30000},
+        {"kind": "expense", "categoryId": "health", "amount": 100000},
+        {"kind": "expense", "categoryId": "food", "amount": 20000},
+        {"kind": "income", "categoryId": "salary", "amount": 500000}
+      ],
+      "expected": {
+        "income": 500000, "expense": 150000, "net": 350000,
+        "expenseEntries": [{"id": "health", "total": 100000, "direct": 100000, "percent": 67, "children": []}, {"id": "food", "total": 50000, "direct": 50000, "percent": 33, "children": []}],
+        "incomeEntries": [{"id": "salary", "total": 500000, "direct": 500000, "percent": 100, "children": []}]
+      }
+    },
+    {
+      "name": "three equal parts: the first gets the missing point",
+      "categories": [{"id": "a", "kind": "expense", "isArchived": false}, {"id": "b", "kind": "expense", "isArchived": false}, {"id": "c", "kind": "expense", "isArchived": false}],
+      "transactions": [{"kind": "expense", "categoryId": "c", "amount": 1000}, {"kind": "expense", "categoryId": "a", "amount": 1000}, {"kind": "expense", "categoryId": "b", "amount": 1000}],
+      "expected": {
+        "income": 0, "expense": 3000, "net": -3000,
+        "expenseEntries": [
+          {"id": "a", "total": 1000, "direct": 1000, "percent": 34, "children": []},
+          {"id": "b", "total": 1000, "direct": 1000, "percent": 33, "children": []},
+          {"id": "c", "total": 1000, "direct": 1000, "percent": 33, "children": []}
+        ],
+        "incomeEntries": []
+      }
+    },
+    {
+      "name": "missing points go to the largest remainders, not to the largest entries",
+      "categories": [
+        {"id": "a", "kind": "expense", "isArchived": false},
+        {"id": "b", "kind": "expense", "isArchived": false},
+        {"id": "c", "kind": "expense", "isArchived": false},
+        {"id": "d", "kind": "expense", "isArchived": false}
+      ],
+      "transactions": [
+        {"kind": "expense", "categoryId": "a", "amount": 506},
+        {"kind": "expense", "categoryId": "b", "amount": 314},
+        {"kind": "expense", "categoryId": "c", "amount": 108},
+        {"kind": "expense", "categoryId": "d", "amount": 72}
+      ],
+      "expected": {
+        "income": 0, "expense": 1000, "net": -1000,
+        "expenseEntries": [
+          {"id": "a", "total": 506, "direct": 506, "percent": 51, "children": []},
+          {"id": "b", "total": 314, "direct": 314, "percent": 31, "children": []},
+          {"id": "c", "total": 108, "direct": 108, "percent": 11, "children": []},
+          {"id": "d", "total": 72, "direct": 72, "percent": 7, "children": []}
+        ],
+        "incomeEntries": []
+      }
+    },
+    {
+      "name": "a very small entry has 0 percent",
+      "categories": [{"id": "rent", "kind": "expense", "isArchived": false}, {"id": "coffee", "kind": "expense", "isArchived": false}],
+      "transactions": [{"kind": "expense", "categoryId": "rent", "amount": 10000000}, {"kind": "expense", "categoryId": "coffee", "amount": 5000}],
+      "expected": {
+        "income": 0, "expense": 10005000, "net": -10005000,
+        "expenseEntries": [{"id": "rent", "total": 10000000, "direct": 10000000, "percent": 100, "children": []}, {"id": "coffee", "total": 5000, "direct": 5000, "percent": 0, "children": []}],
+        "incomeEntries": []
+      }
+    },
+    {
+      "name": "equal totals keep the order of the categories",
+      "categories": [{"id": "b", "kind": "expense", "isArchived": false}, {"id": "a", "kind": "expense", "isArchived": false}, {"id": "c", "kind": "expense", "isArchived": false}],
+      "transactions": [{"kind": "expense", "categoryId": "a", "amount": 500}, {"kind": "expense", "categoryId": "c", "amount": 900}, {"kind": "expense", "categoryId": "b", "amount": 500}],
+      "expected": {
+        "income": 0, "expense": 1900, "net": -1900,
+        "expenseEntries": [
+          {"id": "c", "total": 900, "direct": 900, "percent": 48, "children": []},
+          {"id": "b", "total": 500, "direct": 500, "percent": 26, "children": []},
+          {"id": "a", "total": 500, "direct": 500, "percent": 26, "children": []}
+        ],
+        "incomeEntries": []
+      }
+    },
+    {
+      "name": "a parent includes its children",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": false},
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "clothes", "kind": "expense", "isArchived": false, "parentId": "shopping"}
+      ],
+      "transactions": [
+        {"kind": "expense", "categoryId": "shopping", "amount": 100},
+        {"kind": "expense", "categoryId": "beauty", "amount": 250},
+        {"kind": "expense", "categoryId": "clothes", "amount": 400},
+        {"kind": "expense", "categoryId": "beauty", "amount": 50}
+      ],
+      "expected": {
+        "income": 0, "expense": 800, "net": -800,
+        "expenseEntries": [{"id": "shopping", "total": 800, "direct": 100, "percent": 100, "children": [{"id": "clothes", "total": 400}, {"id": "beauty", "total": 300}]}],
+        "incomeEntries": []
+      }
+    },
+    {
+      "name": "a parent with transactions only in its children",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": false},
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "clothes", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "food", "kind": "expense", "isArchived": false}
+      ],
+      "transactions": [{"kind": "expense", "categoryId": "food", "amount": 300}, {"kind": "expense", "categoryId": "clothes", "amount": 200}, {"kind": "expense", "categoryId": "beauty", "amount": 200}],
+      "expected": {
+        "income": 0, "expense": 700, "net": -700,
+        "expenseEntries": [
+          {"id": "shopping", "total": 400, "direct": 0, "percent": 57, "children": [{"id": "beauty", "total": 200}, {"id": "clothes", "total": 200}]},
+          {"id": "food", "total": 300, "direct": 300, "percent": 43, "children": []}
+        ],
+        "incomeEntries": []
+      }
+    },
+    {
+      "name": "a parent without transactions in its children",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": false},
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "clothes", "kind": "expense", "isArchived": false, "parentId": "shopping"}
+      ],
+      "transactions": [{"kind": "expense", "categoryId": "shopping", "amount": 100}],
+      "expected": {
+        "income": 0, "expense": 100, "net": -100,
+        "expenseEntries": [{"id": "shopping", "total": 100, "direct": 100, "percent": 100, "children": []}],
+        "incomeEntries": []
+      }
+    },
+    {
+      "name": "parentId of a missing category",
+      "categories": [{"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "gone"}],
+      "transactions": [{"kind": "expense", "categoryId": "beauty", "amount": 100}],
+      "expected": {
+        "income": 0, "expense": 100, "net": -100,
+        "expenseEntries": [{"id": "beauty", "total": 100, "direct": 100, "percent": 100, "children": []}],
+        "incomeEntries": []
+      }
+    },
+    {
+      "name": "parentId of a category of the other kind",
+      "categories": [{"id": "salary", "kind": "income", "isArchived": false}, {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "salary"}],
+      "transactions": [{"kind": "expense", "categoryId": "beauty", "amount": 100}, {"kind": "income", "categoryId": "salary", "amount": 300}],
+      "expected": {
+        "income": 300, "expense": 100, "net": 200,
+        "expenseEntries": [{"id": "beauty", "total": 100, "direct": 100, "percent": 100, "children": []}],
+        "incomeEntries": [{"id": "salary", "total": 300, "direct": 300, "percent": 100, "children": []}]
+      }
+    },
+    {
+      "name": "parentId of a category that is a child itself",
+      "categories": [{"id": "a", "kind": "expense", "isArchived": false}, {"id": "b", "kind": "expense", "isArchived": false, "parentId": "a"}, {"id": "c", "kind": "expense", "isArchived": false, "parentId": "b"}],
+      "transactions": [{"kind": "expense", "categoryId": "a", "amount": 300}, {"kind": "expense", "categoryId": "b", "amount": 200}, {"kind": "expense", "categoryId": "c", "amount": 100}],
+      "expected": {
+        "income": 0, "expense": 600, "net": -600,
+        "expenseEntries": [{"id": "a", "total": 500, "direct": 300, "percent": 83, "children": [{"id": "b", "total": 200}]}, {"id": "c", "total": 100, "direct": 100, "percent": 17, "children": []}],
+        "incomeEntries": []
+      }
+    },
+    {
+      "name": "hidden categories and hidden parents count",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": true},
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "food", "kind": "expense", "isArchived": true}
+      ],
+      "transactions": [{"kind": "expense", "categoryId": "beauty", "amount": 100}, {"kind": "expense", "categoryId": "food", "amount": 300}],
+      "expected": {
+        "income": 0, "expense": 400, "net": -400,
+        "expenseEntries": [{"id": "food", "total": 300, "direct": 300, "percent": 75, "children": []}, {"id": "shopping", "total": 100, "direct": 0, "percent": 25, "children": [{"id": "beauty", "total": 100}]}],
+        "incomeEntries": []
+      }
+    },
+    {
+      "name": "missing categories are one entry without an ID, last among equal totals",
+      "categories": [{"id": "food", "kind": "expense", "isArchived": false}],
+      "transactions": [{"kind": "expense", "categoryId": "gone", "amount": 100}, {"kind": "expense", "categoryId": "food", "amount": 300}, {"kind": "expense", "categoryId": "Food", "amount": 200}],
+      "expected": {
+        "income": 0, "expense": 600, "net": -600,
+        "expenseEntries": [{"id": "food", "total": 300, "direct": 300, "percent": 50, "children": []}, {"total": 300, "direct": 300, "percent": 50, "children": []}],
+        "incomeEntries": []
+      }
+    },
+    {
+      "name": "the kind of the transaction decides, not that of its category",
+      "categories": [{"id": "food", "kind": "expense", "isArchived": false}, {"id": "salary", "kind": "income", "isArchived": false}],
+      "transactions": [{"kind": "income", "categoryId": "food", "amount": 100}, {"kind": "expense", "categoryId": "food", "amount": 300}, {"kind": "expense", "categoryId": "salary", "amount": 50}],
+      "expected": {
+        "income": 100, "expense": 350, "net": -250,
+        "expenseEntries": [{"id": "food", "total": 300, "direct": 300, "percent": 86, "children": []}, {"id": "salary", "total": 50, "direct": 50, "percent": 14, "children": []}],
+        "incomeEntries": [{"id": "food", "total": 100, "direct": 100, "percent": 100, "children": []}]
+      }
+    },
+    {
+      "name": "largest amounts the apps accept",
+      "categories": [{"id": "a", "kind": "expense", "isArchived": false}, {"id": "b", "kind": "expense", "isArchived": false}, {"id": "c", "kind": "expense", "isArchived": false}],
+      "transactions": [
+        {"kind": "expense", "categoryId": "a", "amount": 999999999999999},
+        {"kind": "expense", "categoryId": "a", "amount": 999999999999999},
+        {"kind": "expense", "categoryId": "b", "amount": 999999999999999},
+        {"kind": "expense", "categoryId": "c", "amount": 1}
+      ],
+      "expected": {
+        "income": 0, "expense": 2999999999999998, "net": -2999999999999998,
+        "expenseEntries": [
+          {"id": "a", "total": 1999999999999998, "direct": 1999999999999998, "percent": 67, "children": []},
+          {"id": "b", "total": 999999999999999, "direct": 999999999999999, "percent": 33, "children": []},
+          {"id": "c", "total": 1, "direct": 1, "percent": 0, "children": []}
+        ],
+        "incomeEntries": []
+      }
+    },
+    {
+      "name": "totals stop at the largest 64-bit integer, percentages still add up",
+      "categories": [{"id": "a", "kind": "expense", "isArchived": false}, {"id": "b", "kind": "expense", "isArchived": false}, {"id": "c", "kind": "expense", "isArchived": false}],
+      "transactions": [
+        {"kind": "expense", "categoryId": "a", "amount": 9223372036854775807},
+        {"kind": "expense", "categoryId": "a", "amount": 1},
+        {"kind": "expense", "categoryId": "b", "amount": 9223372036854775807},
+        {"kind": "expense", "categoryId": "c", "amount": 9223372036854775807}
+      ],
+      "expected": {
+        "income": 0, "expense": 9223372036854775807, "net": -9223372036854775807,
+        "expenseEntries": [
+          {"id": "a", "total": 9223372036854775807, "direct": 9223372036854775807, "percent": 34, "children": []},
+          {"id": "b", "total": 9223372036854775807, "direct": 9223372036854775807, "percent": 33, "children": []},
+          {"id": "c", "total": 9223372036854775807, "direct": 9223372036854775807, "percent": 33, "children": []}
+        ],
+        "incomeEntries": []
+      }
+    }
+  ]
+}
