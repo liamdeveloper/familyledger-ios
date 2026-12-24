@@ -83,7 +83,7 @@ Ba lớp, lớp sau bắt cái lớp trước bỏ sót:
 
 ## 3. Các task
 
-**Tiến độ:** T11 đã merge vào `develop` (PR #2); test case kiểm tay đạt trên 4 máy, còn iPhone 17 Pro Max (26), iPhone 18 Pro Max (27) và iPhone Duo (gồm ICO-15) user chuyển sang T23. T12 (PR #4) và phần sửa danh mục cha trong form danh mục (PR #5) đã merge vào `develop`. T13 (PR #6) đã merge vào `develop`: `scripts/test-rules.sh`, test cho mọi rule và hai thay đổi rules (`parentId` phải là chuỗi, chỉ xoá giao dịch khi còn tồn tại; user đã publish 23/12); case RUL-01…13 đạt trên 3 máy (iOS 18, 26, 27), màn hình lớn và Duo để T23. T14 tách làm hai PR (user chọn 23/12). T14a (PR #7) đã merge vào `develop`: tab Báo cáo với tổng thu, chi, chênh lệch; case REP-01…18 chạy trên 3 máy (REP-13 chỉ có test tự động), REP-19 để T23. T14b xong, chờ user review PR vào `develop`: `MonthlyReport` và vector `monthly-report.json`, chuyển chi/thu, biểu đồ tròn, danh sách danh mục mở được danh mục con; kèm test cho guard dữ liệu đến muộn của T14a và chạy lại LCH-07; case REP-20…39 đạt trên 3 máy, REP-40 để T23. Để riêng, chưa làm: báo lỗi khi luồng dữ liệu hỏng sau khi số đã hiện (tab Báo cáo và Giao dịch). Tiếp theo: T15, sau khi T14b đã merge. Tuần 1, giao diện mới, danh mục hai cấp và các lỗi tìm thấy khi review đã vào `main` qua PR #1 (23/12). Sprint 2 bắt đầu 23/12.
+**Tiến độ:** T11 đã merge vào `develop` (PR #2); test case kiểm tay đạt trên 4 máy, còn iPhone 17 Pro Max (26), iPhone 18 Pro Max (27) và iPhone Duo (gồm ICO-15) user chuyển sang T23. T12 (PR #4) và phần sửa danh mục cha trong form danh mục (PR #5) đã merge vào `develop`. T13 (PR #6) đã merge vào `develop`: `scripts/test-rules.sh`, test cho mọi rule và hai thay đổi rules (`parentId` phải là chuỗi, chỉ xoá giao dịch khi còn tồn tại; user đã publish 23/12); case RUL-01…13 đạt trên 3 máy (iOS 18, 26, 27), màn hình lớn và Duo để T23. T14 tách làm hai PR (user chọn 23/12). T14a (PR #7) đã merge vào `develop`: tab Báo cáo với tổng thu, chi, chênh lệch; case REP-01…18 chạy trên 3 máy (REP-13 chỉ có test tự động), REP-19 để T23. T14b (PR #8) đã merge vào `develop`: `MonthlyReport` và vector `monthly-report.json`, chuyển chi/thu, biểu đồ tròn, danh sách danh mục mở được danh mục con; kèm test cho guard dữ liệu đến muộn của T14a và chạy lại LCH-07; case REP-20…39 đạt trên 3 máy thường và iPhone 18 Pro Max (27), REP-40 để T23. Để riêng, chưa làm: báo lỗi khi luồng dữ liệu hỏng sau khi số đã hiện (tab Báo cáo và Giao dịch). Lỗi có từ trước, tìm thấy 24/12, chưa sửa: trên iOS 27.2 thanh trạng thái có lúc chuyển đen trên nền xanh, sau khi cuộn tab Giao dịch và tab Báo cáo (hoặc màn Danh mục) rồi chuyển qua lại hai lượt; iOS 18.5 và 26.3 không bị. Tiếp theo: T15. Tuần 1, giao diện mới, danh mục hai cấp và các lỗi tìm thấy khi review đã vào `main` qua PR #1 (23/12). Sprint 2 bắt đầu 23/12.
 
 **Cách chia:** mỗi task là **một màn hình hoặc một tính năng trọn vẹn** (logic, Firestore, rules, giao diện, test đi cùng nhau), xong là thử được ngay trên simulator. T11–T13 là phần nền, không có màn hình mới. Số task cũ (bản 18/12) không còn đúng: số nào cũng tra theo bảng này.
 
@@ -143,7 +143,15 @@ Xong mỗi nhóm thì có thể mở PR `develop` → `main`. Task sau cần tas
 | 27.2 | **iPhone Duo:** gập, mở một nửa, mở hẳn; gập/mở khi đang ở giữa thao tác | |
 
 - **Test tự động** (`scripts/test.sh` với `SIMULATOR_ID`) chạy trên cả ba bản iOS, ở mọi task.
-- **Test case kiểm tay** (user đổi 23/12): mỗi task chạy trên **3 máy màn hình thường**, mỗi bản iOS một máy. Màn hình lớn và iPhone Duo để cuối sprint: **T23 chạy mọi case trên cả 7 máy**. Case chỉ dành cho màn hình lớn hoặc Duo vẫn viết cùng task, ghi là để T23. Ngoại lệ duy nhất là **T12**, vì chỉ có tài liệu và file test.
+- **Test case kiểm tay** (user đổi 24/12): mỗi task chạy trên **3 máy, mỗi bản iOS một máy: 2 máy màn hình thường và 1 máy Pro Max**. Máy Pro Max xoay vòng qua ba bản iOS theo thứ tự làm task:
+
+  | Task | iOS 18.5 | iOS 26.3 | iOS 27.2 |
+  |---|---|---|---|
+  | T15, T18, T21 | iPhone 16 | iPhone 17 | **iPhone 18 Pro Max** |
+  | T16, T19, T22 | iPhone 16 | **iPhone 17 Pro Max** | iPhone 17 |
+  | T17, T20 | **iPhone 16 Pro Max** | iPhone 17 | iPhone 17 |
+
+  Nếu cắt hoặc đổi thứ tự task thì task làm tiếp theo lấy lượt kế tiếp. Các máy Pro Max còn lại và iPhone Duo để cuối sprint: **T23 chạy mọi case trên cả 7 máy**. Case chỉ dành cho Duo vẫn viết cùng task, ghi là để T23. Ngoại lệ duy nhất là **T12**, vì chỉ có tài liệu và file test. T14b (PR #8) đã chạy trên 3 máy thường và thêm iPhone 18 Pro Max.
 - **T13** đổi rules trên server: test rules trên emulator, rồi chạy các case thêm/sửa/xoá trong app trên 3 máy của task.
 - **Chỉ test với dữ liệu tạo mới** (user chọn 23/12): mỗi lượt bắt đầu từ bản cài mới, tạo ví và giao dịch rồi test trên đó. Không test ví, hộ tạo từ các bản trước (ví dụ WAL-01).
 - **T21** cần hai máy cùng hộ: nhân bản từng máy trong bảng bằng `simctl clone`.
@@ -314,7 +322,7 @@ T12 đưa hết bảng này vào `docs/DATA-CONTRACT.md`. Phần về Kotlin là
 ## 7. Rủi ro
 
 - **CI mỗi PR mất khoảng 25 phút**, giới hạn là 30 phút. Test tăng dần nên có thể vượt; khi đó phải nâng giới hạn hoặc rút ngắn thời gian chạy.
-- **Lỗi chỉ có trên màn hình lớn hoặc Duo sẽ lộ muộn, ở T23.** Dành đủ thời gian cho T23. Nếu trễ thì cắt task theo thứ tự ở mục 3, không cắt test case hay lần chạy 7 máy cuối sprint.
+- **Lỗi chỉ có trên Duo, hoặc trên máy Pro Max chưa tới lượt, sẽ lộ muộn, có khi tới T23.** Dành đủ thời gian cho T23. Nếu trễ thì cắt task theo thứ tự ở mục 3, không cắt test case hay lần chạy 7 máy cuối sprint.
 - **Offline thật** (tắt Wi-Fi của Mac) và các bước cần Firebase console: Claude không tự làm được hết, sẽ ghi rõ case nào chờ user chạy.
 - **Rules dùng `get`/`getAfter`/`existsAfter` cho giao dịch định kỳ:** mỗi lần ghi tốn thêm lượt đọc tính phí và rules phức tạp hơn. Chấp nhận vì đây là lớp duy nhất ngăn cộng số dư hai lần; phải thử trên emulator trước khi publish.
 - **Số dư nhảy rồi về khi batch trùng bị từ chối:** máy offline lâu sẽ thấy giao dịch/số dư trùng trong lúc chờ server. Hết khi có mạng; ghi log.
