@@ -37,6 +37,7 @@ struct MainTabView: View {
         .overlay(alignment: .bottom) {
             LedgerTabBar(selection: $selectedTab)
         }
+        .lightStatusBar()
         .ignoresSafeArea(.keyboard)
     }
 
