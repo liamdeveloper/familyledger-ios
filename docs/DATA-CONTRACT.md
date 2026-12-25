@@ -183,6 +183,8 @@ Nothing is stored for reports. Each app reads the transactions of a `monthKey` a
 - Transactions whose category does not exist are shown together as one entry.
 - Entries are sorted by total, largest first. Equal totals keep the order of the category list. That list is sorted by name on the device, so this order can differ between languages.
 - Percentages are whole numbers that add up to exactly 100: round every share down, then give the missing points to the largest remainders. The calculation needs more than 64 bits; do not use floating point.
+- A day counts the transactions whose `date` is on it in the time zone of the **device**, in the Gregorian calendar. Every day of the month is shown, also with 0.
+- `monthKey` does not follow a change of time zone, so a `date` can be outside its month on this device. It is never left out: a date before the month counts on the first day, a date after it on the last day. So the days of a month always add up to its total.
 
 The exact results are in [`monthly-report.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/monthly-report.json). How a chart combines small entries is up to each app.
 

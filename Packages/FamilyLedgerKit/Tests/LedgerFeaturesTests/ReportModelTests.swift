@@ -1,5 +1,6 @@
 import Foundation
 import LedgerCore
+import SwiftUI
 import Testing
 @testable import LedgerFeatures
 
@@ -198,6 +199,30 @@ struct ReportModelTests {
         #expect(model.entries.map(\.category?.name) == ["expense"])
     }
 
+    /// Also when the month before has another number of days.
+    @Test func daysFollowTheMonthAndTheKindWithoutCategories() async throws {
+        try repositories.transactions.add(transaction("a", 45_000, date: Sample.date(2026, 11, 30)))
+        try repositories.transactions.add(transaction("b", 70_000, date: Sample.date(2026, 12, 31)))
+        try repositories.transactions.add(transaction("c", 20_000, kind: .income, date: Sample.date(2026, 12, 4)))
+        let model = makeModel()
+        await observing(model.observeTransactions) {
+            await waitUntil { model.hasLoaded }
+        }
+        #expect(!model.hasLoadedCategories)
+        #expect(model.days.count == 31)
+        #expect(model.days.last?.total == 70_000)
+        model.kind = .income
+        #expect(model.days.filter { $0.total > .zero }.map(\.day) == [4])
+
+        model.kind = .expense
+        model.showPreviousMonth()
+        await observing(model.observeTransactions) {
+            await waitUntil { model.hasLoaded }
+        }
+        #expect(model.days.count == 30)
+        #expect(model.days.last?.total == 45_000)
+    }
+
     /// Reports always use the parents of today, also for months in the past.
     @Test func movingACategoryToAnotherParentChangesOldMonths() async throws {
         for name in ["health", "shopping"] { try repositories.categories.add(category(name)) }
@@ -233,7 +258,10 @@ struct ReportSliceTests {
                 categoryId: category.id, date: .now, createdBy: Sample.user
             )
         }
-        return MonthlyReport(transactions: transactions, categories: categories).entries(of: .expense)
+        return MonthlyReport(
+            transactions: transactions, categories: categories,
+            month: MonthKey(date: .now, calendar: Sample.calendar), calendar: Sample.calendar
+        ).entries(of: .expense)
     }
 
     @Test func sixEntriesHaveASliceEach() {
@@ -271,4 +299,25 @@ private struct RecoveringTransactionRepository: TransactionRepository {
     func add(_ transaction: LedgerTransaction) throws { throw TestError() }
     func update(_ transaction: LedgerTransaction, replacing old: LedgerTransaction) throws { throw TestError() }
     func delete(_ transaction: LedgerTransaction) throws { throw TestError() }
+}
+
+@MainActor
+struct ReportDayChartTests {
+    /// Swift Charts stops the app when the values do not fit the scale, and only when it draws.
+    @Test func draws() {
+        let days = (1...31).map { day in
+            LedgerTransaction(
+                amount: Money(minorUnits: Int64(day)), kind: .expense, walletId: Sample.cash.id,
+                categoryId: .init(rawValue: "a"), date: Sample.date(2026, 12, day), createdBy: Sample.user
+            )
+        }
+        let report = MonthlyReport(
+            transactions: days, categories: [], month: MonthKey(date: Sample.date(2026, 12, 1), calendar: Sample.calendar),
+            calendar: Sample.calendar
+        )
+        let chart = ReportDayChart(
+            days: report.days(of: .expense), firstDay: Sample.date(2026, 12, 1), calendar: Sample.calendar
+        )
+        #expect(ImageRenderer(content: chart.frame(width: 350)).cgImage != nil)
+    }
 }

@@ -1,4 +1,6 @@
-/// The totals of a month, overall and by category.
+import Foundation
+
+/// The totals of a month, overall, by category and by day.
 ///
 /// The Android app must compute the same numbers: `monthly-report.json` is the specification.
 public struct MonthlyReport: Equatable, Sendable {
@@ -26,15 +28,31 @@ public struct MonthlyReport: Equatable, Sendable {
         public var id: Category.ID { category.id }
     }
 
+    /// What was spent or received on one day.
+    public struct Day: Identifiable, Equatable, Sendable {
+        /// 1...31
+        public let day: Int
+        public let total: Money
+
+        public var id: Int { day }
+    }
+
     public let summary: MonthSummary
     private let expense: [Entry]
     private let income: [Entry]
+    private let expenseDays: [Day]
+    private let incomeDays: [Day]
 
-    /// - Parameter categories: Archived ones included. Their order decides between equal totals.
-    public init(transactions: [LedgerTransaction], categories: [Category]) {
+    /// - Parameters:
+    ///   - transactions: Those stored with the `monthKey` of `month`.
+    ///   - categories: Archived ones included. Their order decides between equal totals.
+    ///   - calendar: Decides, with its time zone, which day a transaction belongs to.
+    public init(transactions: [LedgerTransaction], categories: [Category], month: MonthKey, calendar: Calendar) {
         summary = MonthSummary(transactions)
         expense = Self.entries(of: .expense, transactions: transactions, categories: categories)
         income = Self.entries(of: .income, transactions: transactions, categories: categories)
+        expenseDays = Self.days(of: .expense, transactions: transactions, month: month, calendar: calendar)
+        incomeDays = Self.days(of: .income, transactions: transactions, month: month, calendar: calendar)
     }
 
     /// Largest first.
@@ -43,6 +61,36 @@ public struct MonthlyReport: Equatable, Sendable {
         case .expense: expense
         case .income: income
         }
+    }
+
+    /// Every day of the month in order, also those without transactions. The days add up to the
+    /// total in `summary`.
+    public func days(of kind: TransactionKind) -> [Day] {
+        switch kind {
+        case .expense: expenseDays
+        case .income: incomeDays
+        }
+    }
+
+    private static func days(
+        of kind: TransactionKind, transactions: [LedgerTransaction], month: MonthKey, calendar: Calendar
+    ) -> [Day] {
+        let count = month.dayCount(in: calendar)
+        var totals: [Int: Money] = [:]
+        for transaction in transactions where transaction.kind == kind {
+            // The stored `monthKey` never follows a change of time zone, so the date can now be in
+            // the month before or after. It still counts here, on the nearest day.
+            let dateMonth = MonthKey(date: transaction.date, calendar: calendar)
+            let day = if dateMonth < month {
+                1
+            } else if dateMonth > month {
+                count
+            } else {
+                calendar.component(.day, from: transaction.date)
+            }
+            totals[day, default: .zero] += transaction.amount
+        }
+        return (1...count).map { Day(day: $0, total: totals[$0] ?? .zero) }
     }
 
     /// Goes by the kind of the transaction, not of its category, so the entries always add up to

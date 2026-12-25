@@ -12,6 +12,9 @@
     "Add Transaction" : {},
     "Add Wallet" : {},
     "Amount" : {},
+    "By Day" : {
+      "comment" : "Title of the chart with a bar for every day of the month."
+    },
     "Cancel" : {},
     "Categories" : {},
     "Category" : {},
