@@ -253,6 +253,9 @@ Xong mỗi nhóm thì có thể mở PR `develop` → `main`. Task sau cần tas
 
 #### T23. Kiểm tra cuối sprint
 - **Làm:** thêm bước ngân sách và định kỳ vào `docs/OFFLINE-CHECKLIST.md`, chạy cả checklist (kể cả bước tồn của tuần 1), chạy lại toàn bộ `MANUAL-TESTS.md` (cả case tuần 1 lẫn tuần 2) trên cả 7 máy ở mục 3b, sửa lỗi phát sinh. Gồm các case ICO của T11 trên ba máy chưa chạy và ICO-15 (gập máy).
+- **Lỗi giao diện nhỏ dồn về đây** (user chọn 25/12: lỗi nhỏ có từ trước, tìm thấy khi làm task khác, thì ghi vào danh sách này, không mở task riêng):
+  - iOS 26, tab Giao dịch: nút đổi tháng có lúc chuyển sang màu nhạt, khó thấy mũi tên trắng. Gặp trên iPhone 17 Pro Max sau khi cuộn xuống cuối danh sách, và trên iPhone SE ở cỡ chữ lớn nhất. Tab Báo cáo và Ngân sách tránh được nhờ `.padding(.top, 8)`.
+  - Cần kiểm tra, chưa thấy lỗi: tab Ví, tên ví có bị mất chỗ khi số dư dài 15 chữ số ở cỡ chữ thường lớn nhất trên iOS 18 không (tab Ngân sách đã gặp và đã sửa).
 - **Xong khi:** checklist đạt, mọi case có kết quả trên cả 7 máy, CI xanh.
 
 ## 4. Quy ước kỹ thuật (bổ sung cho tuần 1)
