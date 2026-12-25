@@ -21,7 +21,11 @@ struct LedgerTabBar: View {
                         Text(verbatim: tab.title)
                             .font(.caption2.weight(isSelected ? .semibold : .regular))
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            // "Transactions" is the longest. It needs this with Display Zoom, where
+                            // the screen is 320 points wide.
+                            .minimumScaleFactor(0.65)
+                            // Keeps it inside the round ends of the white capsule.
+                            .padding(.horizontal, 4)
                     }
                     .foregroundStyle(isSelected ? Theme.onLight : Theme.onHeader)
                     .frame(maxWidth: .infinity)
@@ -42,10 +46,10 @@ struct LedgerTabBar: View {
         }
         .padding(4)
         .background(Capsule().fill(Theme.tabBar))
-        // Like the system bar: its labels hardly grow, and at accessibility sizes a long press
-        // shows them large instead. With a larger limit "Transactions" is cut off next to four
-        // other tabs.
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        // Like the system bar: its labels do not grow, and at accessibility sizes a long press
+        // shows them large instead. Next to four other tabs "Transactions" has no room to grow, and
+        // it would look much smaller than the other labels.
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
         .accessibilityElement(children: .contain)

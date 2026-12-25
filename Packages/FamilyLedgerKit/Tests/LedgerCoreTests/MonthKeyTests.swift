@@ -13,6 +13,14 @@ struct MonthKeyTests {
         #expect(MonthKey(year: 2026, month: 13) == nil)
     }
 
+    @Test func readsOnlyTheStoredForm() {
+        #expect(MonthKey(rawValue: "2026-12") == MonthKey(year: 2026, month: 12))
+        #expect(MonthKey(rawValue: "2027-01")?.rawValue == "2027-01")
+        for invalid in ["2026-13", "2026-00", "2026-1", "26-12", "2026/12", "2026-12-01", " 2026-12", "2026-12\n", "+026-12", "٢٠٢٦-١٢", ""] {
+            #expect(MonthKey(rawValue: invalid) == nil, "\(invalid)")
+        }
+    }
+
     @Test func fromDateUsesCalendarTimeZone() {
         // 31 Dec 2026, 20:00 UTC is already 1 Jan 2027 in Vietnam (UTC+7).
         let date = Date(timeIntervalSince1970: 1_798_747_200)

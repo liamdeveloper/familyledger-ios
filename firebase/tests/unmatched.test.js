@@ -23,7 +23,7 @@ describe('paths no rule names are denied, even for the owner', () => {
   }
 
   // A collection group query would read the wallets of every household.
-  for (const name of ['wallets', 'categories', 'transactions']) {
+  for (const name of ['wallets', 'categories', 'transactions', 'budgets']) {
     test(`denied: collection group ${name}`, () => assertFails(getDocs(collectionGroup(db.owner, name))));
   }
 

@@ -148,3 +148,29 @@ extension LedgerTransaction {
         ]
     }
 }
+
+extension Budget {
+    private typealias Field = FirestorePath.BudgetField
+
+    /// Goes by the fields: the security rules make sure that the document ID fits them.
+    init(_ document: FirestoreDocument) throws {
+        self.init(
+            categoryId: Category.ID(rawValue: try document.string(Field.categoryId)),
+            month: try document.month(Field.monthKey),
+            limit: try document.money(Field.limit),
+            isRemoved: try document.bool(Field.isRemoved),
+            updatedAt: try document.date(Field.updatedAt)
+        )
+    }
+
+    /// Every field, to be written with merge: saving creates the document or changes it.
+    var firestoreData: [String: Any] {
+        [
+            Field.categoryId: categoryId.rawValue,
+            Field.monthKey: month.rawValue,
+            Field.limit: limit.minorUnits,
+            Field.isRemoved: isRemoved,
+            Field.updatedAt: updatedAt,
+        ]
+    }
+}

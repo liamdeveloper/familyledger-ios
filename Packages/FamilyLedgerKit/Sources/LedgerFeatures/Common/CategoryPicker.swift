@@ -4,6 +4,8 @@ import SwiftUI
 /// Chooses a category, with children indented under their parent. Pushed from a form.
 struct CategoryPicker: View {
     let groups: [CategoryTree.Group]
+    /// Cannot be chosen; a disabled button is dimmed. Leaving them out would show their children without a parent.
+    var unavailable: Set<LedgerCore.Category.ID> = []
     @Binding var selection: LedgerCore.Category.ID?
     @Environment(\.dismiss) private var dismiss
 
@@ -41,6 +43,7 @@ struct CategoryPicker: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(unavailable.contains(category.id))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .ledgerRow()
     }

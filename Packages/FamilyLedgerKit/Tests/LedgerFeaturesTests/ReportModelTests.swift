@@ -23,7 +23,8 @@ struct ReportModelTests {
             repositories: LedgerRepositories(
                 wallets: repositories.wallets,
                 categories: categories ?? repositories.categories,
-                transactions: transactions ?? repositories.transactions
+                transactions: transactions ?? repositories.transactions,
+                budgets: repositories.budgets
             ),
             calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
         )

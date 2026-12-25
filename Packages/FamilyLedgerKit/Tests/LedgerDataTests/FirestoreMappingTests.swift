@@ -31,6 +31,10 @@ struct FirestoreMappingTests {
         ]
     }
 
+    var budgetFields: [String: Any] {
+        ["categoryId": "food", "monthKey": "2027-01", "limit": Int64(2_000), "isRemoved": true, "updatedAt": date]
+    }
+
     private func document(_ id: String, _ fields: [String: Any]) -> FirestoreDocument {
         FirestoreDocument(id: id, path: "test/\(id)", fields: fields)
     }
@@ -100,7 +104,41 @@ struct FirestoreMappingTests {
         }
     }
 
+    @Test func readsBudgetAndIgnoresUnknownFields() throws {
+        let budget = try Budget(document("food_2027-01", budgetFields.merging(["alertPercent": 80]) { $1 }))
+        let january = try #require(MonthKey(year: 2027, month: 1))
+        #expect(budget == Budget(
+            categoryId: .init(rawValue: "food"), month: january, limit: 2_000, isRemoved: true, updatedAt: date.dateValue()
+        ))
+        #expect(budget.id.rawValue == "food_2027-01")
+    }
+
+    @Test(arguments: ["categoryId", "monthKey", "limit", "isRemoved", "updatedAt"])
+    func missingBudgetFieldIsReported(field: String) {
+        var fields = budgetFields
+        fields[field] = nil
+        #expect(throws: LedgerDataError.invalidDocument(path: "test/b", field: field)) {
+            try Budget(document("b", fields))
+        }
+    }
+
+    @Test func invalidBudgetMonthIsReported() {
+        #expect(throws: LedgerDataError.invalidDocument(path: "test/b", field: "monthKey")) {
+            try Budget(document("b", budgetFields.merging(["monthKey": "2027-1"]) { $1 }))
+        }
+    }
+
     // MARK: Writing
+
+    @Test func budgetWritesEveryField() throws {
+        let data = try Budget(document("food_2027-01", budgetFields)).firestoreData
+        #expect(Set(data.keys) == Set(budgetFields.keys))
+        #expect(data["categoryId"] as? String == "food")
+        #expect(data["monthKey"] as? String == "2027-01")
+        #expect(data["limit"] as? Int64 == 2_000)
+        #expect(data["isRemoved"] as? Bool == true)
+        #expect(data["updatedAt"] as? Date == date.dateValue())
+    }
 
     @Test func newWalletAlwaysStartsWithZeroTotal() throws {
         let data = try Wallet(document("cash", walletFields)).firestoreData

@@ -39,8 +39,7 @@ struct TransactionListView: View {
                 }
             }
             .ledgerList()
-            // Lets the last row scroll clear of the add button.
-            .contentMargins(.bottom, 88, for: .scrollContent)
+            .contentMargins(.bottom, FloatingAddButton.listMargin, for: .scrollContent)
             .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $model.writeFailed) {}
             .alert(editorDataFailureTitle, isPresented: $isShowingEditorDataFailure) {
                 Button {
@@ -100,22 +99,8 @@ struct TransactionListView: View {
     }
 
     private var addButton: some View {
-        Button {
-            openEditor(.create)
-        } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(Theme.onLight)
-                .frame(width: 58, height: 58)
-                .background(Circle().fill(Theme.accent))
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!model.canOpenEditor && !model.editorDataFailed)
-        .shadow(color: .black.opacity(0.3), radius: 8, y: 6)
-        .accessibilityLabel(Text("Add Transaction", bundle: .module))
-        .padding(.trailing, 20)
-        .padding(.bottom, 16)
+        FloatingAddButton(title: Text("Add Transaction", bundle: .module)) { openEditor(.create) }
+            .disabled(!model.canOpenEditor && !model.editorDataFailed)
     }
 
     @ViewBuilder

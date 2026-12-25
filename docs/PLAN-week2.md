@@ -26,8 +26,12 @@ Trạng thái: duyệt lần đầu 18/12/2026; chia lại task ngày 23/12; **s
 - Trong báo cáo, tiền ghi thẳng vào danh mục cha là một dòng riêng "No Subcategory" ở cuối các con; dòng con chỉ hiện số tiền, không có phần trăm.
 - Mỗi tab (Giao dịch, Báo cáo, Ngân sách) giữ tháng đang xem riêng.
 
+**User chốt 25/12 (khi lập plan T16):**
+- Đặt được ngân sách cho danh mục cha, cho con, hoặc cả hai; một khoản chi ở con tính vào cả hai. Hai hạn mức độc lập, app không so chúng với nhau.
+- Sửa hoặc bỏ ngân sách ở một tháng khi tháng sau đó đã có thay đổi riêng: thay đổi của tháng sau giữ nguyên, form ghi rõ khoảng tháng áp dụng.
+- Danh sách thụt danh mục con vào dưới cha. Chỉ con có ngân sách thì cha vẫn hiện, ghi "No limit".
+
 **Thêm ngày 23/12, chờ user chốt:**
-- Đặt được ngân sách cho danh mục cha, cho con, hoặc cả hai; một khoản chi ở con tính vào cả hai.
 - **Dừng quy tắc là dừng hẳn**, có hỏi lại, muốn chạy tiếp thì tạo quy tắc mới. Nếu cho bật lại, app sẽ ghi bù mọi kỳ trong lúc dừng.
 - **Ngày bắt đầu từ hôm nay trở đi**, để tạo quy tắc không ghi ngay một loạt giao dịch cũ.
 - Ví hoặc danh mục của quy tắc bị ẩn thì vẫn ghi tiếp; ẩn chỉ là không hiện để chọn.
@@ -83,7 +87,7 @@ Ba lớp, lớp sau bắt cái lớp trước bỏ sót:
 
 ## 3. Các task
 
-**Tiến độ:** T11 đã merge vào `develop` (PR #2); test case kiểm tay đạt trên 4 máy, còn iPhone 17 Pro Max (26), iPhone 18 Pro Max (27) và iPhone Duo (gồm ICO-15) user chuyển sang T23. T12 (PR #4) và phần sửa danh mục cha trong form danh mục (PR #5) đã merge vào `develop`. T13 (PR #6) đã merge vào `develop`: `scripts/test-rules.sh`, test cho mọi rule và hai thay đổi rules (`parentId` phải là chuỗi, chỉ xoá giao dịch khi còn tồn tại; user đã publish 23/12); case RUL-01…13 đạt trên 3 máy (iOS 18, 26, 27), màn hình lớn và Duo để T23. T14 tách làm hai PR (user chọn 23/12). T14a (PR #7) đã merge vào `develop`: tab Báo cáo với tổng thu, chi, chênh lệch; case REP-01…18 chạy trên 3 máy (REP-13 chỉ có test tự động), REP-19 để T23. T14b (PR #8) đã merge vào `develop`: `MonthlyReport` và vector `monthly-report.json`, chuyển chi/thu, biểu đồ tròn, danh sách danh mục mở được danh mục con; kèm test cho guard dữ liệu đến muộn của T14a và chạy lại LCH-07; case REP-20…39 đạt trên 3 máy thường và iPhone 18 Pro Max (27), REP-40 để T23. Để riêng, chưa làm: báo lỗi khi luồng dữ liệu hỏng sau khi số đã hiện (tab Báo cáo và Giao dịch). Lỗi có từ trước, tìm thấy và sửa 24/12 trên nhánh `fix/status-bar-ios27`: trên iOS 27.2 thanh trạng thái có lúc chuyển đen trên nền xanh; case STB-01…09 đạt trên iPhone 16 (18), iPhone 17 (26, 27) và iPhone 18 Pro Max (27), các máy còn lại và Duo (STB-10) để T23 (PR #10, đã merge vào `develop`). T15 xong trên nhánh `feature/T15-daily-chart`, chờ user review và merge: tổng theo ngày trong `MonthlyReport`, vector `days` trong `monthly-report.json`, biểu đồ cột trên biểu đồ tròn; case REP-41…53 đạt trên iPhone 16 (18), iPhone 17 (26) và iPhone 18 Pro Max (27), các máy còn lại và Duo (REP-54) để T23. Tiếp theo: T16. Tuần 1, giao diện mới, danh mục hai cấp và các lỗi tìm thấy khi review đã vào `main` qua PR #1 (23/12). Sprint 2 bắt đầu 23/12.
+**Tiến độ:** T11 đã merge vào `develop` (PR #2); test case kiểm tay đạt trên 4 máy, còn iPhone 17 Pro Max (26), iPhone 18 Pro Max (27) và iPhone Duo (gồm ICO-15) user chuyển sang T23. T12 (PR #4) và phần sửa danh mục cha trong form danh mục (PR #5) đã merge vào `develop`. T13 (PR #6) đã merge vào `develop`: `scripts/test-rules.sh`, test cho mọi rule và hai thay đổi rules (`parentId` phải là chuỗi, chỉ xoá giao dịch khi còn tồn tại; user đã publish 23/12); case RUL-01…13 đạt trên 3 máy (iOS 18, 26, 27), màn hình lớn và Duo để T23. T14 tách làm hai PR (user chọn 23/12). T14a (PR #7) đã merge vào `develop`: tab Báo cáo với tổng thu, chi, chênh lệch; case REP-01…18 chạy trên 3 máy (REP-13 chỉ có test tự động), REP-19 để T23. T14b (PR #8) đã merge vào `develop`: `MonthlyReport` và vector `monthly-report.json`, chuyển chi/thu, biểu đồ tròn, danh sách danh mục mở được danh mục con; kèm test cho guard dữ liệu đến muộn của T14a và chạy lại LCH-07; case REP-20…39 đạt trên 3 máy thường và iPhone 18 Pro Max (27), REP-40 để T23. Để riêng, chưa làm: báo lỗi khi luồng dữ liệu hỏng sau khi số đã hiện (tab Báo cáo và Giao dịch). Lỗi có từ trước, tìm thấy và sửa 24/12 trên nhánh `fix/status-bar-ios27`: trên iOS 27.2 thanh trạng thái có lúc chuyển đen trên nền xanh; case STB-01…09 đạt trên iPhone 16 (18), iPhone 17 (26, 27) và iPhone 18 Pro Max (27), các máy còn lại và Duo (STB-10) để T23 (PR #10, đã merge vào `develop`). T15 (PR #11) đã merge vào `develop`: tổng theo ngày trong `MonthlyReport`, vector `days` trong `monthly-report.json`, biểu đồ cột trên biểu đồ tròn; case REP-41…53 đạt trên iPhone 16 (18), iPhone 17 (26) và iPhone 18 Pro Max (27), các máy còn lại và Duo (REP-54) để T23. T16 tách làm hai PR (user chọn 25/12). T16a xong trên nhánh `feature/T16a-budgets`, chờ user review và merge: `Budget`, `BudgetResolver` với vector `budget-limits.json`, rules `budgets` (user đã publish 25/12), tab Ngân sách và form thêm; nút + và dòng form của tab Giao dịch chuyển sang `Common/`; nhãn trên thanh tab giữ cỡ mặc định vì năm tab không còn chỗ. Case BUD-01…19 và 21 đạt trên iPhone 16 (18), iPhone 17 Pro Max (26) và iPhone 17 (27), BUD-20 trên iPhone SE; các máy còn lại và Duo (BUD-22) để T23. Tiếp theo: T16b (sửa, bỏ, đặt lại), tạo nhánh sau khi T16a merge. Tuần 1, giao diện mới, danh mục hai cấp và các lỗi tìm thấy khi review đã vào `main` qua PR #1 (23/12). Sprint 2 bắt đầu 23/12.
 
 **Cách chia:** mỗi task là **một màn hình hoặc một tính năng trọn vẹn** (logic, Firestore, rules, giao diện, test đi cùng nhau), xong là thử được ngay trên simulator. T11–T13 là phần nền, không có màn hình mới. Số task cũ (bản 18/12) không còn đúng: số nào cũng tra theo bảng này.
 
@@ -95,8 +99,9 @@ Ba lớp, lớp sau bắt cái lớp trước bỏ sót:
 | Báo cáo | T14a Tab Báo cáo: tổng thu, chi của tháng | Tab mới | Vừa | T12 |
 | | T14b Báo cáo theo danh mục | Biểu đồ tròn, danh sách | Lớn | T14a |
 | | T15 Biểu đồ theo ngày | Thêm một biểu đồ | Nhỏ | T14b |
-| Ngân sách | T16 Đặt ngân sách | Tab mới, form | Lớn | T13, T14b |
-| | T17 Tiến độ ngân sách | Thanh màu, badge | Vừa | T16 |
+| Ngân sách | T16a Đặt ngân sách | Tab mới, form thêm | Lớn | T13, T14b |
+| | T16b Sửa và bỏ ngân sách | Form sửa | Vừa | T16a |
+| | T17 Tiến độ ngân sách | Thanh màu, badge | Vừa | T16b |
 | | T18 Thông báo vượt ngân sách | Thông báo máy | Vừa | T17 |
 | Định kỳ | T19 Màn hình quy tắc định kỳ | Danh sách, form trong Cài đặt | Lớn | T13 |
 | | T20 Tự ghi giao dịch tới hạn | Giao dịch tự xuất hiện | Vừa | T19 |
@@ -197,6 +202,7 @@ Xong mỗi nhóm thì có thể mở PR `develop` → `main`. Task sau cần tas
 ### Ngân sách
 
 #### T16. Đặt ngân sách
+- **Tách hai PR** (user chọn 25/12, vì ước khoảng 1.350 dòng): **T16a** là dữ liệu, rules, tab và form thêm; **T16b** là sửa, bỏ, đặt lại. Cả hai chạy trên cùng ba máy ở mục 3b.
 - **Làm:**
   - `Budget`, `BudgetResolver` (hạn mức của tháng M là document mới nhất ≤ M), `BudgetRepository` với bản giả và bản Firestore, thêm vào `LedgerRepositories`; rules `budgets` kèm test.
   - Tab Ngân sách theo tháng: danh sách danh mục và hạn mức; form thêm, sửa, bỏ "từ tháng này trở đi". Chỉ danh mục chi, chọn được cả cha lẫn con (dùng lại `CategoryPicker`). Chưa có số đã chi.
@@ -301,7 +307,7 @@ T12 đưa hết bảng này vào `docs/DATA-CONTRACT.md`. Phần về Kotlin là
 
 ## 5. Bạn cần làm trước
 
-1. **Chốt các điểm "Thêm ngày 23/12"** ở mục 1. Điểm cha–con đã chốt; ngân sách cho cả cha lẫn con cần trước T16, các điểm về quy tắc định kỳ cần trước T19.
+1. **Chốt các điểm "Thêm ngày 23/12"** ở mục 1. Các điểm về ngân sách đã chốt 25/12; các điểm về quy tắc định kỳ cần trước T19.
 2. ~~**Node mới + Firebase CLI**~~: đã cài 23/12 (Node 26, `firebase-tools` 16.0.1, Java 25).
 3. **Xoá dữ liệu thử trên project dev** khi review T11 (Claude chỉ cách).
 4. **Publish rules** sau T13, T16, T19 và T21 (Claude báo khi tới lúc), bằng Firebase CLI hoặc dán trên console.

@@ -15,6 +15,7 @@ Words used below: **rules** are the security rules in [`firebase/firestore.rules
 | `households/{householdId}/wallets/{walletId}` | Wallet |
 | `households/{householdId}/categories/{categoryId}` | Category |
 | `households/{householdId}/transactions/{transactionId}` | Transaction |
+| `households/{householdId}/budgets/{categoryId}_{monthKey}` | Change of a category's budget |
 
 All user data lives under a household, even with one member. `users/{uid}` only says which household to open.
 
@@ -22,7 +23,8 @@ All user data lives under a household, even with one member. `users/{uid}` only 
 
 - IDs are opaque strings, compared exactly and **case-sensitive**. Never change the case of an ID, and never assume a format when reading one.
 - New households, wallets, categories and transactions get a random UUID made on the device, so creating works offline. iOS writes it in upper case (`UUID().uuidString`).
-- The ID is only the document name. It is not repeated as a field.
+- **Budgets have a fixed ID** instead: the category ID as it is, an underscore, and the month, for example `7B0C1F52-3C1D-4E0B-9C5A-0D6E1F2A3B4C_2026-12`. Two devices that set the same budget write the same document. Rules: the ID must fit the fields `categoryId` and `monthKey`.
+- The ID is only the document name. It is not repeated as a field; a budget stores its two parts.
 
 ## Types
 
@@ -106,11 +108,26 @@ The balance is `initialBalance + transactionsTotal`. It is computed, not stored.
 | `createdAt` | timestamp | create | Rules: cannot change |
 | `updatedAt` | timestamp | edit | Device time of the last write |
 
+### `budgets/{categoryId}_{monthKey}`
+
+Every write contains all of these fields, see [Writing](#writing).
+
+| Field | Type | Written | Meaning |
+|---|---|---|---|
+| `categoryId` | string | every write | App: an existing category of the kind `expense`, at the top level or a child. Rules: part of the ID, so it cannot change |
+| `monthKey` | month | every write | The first month the budget applies to, chosen by the user. Rules: part of the ID, so it cannot change |
+| `limit` | money | every write | What may be spent per month. Rules: always greater than 0, also when removed |
+| `isRemoved` | boolean | every write | `true`: no budget from this month on. `limit` then keeps the limit that ended |
+| `updatedAt` | timestamp | every write | Device time of the last write |
+
+What the documents mean together is in [Budget limits](#budget-limits).
+
 ## Reading
 
 - Ignore fields you do not know: a newer app may have added them.
 - iOS leaves out a document with a missing required field, a wrong type or an unknown `kind`, and logs it. The rest of the list still shows. A skipped transaction is missing from the month's totals but still counts in the wallet balance.
-- `monthKey` is only used in queries. A transaction without it never appears.
+- `monthKey` of a transaction is only used in queries. A transaction without it never appears.
+- Budgets: read the whole collection. The budget of a month can be years old, so do not filter by month.
 - Transactions of a month: `monthKey == "2026-12"`, ordered by `date` descending. This needs the index in [`firebase/firestore.indexes.json`](../firebase/firestore.indexes.json). Equal dates are then sorted on the device by `createdAt` descending, then by ID descending.
 - A listener opened right after creating the household can be denied once; see [DECISIONS.md](DECISIONS.md#the-first-listener-can-be-denied).
 
@@ -118,10 +135,10 @@ The balance is `initialBalance + transactionsTotal`. It is computed, not stored.
 
 1. **One `WriteBatch` per user action**, and never a Firestore transaction, which fails offline. Apply it locally and do not wait for the server before updating the screen. If the server rejects the batch, Firestore undoes all of it.
 2. **Leave a missing value out. Never write `null`.** The rules reject `null` in every field they check, also in the optional `parentId`, and with it the whole batch.
-3. **Create with `set`, edit with `update`.** An `update` keeps the fields a newer app added, and it cannot bring a deleted document back. Never `set` an existing document.
+3. **Create with `set`, edit with `update`.** An `update` keeps the fields a newer app added, and it cannot bring a deleted document back. Never `set` an existing document. **Budgets are the exception:** always `set` with merge, with every field. The device may not know that another one has created the document already; merge works in both cases and also keeps the fields a newer app added.
 4. **An edit writes only editable fields.** Never `create` fields or `transactionsTotal`. In particular, do not write back a `createdAt` that was read: it can differ by 1µs, and the rules reject that.
 5. **Remove an optional field** with `FieldValue.delete()`. Leaving it out of an `update` keeps the old value.
-6. Wallets, categories, households and users are never deleted (rules). Wallets and categories are hidden with `isArchived`. Transactions are deleted, and only while they exist: the rules reject deleting one that is already gone, and with it the whole batch.
+6. Wallets, categories, budgets, households and users are never deleted (rules). Wallets and categories are hidden with `isArchived`, budgets end with `isRemoved`. Transactions are deleted, and only while they exist: the rules reject deleting one that is already gone, and with it the whole batch.
 
 What iOS does today: an edit writes **all** editable fields of the document, changed or not, with `monthKey` as the only exception. When two devices edit different fields of one document while offline, the later write therefore also restores the older value of the other field. Writing only the changed fields is allowed and is better.
 
@@ -188,6 +205,18 @@ Nothing is stored for reports. Each app reads the transactions of a `monthKey` a
 
 The exact results are in [`monthly-report.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/monthly-report.json). How a chart combines small entries is up to each app.
 
+## Budget limits
+
+A budget applies from its month on, until the category has a newer one. Changing or removing it in February therefore does not change December and January.
+
+- The limit of a category in a month comes from the budget with the **latest `monthKey` that is that month or earlier**. There is no limit if it has `isRemoved: true`, or if there is no such budget. Month keys can be compared as strings.
+- To set or change a limit from a month on, write the budget of that month. To remove it from a month on, write the budget of that month with `isRemoved: true` and the limit that applied until then.
+- A budget of a later month stays as it is: a limit set for December ends where February has its own. Tell the user which months change.
+- A parent and its children can each have a limit. They are independent, and an expense in a child counts for both, by the [category levels](#category-levels) of today.
+- App: only expense categories have budgets. A hidden category keeps its budget but is not offered for a new one.
+
+The exact results are in [`budget-limits.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/budget-limits.json).
+
 ## Icon codes
 
 `icon` holds a neutral code, never the name of a platform's image. Each app maps codes to its own images. The list is `IconCode` in [`IconCode.swift`](../Packages/FamilyLedgerKit/Sources/LedgerCore/Models/IconCode.swift):
@@ -215,15 +244,15 @@ While the app has no real users, breaking changes are allowed and old test data 
 |---|---|---|
 | Money | If Kotlin writes a `Double`, the rules reject it | `Long` ↔ `Int64`; at most 15 digits, the same limit in both apps |
 | Missing values | Swift leaves the field out, Kotlin tends to write `null`; the rules treat `null` as a wrong type and reject the whole batch, also for the optional `parentId` | No value means **no field**, never `null` (`parentId`; *planned:* `endDay`, `lastOccurrence`, `recurringRuleId`) |
-| `isArchived`, `isDefault` (*planned:* `isRemoved`) | Firestore on Kotlin names fields after getters, so it may store `archived` | Take field names from this contract and declare them explicitly in Kotlin; do not let them be derived |
-| Editing a document | An app that overwrites the whole document deletes fields the other app added | Write only the fields being edited (`update`). *Planned:* where a write has to create or edit, use `set` with merge |
+| `isArchived`, `isDefault`, `isRemoved` | Firestore on Kotlin names fields after getters, so it may store `archived` | Take field names from this contract and declare them explicitly in Kotlin; do not let them be derived |
+| Editing a document | An app that overwrites the whole document deletes fields the other app added | Write only the fields being edited (`update`). A budget write has to create or edit: use `set` with merge |
 | `monthKey` (*planned:* day keys) | Formatting in the device's language can give digits other than 0–9, or a Buddhist year | Gregorian calendar, ASCII digits, fixed format, time zone of the device when writing; `monthKey` is rewritten only when the date changes |
 | Moments in time | Swift's `Date` rounds differently from Kotlin's `Timestamp` | Never write `createdAt` again; never compare times from two devices for equality |
 | IDs | Swift makes upper-case UUIDs, Kotlin lower-case ones | IDs are verbatim, case-sensitive strings; never change their case, also when joining them into another ID |
 | Enums | An old app that meets an unknown value skips the whole document, which makes totals wrong | Add a value only when both apps can read it |
 | Icons and colors | SF Symbol names mean nothing on Android | Neutral codes, colors as `#RRGGBB` |
 | Default wallets and categories | Each app could create a different set for a new household | One set, in `household-defaults.json`; a Swift test compares `HouseholdDefaults` with it |
-| Calculations | Totals of a parent category, order of equal totals, percentages that add up to 100. *Planned:* 31 January → 28 February, the budget limit of a month | JSON test vectors that both apps run |
+| Calculations | Totals of a parent category, order of equal totals, percentages that add up to 100, the budget limit of a month. *Planned:* 31 January → 28 February | JSON test vectors that both apps run |
 
 ## Test vectors
 
@@ -236,5 +265,6 @@ JSON files in [`Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/`](../Pac
 | `category-tree.json` | Parents, hidden categories, and the groups shown in lists and pickers |
 | `household-defaults.json` | What a new household starts with |
 | `monthly-report.json` | Totals of a month, by category, with percentages |
+| `budget-limits.json` | The limits of a month, and the ID of a budget document |
 
 Format: plain JSON. Amounts are integers and need a 64-bit type. Instants are ISO 8601 in UTC with whole seconds, and time zones are IANA names. A missing value is left out, as in Firestore: `old`, `new`, `parentId` and `keptId` are optional, and in `monthly-report.json` the entry for categories that do not exist has no `id`. The order inside `visibleGroups`, `hiddenGroups`, `expenseEntries`, `incomeEntries` and their `children` matters; the order of `hidden` and of object keys does not.

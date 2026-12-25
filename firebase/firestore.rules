@@ -70,6 +70,7 @@ service cloud.firestore {
       // could create the household again and read what was left.
 
       // Wallets and categories have no delete either: they are archived with `isArchived`.
+      // Neither do budgets: past months still need them.
       match /wallets/{walletId} {
         function isValidWallet(data) {
           return data.name is string
@@ -134,6 +135,23 @@ service cloud.firestore {
         // transaction would then undo its amount in the wallet again; this rejects that whole batch.
         allow delete: if isMemberAfterWrite(householdId)
           && resource != null;
+      }
+
+      match /budgets/{budgetId} {
+        // The fixed ID makes two devices that set the same budget write the same document.
+        function isValidBudget(data) {
+          return data.categoryId is string
+            && data.monthKey.matches('[0-9]{4}-(0[1-9]|1[0-2])')
+            && budgetId == data.categoryId + '_' + data.monthKey
+            && data.limit is int
+            && data.limit > 0
+            && data.isRemoved is bool
+            && data.updatedAt is timestamp;
+        }
+
+        allow read: if isMember(householdId);
+        allow create, update: if isMemberAfterWrite(householdId)
+          && isValidBudget(request.resource.data);
       }
     }
   }

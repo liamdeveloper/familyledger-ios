@@ -42,13 +42,25 @@ public struct InMemoryTransactionRepository: TransactionRepository {
     public func delete(_ transaction: LedgerTransaction) throws { try store.deleteTransaction(transaction) }
 }
 
+public struct InMemoryBudgetRepository: BudgetRepository {
+    private let store: InMemoryLedgerStore
+
+    public init(store: InMemoryLedgerStore) {
+        self.store = store
+    }
+
+    public func budgets() -> AsyncThrowingStream<[Budget], any Error> { store.budgetStream() }
+    public func save(_ budget: Budget) throws { try store.saveBudget(budget) }
+}
+
 extension LedgerRepositories {
     /// Fakes that share `store`, so transaction writes are reflected in wallet balances.
     public static func inMemory(store: InMemoryLedgerStore = InMemoryLedgerStore()) -> LedgerRepositories {
         LedgerRepositories(
             wallets: InMemoryWalletRepository(store: store),
             categories: InMemoryCategoryRepository(store: store),
-            transactions: InMemoryTransactionRepository(store: store)
+            transactions: InMemoryTransactionRepository(store: store),
+            budgets: InMemoryBudgetRepository(store: store)
         )
     }
 }

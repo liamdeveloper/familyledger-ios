@@ -26,6 +26,11 @@ struct FirestoreDocument {
         return kind
     }
 
+    func month(_ field: String) throws -> MonthKey {
+        guard let month = MonthKey(rawValue: try string(field)) else { throw invalid(field) }
+        return month
+    }
+
     private func value<Value>(_ field: String) throws -> Value {
         guard let value = fields[field] as? Value else { throw invalid(field) }
         return value
