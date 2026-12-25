@@ -36,13 +36,6 @@ struct MonthBar: ToolbarContent {
     }
 }
 
-extension MonthKey {
-    /// Noon on the first day of the month, for formatting the month's name.
-    func firstDay(in calendar: Calendar) -> Date {
-        calendar.date(from: DateComponents(year: year, month: month, day: 1, hour: 12)) ?? .distantPast
-    }
-}
-
 extension View {
     /// Runs `action` when the user comes to this screen, from another tab or from outside the app.
     func onReturn(perform action: @escaping () -> Void) -> some View {

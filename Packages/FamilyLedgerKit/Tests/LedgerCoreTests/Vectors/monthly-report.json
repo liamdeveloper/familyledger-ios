@@ -1,5 +1,5 @@
 {
-  "description": "Totals of a month, overall and by category. Entries are the top-level categories, largest first; equal totals keep the order of categories, and an entry without an id (categories that do not exist) comes after them. total includes the children, direct does not. children: only those with transactions, in the same order. percent: whole numbers that add up to exactly 100 (largest remainder method, the first of equal remainders wins). Money stops at the limits of a 64-bit integer; percentages need more than 64 bits on the way.",
+  "description": "Totals of a month, overall and by category. Entries are the top-level categories, largest first; equal totals keep the order of categories, and an entry without an id (categories that do not exist) comes after them. total includes the children, direct does not. children: only those with transactions, in the same order. percent: whole numbers that add up to exactly 100 (largest remainder method, the first of equal remainders wins). Money stops at the limits of a 64-bit integer; percentages need more than 64 bits on the way. days: the same transactions by day of the month in timeZone; year and month are the stored monthKey. A date before the month counts on its first day, a date after it on its last day. expected lists only the days that are not 0; dayCount is the number of days shown.",
   "cases": [
     {
       "name": "empty month",
@@ -251,6 +251,98 @@
         ],
         "incomeEntries": []
       }
+    }
+  ],
+  "days": [
+    {
+      "name": "empty month of 28 days",
+      "year": 2027, "month": 2, "timeZone": "Asia/Ho_Chi_Minh",
+      "transactions": [],
+      "expected": {"dayCount": 28, "expense": {}, "income": {}}
+    },
+    {
+      "name": "29 February",
+      "year": 2028, "month": 2, "timeZone": "Asia/Ho_Chi_Minh",
+      "transactions": [
+        {"kind": "expense", "instant": "2028-02-29T05:00:00Z", "amount": 10000}
+      ],
+      "expected": {"dayCount": 29, "expense": {"29": 10000}, "income": {}}
+    },
+    {
+      "name": "last day of a month of 30 days",
+      "year": 2026, "month": 11, "timeZone": "Asia/Ho_Chi_Minh",
+      "transactions": [
+        {"kind": "expense", "instant": "2026-11-30T16:59:59Z", "amount": 10000}
+      ],
+      "expected": {"dayCount": 30, "expense": {"30": 10000}, "income": {}}
+    },
+    {
+      "name": "a day is added up, by the kind of the transaction",
+      "year": 2026, "month": 12, "timeZone": "Asia/Ho_Chi_Minh",
+      "transactions": [
+        {"kind": "expense", "instant": "2026-12-14T03:00:00Z", "amount": 30000},
+        {"kind": "expense", "instant": "2026-12-14T12:00:00Z", "amount": 20000},
+        {"kind": "income", "instant": "2026-12-14T12:00:00Z", "amount": 500000},
+        {"kind": "expense", "instant": "2026-12-31T05:00:00Z", "amount": 70000}
+      ],
+      "expected": {"dayCount": 31, "expense": {"14": 50000, "31": 70000}, "income": {"14": 500000}}
+    },
+    {
+      "name": "days begin and end in the time zone, not in UTC",
+      "year": 2026, "month": 12, "timeZone": "Asia/Ho_Chi_Minh",
+      "transactions": [
+        {"kind": "expense", "instant": "2026-11-30T17:00:00Z", "amount": 1},
+        {"kind": "expense", "instant": "2026-12-14T16:59:59Z", "amount": 20},
+        {"kind": "expense", "instant": "2026-12-14T17:00:00Z", "amount": 300},
+        {"kind": "expense", "instant": "2026-12-31T16:59:59Z", "amount": 4000}
+      ],
+      "expected": {"dayCount": 31, "expense": {"1": 1, "14": 20, "15": 300, "31": 4000}, "income": {}}
+    },
+    {
+      "name": "a day of 25 hours, daylight saving time",
+      "year": 2026, "month": 11, "timeZone": "America/New_York",
+      "transactions": [
+        {"kind": "expense", "instant": "2026-11-01T04:00:00Z", "amount": 1},
+        {"kind": "expense", "instant": "2026-11-02T04:59:59Z", "amount": 20},
+        {"kind": "expense", "instant": "2026-11-02T05:00:00Z", "amount": 300}
+      ],
+      "expected": {"dayCount": 30, "expense": {"1": 21, "2": 300}, "income": {}}
+    },
+    {
+      "name": "recorded in Vietnam, read in New York: the date is in the month before",
+      "year": 2026, "month": 12, "timeZone": "America/New_York",
+      "transactions": [
+        {"kind": "expense", "instant": "2026-11-30T17:30:00Z", "amount": 30000},
+        {"kind": "income", "instant": "2026-11-30T18:00:00Z", "amount": 40000},
+        {"kind": "expense", "instant": "2026-12-01T17:00:00Z", "amount": 5000}
+      ],
+      "expected": {"dayCount": 31, "expense": {"1": 35000}, "income": {"1": 40000}}
+    },
+    {
+      "name": "recorded in New York, read in Vietnam: the date is in the month after",
+      "year": 2026, "month": 11, "timeZone": "Asia/Ho_Chi_Minh",
+      "transactions": [
+        {"kind": "expense", "instant": "2026-12-01T01:00:00Z", "amount": 30000},
+        {"kind": "income", "instant": "2026-12-01T02:00:00Z", "amount": 40000},
+        {"kind": "expense", "instant": "2026-11-30T03:00:00Z", "amount": 5000}
+      ],
+      "expected": {"dayCount": 30, "expense": {"30": 35000}, "income": {"30": 40000}}
+    },
+    {
+      "name": "the month before is in another year",
+      "year": 2027, "month": 1, "timeZone": "America/New_York",
+      "transactions": [
+        {"kind": "expense", "instant": "2026-12-31T17:30:00Z", "amount": 30000}
+      ],
+      "expected": {"dayCount": 31, "expense": {"1": 30000}, "income": {}}
+    },
+    {
+      "name": "the month after is in another year",
+      "year": 2026, "month": 12, "timeZone": "Asia/Ho_Chi_Minh",
+      "transactions": [
+        {"kind": "expense", "instant": "2027-01-01T01:00:00Z", "amount": 30000}
+      ],
+      "expected": {"dayCount": 31, "expense": {"31": 30000}, "income": {}}
     }
   ]
 }

@@ -5,6 +5,7 @@ import Testing
 struct MonthlyReportVectorTests {
     struct File: Decodable {
         let cases: [Case]
+        let days: [DaysCase]
     }
 
     struct Case: Decodable, Sendable, CustomTestStringConvertible {
@@ -50,20 +51,72 @@ struct MonthlyReportVectorTests {
         var testDescription: String { name }
     }
 
+    struct DaysCase: Decodable, Sendable, CustomTestStringConvertible {
+        struct Transaction: Decodable, Sendable {
+            let kind: TransactionKind
+            let instant: String
+            let amount: Money
+        }
+
+        struct Expected: Decodable, Sendable {
+            let dayCount: Int
+            /// Only the days that are not 0.
+            let expense: [String: Money]
+            let income: [String: Money]
+        }
+
+        let name: String
+        let year: Int
+        let month: Int
+        let timeZone: String
+        let transactions: [Transaction]
+        let expected: Expected
+
+        var testDescription: String { name }
+    }
+
     @Test func fileHasCases() throws {
-        #expect(try !VectorFile.load("monthly-report", as: File.self).cases.isEmpty)
+        let file = try VectorFile.load("monthly-report", as: File.self)
+        #expect(!file.cases.isEmpty)
+        #expect(!file.days.isEmpty)
     }
 
     @Test(arguments: try VectorFile.load("monthly-report", as: File.self).cases)
-    func matchesVector(_ vector: Case) {
+    func matchesVector(_ vector: Case) throws {
         let report = MonthlyReport(
-            transactions: vector.transactions.map(\.model), categories: vector.categories.map(\.model)
+            transactions: vector.transactions.map(\.model), categories: vector.categories.map(\.model),
+            month: try #require(MonthKey(year: 2026, month: 12)), calendar: Fixtures.calendar
         )
 
         #expect(report.summary == MonthSummary(income: vector.expected.income, expense: vector.expected.expense))
         #expect(report.summary.net == vector.expected.net)
         #expect(entries(report.entries(of: .expense)) == vector.expected.expenseEntries)
         #expect(entries(report.entries(of: .income)) == vector.expected.incomeEntries)
+    }
+
+    @Test(arguments: try VectorFile.load("monthly-report", as: File.self).days)
+    func matchesDaysVector(_ vector: DaysCase) throws {
+        // The app's own calendar, with only the time zone fixed.
+        var calendar = Calendar.ledger
+        calendar.timeZone = try #require(TimeZone(identifier: vector.timeZone))
+        let transactions = try vector.transactions.map {
+            Fixtures.transaction(amount: $0.amount, kind: $0.kind, date: try Date($0.instant, strategy: .iso8601))
+        }
+        let report = MonthlyReport(
+            transactions: transactions, categories: [],
+            month: try #require(MonthKey(year: vector.year, month: vector.month)), calendar: calendar
+        )
+
+        for (kind, expected, total) in [
+            (TransactionKind.expense, vector.expected.expense, report.summary.expense),
+            (.income, vector.expected.income, report.summary.income),
+        ] {
+            let days = report.days(of: kind)
+            #expect(days.map(\.day) == Array(1...vector.expected.dayCount))
+            let filled = days.filter { $0.total != .zero }.map { (String($0.day), $0.total) }
+            #expect(Dictionary(uniqueKeysWithValues: filled) == expected)
+            #expect(days.reduce(.zero) { $0 + $1.total } == total)
+        }
     }
 
     private func entries(_ entries: [MonthlyReport.Entry]) -> [Case.Entry] {

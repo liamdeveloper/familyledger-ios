@@ -1,7 +1,7 @@
 import LedgerCore
 import SwiftUI
 
-/// Income, expense and their difference for one month, and where the money went or came from.
+/// Income, expense and their difference for one month, by day, and where the money went or came from.
 struct ReportView: View {
     @State private var model: ReportModel
     /// Parents whose children are shown. Kept when the month or the kind changes.
@@ -18,6 +18,11 @@ struct ReportView: View {
                     .ledgerRow()
                 KindPicker(selection: $model.kind)
                     .ledgerRow()
+                // Without any money of this kind, the part below says so.
+                if model.days.contains(where: { $0.total > .zero }) {
+                    ReportDayChart(days: model.days, firstDay: model.month.firstDay(in: model.calendar), calendar: model.calendar)
+                        .ledgerRow()
+                }
                 categories
             } else {
                 placeholder

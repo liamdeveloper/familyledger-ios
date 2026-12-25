@@ -40,6 +40,17 @@ public struct MonthKey: Hashable, Comparable, Sendable, CustomStringConvertible 
         month == 1 ? MonthKey(validYear: year - 1, month: 12) : MonthKey(validYear: year, month: month - 1)
     }
 
+    /// Noon on the first day of the month.
+    public func firstDay(in calendar: Calendar) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: 1, hour: 12)) ?? .distantPast
+    }
+
+    /// 28...31
+    public func dayCount(in calendar: Calendar) -> Int {
+        // A Gregorian calendar always knows the days of a month.
+        calendar.range(of: .day, in: .month, for: firstDay(in: calendar))?.count ?? 31
+    }
+
     public static func < (lhs: MonthKey, rhs: MonthKey) -> Bool {
         (lhs.year, lhs.month) < (rhs.year, rhs.month)
     }
