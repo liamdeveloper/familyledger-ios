@@ -77,6 +77,12 @@ final class BudgetEditorModel {
     /// removing does not touch it.
     var nextChange: MonthKey? { categoryId.flatMap { resolver.nextChange(of: $0, after: month) } }
 
+    /// The budget is removed in the month of `nextChange`, so that month has no limit to keep.
+    var isRemovedAtNextChange: Bool {
+        guard let categoryId, let nextChange else { return false }
+        return resolver.limits(in: nextChange)[categoryId] == nil
+    }
+
     var canSave: Bool { categoryId != nil && limit != nil }
 
     /// Saves to the local cache; it never waits for the server. Once saved or removed, further

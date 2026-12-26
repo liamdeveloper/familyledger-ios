@@ -16,7 +16,13 @@
     "Applies from %@ on, until you change it." : {
       "comment" : "The placeholder is a month, such as December 2026."
     },
+    "Applies from %@ to %@. There is no budget in %@, and later months stay as they are." : {
+      "comment" : "The placeholders are months."
+    },
     "Applies from %@ to %@. What is already set from %@ on stays as it is." : {
+      "comment" : "The placeholders are months."
+    },
+    "Applies to %@ only. There is no budget in %@, and later months stay as they are." : {
       "comment" : "The placeholders are months."
     },
     "Applies to %@ only. What is already set from %@ on stays as it is." : {
@@ -87,6 +93,9 @@
     "Overspent This Month" : {},
     "Parent Category" : {},
     "Previous Month" : {},
+    "Remove" : {
+      "comment" : "Button that confirms the removal of a budget."
+    },
     "Remove for %@ Only" : {
       "comment" : "Button that ends a budget. The placeholder is a month, such as December 2026."
     },
@@ -95,6 +104,9 @@
     },
     "Remove From %@ to %@" : {
       "comment" : "Button that ends a budget. The placeholders are months."
+    },
+    "Remove the %@ budget?" : {
+      "comment" : "The placeholder is the name of a category."
     },
     "Reports" : {},
     "Save" : {},
@@ -112,6 +124,15 @@
     "Spent This Month" : {},
     "The first launch needs an internet connection. Check your connection and try again." : {},
     "The type can't be changed after the category is created." : {},
+    "There will be no limit from %@ on. Earlier months stay as they are." : {
+      "comment" : "Explains the question before a budget is removed. The placeholder is a month."
+    },
+    "There will be no limit from %@ to %@. Other months stay as they are." : {
+      "comment" : "Explains the question before a budget is removed. The placeholders are months."
+    },
+    "There will be no limit in %@. Other months stay as they are." : {
+      "comment" : "Explains the question before a budget is removed. The placeholder is a month."
+    },
     "This Transaction Was Deleted" : {},
     "Total Balance" : {},
     "Transactions" : {},

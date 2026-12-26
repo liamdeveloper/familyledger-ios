@@ -6,6 +6,7 @@ import SwiftUI
 struct BudgetEditorView: View {
     @State private var model: BudgetEditorModel
     @State private var isChoosingCategory = false
+    @State private var isConfirmingRemoval = false
     @State private var saveFailed = false
     @FocusState private var isEditingLimit: Bool
     @Environment(\.dismiss) private var dismiss
@@ -40,6 +41,18 @@ struct BudgetEditorView: View {
                 Section { removeButton }
                     .listRowBackground(Theme.card)
             }
+        }
+        .alert(removalQuestion, isPresented: $isConfirmingRemoval) {
+            Button(role: .destructive) {
+                close(model.remove())
+            } label: {
+                Text("Remove", bundle: .module)
+            }
+            Button(role: .cancel) {} label: {
+                Text("Cancel", bundle: .module)
+            }
+        } message: {
+            removalEffect
         }
         .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $saveFailed) {}
         // The number pad has no return key.
@@ -97,10 +110,10 @@ struct BudgetEditorView: View {
         )
     }
 
-    /// Does not ask first: the budget can be set again, and earlier months keep theirs.
+    /// Asks first, because it is easy to tap by mistake.
     private var removeButton: some View {
         Button(role: .destructive) {
-            close(model.remove())
+            isConfirmingRemoval = true
         } label: {
             removeTitle
                 .foregroundStyle(Theme.negative)
@@ -120,6 +133,21 @@ struct BudgetEditorView: View {
             : Text("Remove From \(first) to \(name(of: next.previous))", bundle: .module)
     }
 
+    private var removalQuestion: Text {
+        Text("Remove the \(model.selectedCategory?.name ?? "") budget?", bundle: .module)
+    }
+
+    /// Names the same months as `removeTitle`.
+    private var removalEffect: Text {
+        let first = name(of: model.month)
+        guard let next = model.nextChange else {
+            return Text("There will be no limit from \(first) on. Earlier months stay as they are.", bundle: .module)
+        }
+        return next.previous == model.month
+            ? Text("There will be no limit in \(first). Other months stay as they are.", bundle: .module)
+            : Text("There will be no limit from \(first) to \(name(of: next.previous)). Other months stay as they are.", bundle: .module)
+    }
+
     @ViewBuilder
     private var limitHint: some View {
         if let limit = model.limit {
@@ -135,6 +163,12 @@ struct BudgetEditorView: View {
         let first = name(of: model.month)
         guard let next = model.nextChange else {
             return Text("Applies from \(first) on, until you change it.", bundle: .module)
+        }
+        if model.isRemovedAtNextChange {
+            // Names one month only: a later one can have a budget again.
+            return next.previous == model.month
+                ? Text("Applies to \(first) only. There is no budget in \(name(of: next)), and later months stay as they are.", bundle: .module)
+                : Text("Applies from \(first) to \(name(of: next.previous)). There is no budget in \(name(of: next)), and later months stay as they are.", bundle: .module)
         }
         return next.previous == model.month
             ? Text("Applies to \(first) only. What is already set from \(name(of: next)) on stays as it is.", bundle: .module)

@@ -377,6 +377,28 @@ struct BudgetEditorModelTests {
         #expect(model.nextChange == february)
     }
 
+    /// Food is removed in February and set again in March; the last document must not decide.
+    @Test func tellsWhetherTheNextChangeIsARemoval() {
+        let stored = [
+            budget("food", december, 2), budget("food", february, 2, isRemoved: true), budget("food", february.next, 4),
+            budget("beauty", january, 1, isRemoved: true), budget("beauty", february, 3),
+        ]
+        #expect(makeModel(stored, editing: "food").isRemovedAtNextChange)
+        #expect(makeModel(stored, editing: "food", month: january).isRemovedAtNextChange)
+        #expect(!makeModel(stored, editing: "food", month: february.next).isRemovedAtNextChange)
+
+        let model = makeModel(stored)
+        #expect(!model.isRemovedAtNextChange)
+        model.categoryId = .init(rawValue: "beauty")
+        #expect(model.isRemovedAtNextChange)
+        model.categoryId = .init(rawValue: "bills")
+        #expect(!model.isRemovedAtNextChange)
+
+        let inJanuary = makeModel(stored, month: january)
+        inJanuary.categoryId = .init(rawValue: "beauty")
+        #expect(!inJanuary.isRemovedAtNextChange)
+    }
+
     @Test func aHiddenCategoryCanBeEditedAndRemoved() async throws {
         let hidden = [category("food", isArchived: true)] + categories.filter { $0.name != "food" }
         let model = makeModel([budget("food", december, 2)], editing: "food", categories: hidden)
