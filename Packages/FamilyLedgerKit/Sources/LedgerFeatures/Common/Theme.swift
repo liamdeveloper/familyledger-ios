@@ -128,10 +128,11 @@ extension View {
     }
 
     /// A grouped form on the surface, with the Save button below it.
-    func ledgerForm(canSave: Bool, save: @escaping () -> Void) -> some View {
+    /// - Parameter dismissKeyboard: See `SaveBar`.
+    func ledgerForm(canSave: Bool, dismissKeyboard: (() -> Void)? = nil, save: @escaping () -> Void) -> some View {
         ledgerGroupedList()
             .scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge: .bottom, spacing: 0) { SaveBar(isEnabled: canSave, action: save) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { SaveBar(isEnabled: canSave, dismissKeyboard: dismissKeyboard, action: save) }
             .ledgerSurface()
             .ledgerScreen()
     }

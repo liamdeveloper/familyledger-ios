@@ -48,6 +48,8 @@ struct MainTabView: View {
             TransactionListView(repositories: repositories, userID: session.userID)
         case .reports:
             ReportView(repositories: repositories)
+        case .budgets:
+            BudgetListView(repositories: repositories)
         case .wallets:
             WalletListView(repository: repositories.wallets)
         case .settings:
@@ -59,6 +61,7 @@ struct MainTabView: View {
 enum AppTab: String, CaseIterable, Identifiable {
     case transactions
     case reports
+    case budgets
     case wallets
     case settings
 
@@ -68,6 +71,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .transactions: String(localized: "Transactions", bundle: .module)
         case .reports: String(localized: "Reports", bundle: .module)
+        case .budgets: String(localized: "Budgets", bundle: .module)
         case .wallets: String(localized: "Wallets", bundle: .module)
         case .settings: String(localized: "Settings", bundle: .module)
         }
@@ -77,6 +81,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .transactions: "list.bullet.rectangle"
         case .reports: "chart.pie"
+        case .budgets: "target"
         case .wallets: "wallet.bifold"
         case .settings: "gearshape"
         }

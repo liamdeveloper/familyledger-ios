@@ -67,6 +67,16 @@ export const transaction = (fields = {}) => ({
   ...fields,
 });
 
+/** Its document ID has to be `food_2026-12`. */
+export const budget = (fields = {}) => ({
+  categoryId: 'food',
+  monthKey: '2026-12',
+  limit: 2_000_000,
+  isRemoved: false,
+  updatedAt: CREATED_AT,
+  ...fields,
+});
+
 /** A copy without one field: `undefined` cannot be written to Firestore. */
 export function without(data, field) {
   const { [field]: _, ...rest } = data;

@@ -7,6 +7,7 @@ enum FirestorePath {
     static let wallets = "wallets"
     static let categories = "categories"
     static let transactions = "transactions"
+    static let budgets = "budgets"
 
     enum UserField {
         static let householdId = "householdId"
@@ -51,6 +52,14 @@ enum FirestorePath {
         static let note = "note"
         static let createdBy = "createdBy"
         static let createdAt = "createdAt"
+        static let updatedAt = "updatedAt"
+    }
+
+    enum BudgetField {
+        static let categoryId = "categoryId"
+        static let monthKey = "monthKey"
+        static let limit = "limit"
+        static let isRemoved = "isRemoved"
         static let updatedAt = "updatedAt"
     }
 }

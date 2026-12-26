@@ -20,6 +20,14 @@ public struct MonthKey: Hashable, Comparable, Sendable, CustomStringConvertible 
         self.month = components.month ?? 1
     }
 
+    /// Reads the stored form. Returns `nil` unless `rawValue` is exactly `yyyy-MM` in the digits 0–9.
+    public init?(rawValue: String) {
+        guard rawValue.wholeMatch(of: /[0-9]{4}-[0-9]{2}/) != nil,
+              let year = Int(rawValue.prefix(4)), let month = Int(rawValue.suffix(2))
+        else { return nil }
+        self.init(year: year, month: month)
+    }
+
     private init(validYear year: Int, month: Int) {
         self.year = year
         self.month = month

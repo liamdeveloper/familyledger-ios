@@ -9,15 +9,18 @@ public final class InMemoryLedgerStore: Sendable {
     private typealias WalletContinuation = AsyncThrowingStream<[Wallet], any Error>.Continuation
     private typealias CategoryContinuation = AsyncThrowingStream<[Category], any Error>.Continuation
     private typealias TransactionContinuation = AsyncThrowingStream<[LedgerTransaction], any Error>.Continuation
+    private typealias BudgetContinuation = AsyncThrowingStream<[Budget], any Error>.Continuation
 
     private struct State {
         var wallets: [Wallet.ID: Wallet] = [:]
         var categories: [Category.ID: Category] = [:]
         var transactions: [LedgerTransaction.ID: LedgerTransaction] = [:]
+        var budgets: [Budget.ID: Budget] = [:]
 
         var walletObservers: [UUID: WalletContinuation] = [:]
         var categoryObservers: [UUID: CategoryContinuation] = [:]
         var transactionObservers: [UUID: (month: MonthKey, continuation: TransactionContinuation)] = [:]
+        var budgetObservers: [UUID: BudgetContinuation] = [:]
     }
 
     private let state: Mutex<State>
@@ -27,12 +30,14 @@ public final class InMemoryLedgerStore: Sendable {
         wallets: [Wallet] = [],
         categories: [Category] = [],
         transactions: [LedgerTransaction] = [],
+        budgets: [Budget] = [],
         calendar: Calendar = .ledger
     ) {
         var initial = State()
         for wallet in wallets { initial.wallets[wallet.id] = wallet }
         for category in categories { initial.categories[category.id] = category }
         for transaction in transactions { initial.transactions[transaction.id] = transaction }
+        for budget in budgets { initial.budgets[budget.id] = budget }
         self.state = Mutex(initial)
         self.calendar = calendar
     }
@@ -136,6 +141,27 @@ public final class InMemoryLedgerStore: Sendable {
         }
     }
 
+    // MARK: Budgets
+
+    func budgetStream() -> AsyncThrowingStream<[Budget], any Error> {
+        let (stream, continuation) = AsyncThrowingStream<[Budget], any Error>.makeStream()
+        let id = UUID()
+        let snapshot = state.withLock { state in
+            state.budgetObservers[id] = continuation
+            return Array(state.budgets.values)
+        }
+        continuation.onTermination = { [weak self] _ in
+            self?.state.withLock { _ = $0.budgetObservers.removeValue(forKey: id) }
+        }
+        continuation.yield(snapshot)
+        return stream
+    }
+
+    func saveBudget(_ budget: Budget) throws {
+        guard budget.limit.isPositive else { throw LedgerError.nonPositiveAmount }
+        mutate { $0.budgets[budget.id] = budget }
+    }
+
     // MARK: Helpers
 
     /// Validates every affected wallet before changing any, so a failed write changes nothing.
@@ -173,6 +199,10 @@ public final class InMemoryLedgerStore: Sendable {
         for observer in state.transactionObservers.values {
             let transactions = sortedTransactions(state, in: observer.month)
             notifications.append { observer.continuation.yield(transactions) }
+        }
+        let budgets = Array(state.budgets.values)
+        for continuation in state.budgetObservers.values {
+            notifications.append { continuation.yield(budgets) }
         }
         return notifications
     }

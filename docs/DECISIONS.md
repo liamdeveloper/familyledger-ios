@@ -12,7 +12,7 @@ Status: **Built** is in the app today. **Planned** is decided but not built.
 
 ### Specify shared logic with JSON test vectors
 
-**Built** for balances, months, categories and monthly reports. Input and expected output are plain JSON that any language can read, so the vectors describe the logic instead of prose. Vectors for budgets, recurring dates and reminders are **planned** together with those features.
+**Built** for balances, months, categories, monthly reports and budgets. Input and expected output are plain JSON that any language can read, so the vectors describe the logic instead of prose. Vectors for recurring dates and reminders are **planned** together with those features.
 
 ### Store nothing only one platform understands
 
@@ -43,6 +43,12 @@ The project ID starts with `demo-`, which keeps the Firebase tools away from rea
 ### Link an email to share data between devices
 
 **Planned** (sprint 3). Anonymous sign-in creates a separate account on every device. An iPhone and an Android phone see the same data only after both use an account linked to an email.
+
+### Store a budget as changes, not one per month
+
+**Built.** A document says "from this month on", and the newest one counts. Setting a budget once is one write, months to come need none, and past months keep their limit. The cost is that an app has to read all budgets, a few dozen documents, and that a change in an earlier month ends where a later one begins.
+
+The document ID is fixed, `{categoryId}_{monthKey}`: two devices that set the same budget offline write the same document, and the later write wins. There is nothing to add up, so nothing can drift.
 
 ### Prevent duplicate recurring transactions
 

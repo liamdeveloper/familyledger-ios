@@ -180,7 +180,8 @@ struct TransactionListModelTests {
             repositories: LedgerRepositories(
                 wallets: repositories.wallets,
                 categories: repositories.categories,
-                transactions: RejectingTransactionRepository(stored: [transaction("t", 1, date: Sample.date(2026, 12, 10))])
+                transactions: RejectingTransactionRepository(stored: [transaction("t", 1, date: Sample.date(2026, 12, 10))]),
+                budgets: repositories.budgets
             ),
             userID: Sample.user, calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
         )
@@ -201,7 +202,8 @@ struct TransactionListModelTests {
             repositories: LedgerRepositories(
                 wallets: repositories.wallets,
                 categories: repositories.categories,
-                transactions: RecoveringTransactionRepository(store: store)
+                transactions: RecoveringTransactionRepository(store: store),
+                budgets: repositories.budgets
             ),
             userID: Sample.user, calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
         )
@@ -225,7 +227,8 @@ struct TransactionListModelTests {
     ) async -> (model: TransactionListModel, december: MonthKey, observation: Task<Void, Never>) {
         let model = TransactionListModel(
             repositories: LedgerRepositories(
-                wallets: repositories.wallets, categories: repositories.categories, transactions: repository
+                wallets: repositories.wallets, categories: repositories.categories, transactions: repository,
+                budgets: repositories.budgets
             ),
             userID: Sample.user, calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
         )
@@ -265,7 +268,8 @@ struct TransactionListModelTests {
             repositories: LedgerRepositories(
                 wallets: RecoveringWalletRepository(store: store),
                 categories: RecoveringCategoryRepository(store: store),
-                transactions: repositories.transactions
+                transactions: repositories.transactions,
+                budgets: repositories.budgets
             ),
             userID: Sample.user, calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
         )

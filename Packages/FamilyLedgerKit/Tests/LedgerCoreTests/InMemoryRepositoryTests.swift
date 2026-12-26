@@ -84,4 +84,28 @@ struct InMemoryRepositoryTests {
         let ids = try await iterator.next()?.map(\.id.rawValue)
         #expect(ids == ["late", "early"])
     }
+
+    @Test func savingABudgetCreatesItOrReplacesTheOneOfThatMonth() async throws {
+        let budgets = InMemoryBudgetRepository(store: store)
+        var iterator = budgets.budgets().makeAsyncIterator()
+        #expect(try await iterator.next()?.isEmpty == true)
+
+        let first = Budget(categoryId: F.food, month: december, limit: 100)
+        try budgets.save(first)
+        #expect(try await iterator.next() == [first])
+
+        let second = Budget(categoryId: F.food, month: december, limit: 100, isRemoved: true)
+        try budgets.save(second)
+        #expect(try await iterator.next() == [second])
+
+        try budgets.save(Budget(categoryId: F.food, month: december.next, limit: 300))
+        #expect(try await iterator.next()?.count == 2)
+    }
+
+    @Test(arguments: [0, -1] as [Money])
+    func rejectsNonPositiveLimit(limit: Money) {
+        #expect(throws: LedgerError.nonPositiveAmount) {
+            try InMemoryBudgetRepository(store: store).save(Budget(categoryId: F.food, month: december, limit: limit))
+        }
+    }
 }

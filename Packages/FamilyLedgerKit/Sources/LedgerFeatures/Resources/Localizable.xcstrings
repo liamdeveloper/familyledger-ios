@@ -7,11 +7,22 @@
     "A category with subcategories stays at the top level." : {},
     "Add a wallet for each place you keep money, like cash or a bank account." : {},
     "Add a wallet in the Wallets tab before adding transactions." : {},
+    "Add Budget" : {},
     "Add Category" : {},
     "Add GoogleService-Info.plist to App/Resources, then build again." : {},
     "Add Transaction" : {},
     "Add Wallet" : {},
     "Amount" : {},
+    "Applies from %@ on, until you change it." : {
+      "comment" : "The placeholder is a month, such as December 2026."
+    },
+    "Applies from %@ to %@. What is already set from %@ on stays as it is." : {
+      "comment" : "The placeholders are months."
+    },
+    "Applies to %@ only. What is already set from %@ on stays as it is." : {
+      "comment" : "The placeholders are months."
+    },
+    "Budgets" : {},
     "By Day" : {
       "comment" : "Title of the chart with a bar for every day of the month."
     },
@@ -24,6 +35,7 @@
     },
     "Color" : {},
     "Couldn't Connect" : {},
+    "Couldn't Load Budgets" : {},
     "Couldn't Load Categories" : {},
     "Couldn't Load Transactions" : {},
     "Couldn't Load Wallets" : {},
@@ -50,13 +62,19 @@
     "Income: %@" : {},
     "Initial Balance" : {},
     "Left This Month" : {},
+    "Monthly Limit" : {},
     "Name" : {},
+    "New Budget" : {},
     "New Category" : {},
     "New Transaction" : {},
     "New Wallet" : {},
     "Next Month" : {},
+    "No Budgets" : {},
     "No Expenses" : {},
     "No Income" : {},
+    "No limit" : {
+      "comment" : "Shown for a parent category without a budget, above its subcategories that have one."
+    },
     "No Subcategory" : {
       "comment" : "Money recorded in a parent category itself, listed after its subcategories."
     },
@@ -70,6 +88,7 @@
     "Previous Month" : {},
     "Reports" : {},
     "Save" : {},
+    "Set how much you want to spend in a category each month. A budget applies from the month you set it, until you change it." : {},
     "Setting up…" : {},
     "Settings" : {},
     "Show" : {},

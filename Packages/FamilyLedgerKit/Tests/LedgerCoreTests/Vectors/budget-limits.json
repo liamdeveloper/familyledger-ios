@@ -1,0 +1,118 @@
+{
+  "description": "The limits of a month. budgets: what is stored, in any order. expected: for each month, category ID to limit; a category without a limit is missing. The budget that counts is the newest one of the category whose monthKey is that month or earlier; there is no limit if that one is removed. nextChange, where given: category ID to the first later month with a budget of its own, removed or not. ids: the document ID of a budget.",
+  "cases": [
+    {
+      "name": "nothing stored",
+      "budgets": [],
+      "expected": [{"month": "2026-12", "limits": {}, "nextChange": {}}]
+    },
+    {
+      "name": "set in December, applies from then on, also in the next years",
+      "budgets": [{"categoryId": "food", "monthKey": "2026-12", "limit": 2000000, "isRemoved": false}],
+      "expected": [
+        {"month": "2026-11", "limits": {}, "nextChange": {"food": "2026-12"}},
+        {"month": "2026-12", "limits": {"food": 2000000}, "nextChange": {}},
+        {"month": "2027-01", "limits": {"food": 2000000}},
+        {"month": "2027-11", "limits": {"food": 2000000}},
+        {"month": "2030-06", "limits": {"food": 2000000}}
+      ]
+    },
+    {
+      "name": "changed in February, December and January stay the same",
+      "budgets": [
+        {"categoryId": "food", "monthKey": "2026-12", "limit": 2000000, "isRemoved": false},
+        {"categoryId": "food", "monthKey": "2027-02", "limit": 3000000, "isRemoved": false}
+      ],
+      "expected": [
+        {"month": "2026-12", "limits": {"food": 2000000}, "nextChange": {"food": "2027-02"}},
+        {"month": "2027-01", "limits": {"food": 2000000}, "nextChange": {"food": "2027-02"}},
+        {"month": "2027-02", "limits": {"food": 3000000}, "nextChange": {}},
+        {"month": "2027-03", "limits": {"food": 3000000}}
+      ]
+    },
+    {
+      "name": "removed in February, earlier months keep their limit",
+      "budgets": [
+        {"categoryId": "food", "monthKey": "2026-12", "limit": 2000000, "isRemoved": false},
+        {"categoryId": "food", "monthKey": "2027-02", "limit": 2000000, "isRemoved": true}
+      ],
+      "expected": [
+        {"month": "2027-01", "limits": {"food": 2000000}, "nextChange": {"food": "2027-02"}},
+        {"month": "2027-02", "limits": {}},
+        {"month": "2027-03", "limits": {}}
+      ]
+    },
+    {
+      "name": "removed, then set again in a later month",
+      "budgets": [
+        {"categoryId": "food", "monthKey": "2026-12", "limit": 2000000, "isRemoved": false},
+        {"categoryId": "food", "monthKey": "2027-01", "limit": 2000000, "isRemoved": true},
+        {"categoryId": "food", "monthKey": "2027-03", "limit": 500000, "isRemoved": false}
+      ],
+      "expected": [
+        {"month": "2026-12", "limits": {"food": 2000000}, "nextChange": {"food": "2027-01"}},
+        {"month": "2027-01", "limits": {}, "nextChange": {"food": "2027-03"}},
+        {"month": "2027-02", "limits": {}, "nextChange": {"food": "2027-03"}},
+        {"month": "2027-03", "limits": {"food": 500000}}
+      ]
+    },
+    {
+      "name": "an earlier month changed or removed later on does not touch a later budget",
+      "budgets": [
+        {"categoryId": "food", "monthKey": "2027-02", "limit": 3000000, "isRemoved": false},
+        {"categoryId": "food", "monthKey": "2026-12", "limit": 2000000, "isRemoved": true}
+      ],
+      "expected": [
+        {"month": "2027-01", "limits": {}},
+        {"month": "2027-02", "limits": {"food": 3000000}}
+      ]
+    },
+    {
+      "name": "the order of the documents does not matter",
+      "budgets": [
+        {"categoryId": "food", "monthKey": "2027-10", "limit": 4, "isRemoved": false},
+        {"categoryId": "food", "monthKey": "2026-09", "limit": 1, "isRemoved": false},
+        {"categoryId": "food", "monthKey": "2027-02", "limit": 3, "isRemoved": false},
+        {"categoryId": "food", "monthKey": "2026-12", "limit": 2, "isRemoved": false}
+      ],
+      "expected": [
+        {"month": "2026-08", "limits": {}, "nextChange": {"food": "2026-09"}},
+        {"month": "2026-11", "limits": {"food": 1}, "nextChange": {"food": "2026-12"}},
+        {"month": "2027-01", "limits": {"food": 2}, "nextChange": {"food": "2027-02"}},
+        {"month": "2027-09", "limits": {"food": 3}, "nextChange": {"food": "2027-10"}},
+        {"month": "2027-12", "limits": {"food": 4}, "nextChange": {}}
+      ]
+    },
+    {
+      "name": "categories do not affect each other, a child and its parent included",
+      "budgets": [
+        {"categoryId": "shopping", "monthKey": "2026-12", "limit": 1000000, "isRemoved": false},
+        {"categoryId": "beauty", "monthKey": "2027-01", "limit": 1500000, "isRemoved": false},
+        {"categoryId": "shopping", "monthKey": "2027-02", "limit": 1000000, "isRemoved": true}
+      ],
+      "expected": [
+        {"month": "2026-12", "limits": {"shopping": 1000000}, "nextChange": {"shopping": "2027-02", "beauty": "2027-01"}},
+        {"month": "2027-01", "limits": {"shopping": 1000000, "beauty": 1500000}},
+        {"month": "2027-02", "limits": {"beauty": 1500000}}
+      ]
+    },
+    {
+      "name": "category IDs are case-sensitive",
+      "budgets": [
+        {"categoryId": "FOOD", "monthKey": "2026-12", "limit": 1, "isRemoved": false},
+        {"categoryId": "food", "monthKey": "2026-12", "limit": 2, "isRemoved": false}
+      ],
+      "expected": [{"month": "2026-12", "limits": {"FOOD": 1, "food": 2}}]
+    },
+    {
+      "name": "the largest limit the apps accept",
+      "budgets": [{"categoryId": "food", "monthKey": "2026-12", "limit": 999999999999999, "isRemoved": false}],
+      "expected": [{"month": "2026-12", "limits": {"food": 999999999999999}}]
+    }
+  ],
+  "ids": [
+    {"categoryId": "7B0C1F52-3C1D-4E0B-9C5A-0D6E1F2A3B4C", "monthKey": "2026-12", "expected": "7B0C1F52-3C1D-4E0B-9C5A-0D6E1F2A3B4C_2026-12"},
+    {"categoryId": "7b0c1f52-3c1d-4e0b-9c5a-0d6e1f2a3b4c", "monthKey": "2027-01", "expected": "7b0c1f52-3c1d-4e0b-9c5a-0d6e1f2a3b4c_2027-01"},
+    {"categoryId": "a_b", "monthKey": "2026-09", "expected": "a_b_2026-09"}
+  ]
+}
