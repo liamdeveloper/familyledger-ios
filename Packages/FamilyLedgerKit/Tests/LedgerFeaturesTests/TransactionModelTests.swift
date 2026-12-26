@@ -175,6 +175,59 @@ struct TransactionListModelTests {
         #expect(!model.writeFailed)
     }
 
+    /// Another device can delete the transaction while the user is still being asked.
+    @Test func deletingWhatIsAlreadyGoneChangesNothing() async throws {
+        try repositories.transactions.add(transaction("t", 30_000, date: Sample.date(2026, 12, 10)))
+        let model = makeModel()
+
+        try await observing(model.observeTransactions) {
+            await waitUntil { model.hasLoaded }
+            let asked = model.transactions[0]
+            model.pendingDeletion = asked
+            try repositories.transactions.delete(asked)
+            await waitUntil { model.transactions.isEmpty }
+            model.delete(asked)
+        }
+
+        #expect(await storedWallets(repositories)[Sample.cash.id]?.balance == 100_000)
+        #expect(!model.writeFailed)
+    }
+
+    /// Otherwise the transaction would not be found in the new month, and nothing would be deleted.
+    @Test func theMonthStaysWhileAskingAboutADeletion() {
+        let model = makeModel()
+        let december = model.month
+        model.pendingDeletion = transaction("t", 30_000, date: Sample.date(2026, 12, 10))
+        model.followCurrentMonth(now: Sample.date(2027, 1, 1))
+        #expect(model.month == december)
+
+        model.pendingDeletion = nil
+        model.followCurrentMonth(now: Sample.date(2027, 1, 1))
+        #expect(model.month == december.next)
+    }
+
+    @Test func detailsNameTheTransaction() async {
+        let model = makeModel()
+        var lunch = transaction("t", 30_000, date: Sample.date(2026, 12, 10))
+        // The invisible character after the minus sign keeps a line from breaking there.
+        let amount = "-\u{2060}" + TransactionListView.signedText(for: lunch).dropFirst()
+        // Nothing is loaded yet: no empty lines or stray commas.
+        #expect(model.details(of: lunch).split(separator: "\n").count == 2)
+        #expect(model.details(of: lunch).hasPrefix(amount + "\n"))
+
+        await observing(model.observeWallets) {
+            await observing(model.observeCategories) {
+                await waitUntil { model.canOpenEditor }
+            }
+        }
+        lunch.note = "Phở"
+        let lines = model.details(of: lunch).components(separatedBy: "\n")
+        #expect(lines.count == 3)
+        #expect(lines[0] == "Food, " + amount)
+        #expect(lines[1] == "Phở")
+        #expect(lines[2].hasSuffix(", " + Sample.cash.name))
+    }
+
     @Test func failedDeleteKeepsTheRow() async throws {
         let model = TransactionListModel(
             repositories: LedgerRepositories(
