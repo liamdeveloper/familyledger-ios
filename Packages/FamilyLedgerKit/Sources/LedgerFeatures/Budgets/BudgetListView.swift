@@ -1,10 +1,22 @@
 import LedgerCore
 import SwiftUI
 
-/// The budgets of one month: what may be spent in each category.
+/// The budgets of one month: what may be spent in each category. Tap one to change or remove it.
 struct BudgetListView: View {
+    private enum EditorRoute: Identifiable {
+        case create
+        case edit(LedgerCore.Category.ID)
+
+        var id: String {
+            switch self {
+            case .create: "create"
+            case .edit(let category): category.rawValue
+            }
+        }
+    }
+
     @State private var model: BudgetListModel
-    @State private var isAdding = false
+    @State private var editorRoute: EditorRoute?
 
     init(repositories: LedgerRepositories) {
         _model = State(initialValue: BudgetListModel(repositories: repositories))
@@ -14,7 +26,7 @@ struct BudgetListView: View {
         List {
             if model.hasLoaded && !model.rows.isEmpty {
                 ForEach(model.rows) { row in
-                    BudgetRow(row: row)
+                    self.row(row)
                         .ledgerRow()
                 }
             } else {
@@ -29,7 +41,7 @@ struct BudgetListView: View {
         .contentMargins(.bottom, FloatingAddButton.listMargin, for: .scrollContent)
         .ledgerSurface()
         .overlay(alignment: .bottomTrailing) {
-            FloatingAddButton(title: Text("Add Budget", bundle: .module)) { isAdding = true }
+            FloatingAddButton(title: Text("Add Budget", bundle: .module)) { editorRoute = .create }
                 .disabled(!model.hasLoaded)
         }
         .tabBarSpace()
@@ -42,12 +54,12 @@ struct BudgetListView: View {
                 showPrevious: model.showPreviousMonth, showNext: model.showNextMonth
             )
         }
-        .sheet(isPresented: $isAdding) {
+        .sheet(item: $editorRoute) { route in
             NavigationStack {
                 BudgetEditorView(
                     model: BudgetEditorModel(
-                        month: model.month, resolver: model.resolver, categories: model.categories,
-                        repository: model.repositories.budgets
+                        mode: mode(for: route), month: model.month, resolver: model.resolver,
+                        categories: model.categories, repository: model.repositories.budgets
                     ),
                     calendar: model.calendar
                 )
@@ -57,6 +69,29 @@ struct BudgetListView: View {
         .task(id: model.attempt) { await model.observeBudgets() }
         .task(id: model.attempt) { await model.observeCategories() }
         .onReturn { model.followCurrentMonth() }
+    }
+
+    private func mode(for route: EditorRoute) -> BudgetEditorModel.Mode {
+        switch route {
+        case .create: .create
+        case .edit(let category): .edit(category)
+        }
+    }
+
+    /// A parent that is only here because of its children has nothing to edit.
+    @ViewBuilder
+    private func row(_ row: BudgetListModel.Row) -> some View {
+        if row.limit == nil {
+            BudgetRow(row: row)
+        } else {
+            Button {
+                editorRoute = .edit(row.id)
+            } label: {
+                BudgetRow(row: row)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     @ViewBuilder

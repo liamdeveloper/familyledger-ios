@@ -1,7 +1,8 @@
 import LedgerCore
 import SwiftUI
 
-/// Sets the budget of a category from a month on. Shown in a sheet inside a `NavigationStack`.
+/// Sets, changes or removes the budget of a category from a month on. Shown in a sheet inside a
+/// `NavigationStack`.
 struct BudgetEditorView: View {
     @State private var model: BudgetEditorModel
     @State private var isChoosingCategory = false
@@ -35,13 +36,17 @@ struct BudgetEditorView: View {
                 }
             }
             .listRowBackground(Theme.card)
+            if !model.isNew {
+                Section { removeButton }
+                    .listRowBackground(Theme.card)
+            }
         }
         .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $saveFailed) {}
         // The number pad has no return key.
         .ledgerForm(canSave: model.canSave, dismissKeyboard: isEditingLimit ? { isEditingLimit = false } : nil) {
-            if model.save() { dismiss() } else { saveFailed = true }
+            close(model.save())
         }
-        .navigationTitle(Text("New Budget", bundle: .module))
+        .navigationTitle(model.isNew ? Text("New Budget", bundle: .module) : Text("Edit Budget", bundle: .module))
         .inlineNavigationTitle()
         .toolbar {
             CancelToolbarItem { dismiss() }
@@ -53,19 +58,27 @@ struct BudgetEditorView: View {
         }
     }
 
+    private func close(_ hasSaved: Bool) {
+        if hasSaved { dismiss() } else { saveFailed = true }
+    }
+
+    @ViewBuilder
     private var categoryRow: some View {
+        if model.isNew {
+            categoryButton
+        } else {
+            categoryLabel.accessibilityElement(children: .combine)
+        }
+    }
+
+    private var categoryButton: some View {
         Button {
             // A field left focused gets the keyboard back on return.
             isEditingLimit = false
             isChoosingCategory = true
         } label: {
             HStack {
-                FormRowLabel(
-                    symbol: model.selectedCategory.map { IconCode.symbolName(for: $0.icon) } ?? "square.grid.2x2",
-                    colorHex: model.selectedCategory?.colorHex ?? "#8E8E93",
-                    title: model.selectedParent.map { Text(verbatim: $0.name) } ?? Text("Category", bundle: .module),
-                    value: model.selectedCategory.map { Text(verbatim: $0.name) } ?? Text("Choose", bundle: .module)
-                )
+                categoryLabel
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.inkSecondary)
@@ -73,6 +86,38 @@ struct BudgetEditorView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private var categoryLabel: some View {
+        FormRowLabel(
+            symbol: model.selectedCategory.map { IconCode.symbolName(for: $0.icon) } ?? "square.grid.2x2",
+            colorHex: model.selectedCategory?.colorHex ?? "#8E8E93",
+            title: model.selectedParent.map { Text(verbatim: $0.name) } ?? Text("Category", bundle: .module),
+            value: model.selectedCategory.map { Text(verbatim: $0.name) } ?? Text("Choose", bundle: .module)
+        )
+    }
+
+    /// Does not ask first: the budget can be set again, and earlier months keep theirs.
+    private var removeButton: some View {
+        Button(role: .destructive) {
+            close(model.remove())
+        } label: {
+            removeTitle
+                .foregroundStyle(Theme.negative)
+                .frame(maxWidth: .infinity)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    /// Names the same months as `period`.
+    private var removeTitle: Text {
+        let first = name(of: model.month)
+        guard let next = model.nextChange else {
+            return Text("Remove From \(first) On", bundle: .module)
+        }
+        return next.previous == model.month
+            ? Text("Remove for \(first) Only", bundle: .module)
+            : Text("Remove From \(first) to \(name(of: next.previous))", bundle: .module)
     }
 
     @ViewBuilder
@@ -105,7 +150,7 @@ struct BudgetEditorView: View {
     NavigationStack {
         BudgetEditorView(
             model: BudgetEditorModel(
-                month: MonthKey(date: .now, calendar: .ledger), resolver: BudgetResolver([]),
+                mode: .create, month: MonthKey(date: .now, calendar: .ledger), resolver: BudgetResolver([]),
                 categories: HouseholdDefaults.categories(),
                 repository: InMemoryBudgetRepository(store: InMemoryLedgerStore())
             ),

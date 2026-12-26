@@ -117,6 +117,19 @@ struct BudgetListModelTests {
         #expect(model.rows.isEmpty)
     }
 
+    /// Unlike a hidden parent, it is hidden by itself.
+    @Test func aHiddenChildStaysBelowItsParent() async throws {
+        try repositories.budgets.save(budget("beauty", december, 1))
+        try repositories.categories.update(category("beauty", isArchived: true, parent: "shopping"))
+        let model = makeModel()
+        await observing(model.observeCategories) {
+            await observing(model.observeBudgets) {
+                await waitUntil { model.hasLoaded }
+            }
+        }
+        #expect(rows(model) == ["shopping -", "> beauty 1"])
+    }
+
     // MARK: What arrives first
 
     @Test(arguments: [true, false])
@@ -205,11 +218,12 @@ struct BudgetEditorModelTests {
     var repository: InMemoryBudgetRepository { InMemoryBudgetRepository(store: store) }
 
     private func makeModel(
-        _ stored: [Budget] = [], month: MonthKey = december, categories: [LedgerCore.Category] = categories,
-        repository: (any BudgetRepository)? = nil
+        _ stored: [Budget] = [], editing: String? = nil, month: MonthKey = december,
+        categories: [LedgerCore.Category] = categories, repository: (any BudgetRepository)? = nil
     ) -> BudgetEditorModel {
         BudgetEditorModel(
-            month: month, resolver: BudgetResolver(stored), categories: categories, repository: repository ?? self.repository
+            mode: editing.map { .edit(.init(rawValue: $0)) } ?? .create, month: month,
+            resolver: BudgetResolver(stored), categories: categories, repository: repository ?? self.repository
         )
     }
 
@@ -287,5 +301,102 @@ struct BudgetEditorModelTests {
         #expect(!model.save())
         #expect(!model.save())
         #expect(model.canSave)
+    }
+
+    // MARK: Editing
+
+    @Test func changingALimitKeepsEarlierMonths() async throws {
+        // February still has the limit set in December.
+        try repository.save(budget("beauty", december, 2_000_000))
+        let model = makeModel(try await stored(), editing: "beauty", month: february)
+        #expect(!model.isNew)
+        #expect(model.selectedCategory?.name == "beauty")
+        #expect(model.selectedParent?.name == "shopping")
+        #expect(model.limitText == "2000000")
+
+        model.limitText = "3.000.000"
+        #expect(model.save())
+
+        let budgets = try await stored()
+        #expect(Set(budgets.map(\.id.rawValue)) == ["beauty_2026-12", "beauty_2027-02"])
+        let resolver = BudgetResolver(budgets)
+        let limits = [december, january, february, february.next].map { resolver.limits(in: $0)[.init(rawValue: "beauty")] }
+        #expect(limits == [2_000_000, 2_000_000, 3_000_000, 3_000_000])
+    }
+
+    @Test(arguments: ["2000000", "2.000.000"])
+    func anUnchangedLimitWritesNothing(text: String) async throws {
+        let model = makeModel([budget("food", december, 2_000_000)], editing: "food", month: january)
+        model.limitText = text
+        #expect(model.canSave)
+        #expect(model.save())
+        // Too late: the form is closing.
+        #expect(model.remove())
+        #expect(try await stored().isEmpty)
+    }
+
+    /// Not what is in the field, valid or not.
+    @Test(arguments: ["7", "abc"])
+    func removingKeepsTheLimitThatEnded(text: String) async throws {
+        try repository.save(budget("food", december, 2))
+        let model = makeModel(try await stored(), editing: "food", month: february)
+        model.limitText = text
+        #expect(model.remove())
+        // A second tap while the form closes.
+        model.limitText = "9"
+        #expect(model.remove())
+        #expect(model.save())
+
+        let budgets = try await stored()
+        let removed = try #require(budgets.first { $0.month == february })
+        #expect(budgets.count == 2)
+        #expect(removed.isRemoved)
+        #expect(removed.limit == 2)
+        let resolver = BudgetResolver(budgets)
+        #expect([january, february, february.next].map { resolver.limits(in: $0).count } == [1, 0, 0])
+    }
+
+    @Test func aRemovedBudgetCanBeSetAgainInTheSameMonth() async throws {
+        try repository.save(budget("food", december, 2))
+        #expect(makeModel(try await stored(), editing: "food").remove())
+
+        let model = makeModel(try await stored())
+        #expect(model.unavailableCategories.isEmpty)
+        model.categoryId = .init(rawValue: "food")
+        // The same limit as before: here it is a change.
+        model.limitText = "2"
+        #expect(model.save())
+
+        let budgets = try await stored()
+        #expect(budgets.map(\.id.rawValue) == ["food_2026-12"])
+        #expect(budgets.first?.isRemoved == false)
+    }
+
+    @Test func editingALimitTellsWhichLaterBudgetTakesOver() {
+        let model = makeModel([budget("food", december, 2), budget("food", february, 3)], editing: "food")
+        #expect(model.nextChange == february)
+    }
+
+    @Test func aHiddenCategoryCanBeEditedAndRemoved() async throws {
+        let hidden = [category("food", isArchived: true)] + categories.filter { $0.name != "food" }
+        let model = makeModel([budget("food", december, 2)], editing: "food", categories: hidden)
+        #expect(model.selectedCategory?.name == "food")
+        #expect(model.remove())
+        #expect(try await stored().map(\.isRemoved) == [true])
+    }
+
+    @Test func rejectedRemovalCanBeTriedAgain() {
+        let model = makeModel([budget("food", december, 2)], editing: "food", repository: ManualBudgetRepository())
+        #expect(!model.remove())
+        #expect(!model.remove())
+    }
+
+    @Test func aNewBudgetHasNothingToRemove() async throws {
+        let model = makeModel()
+        #expect(model.isNew)
+        model.categoryId = .init(rawValue: "food")
+        model.limitText = "5"
+        #expect(!model.remove())
+        #expect(try await stored().isEmpty)
     }
 }

@@ -45,6 +45,7 @@
     "Difference" : {},
     "Done" : {},
     "Edit %@" : {},
+    "Edit Budget" : {},
     "Edit Category" : {},
     "Edit Transaction" : {},
     "Edit Wallet" : {},
@@ -86,6 +87,15 @@
     "Overspent This Month" : {},
     "Parent Category" : {},
     "Previous Month" : {},
+    "Remove for %@ Only" : {
+      "comment" : "Button that ends a budget. The placeholder is a month, such as December 2026."
+    },
+    "Remove From %@ On" : {
+      "comment" : "Button that ends a budget. The placeholder is a month, such as December 2026."
+    },
+    "Remove From %@ to %@" : {
+      "comment" : "Button that ends a budget. The placeholders are months."
+    },
     "Reports" : {},
     "Save" : {},
     "Set how much you want to spend in a category each month. A budget applies from the month you set it, until you change it." : {},

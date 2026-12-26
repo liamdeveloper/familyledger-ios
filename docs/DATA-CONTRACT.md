@@ -211,6 +211,7 @@ A budget applies from its month on, until the category has a newer one. Changing
 
 - The limit of a category in a month comes from the budget with the **latest `monthKey` that is that month or earlier**. There is no limit if it has `isRemoved: true`, or if there is no such budget. Month keys can be compared as strings.
 - To set or change a limit from a month on, write the budget of that month. To remove it from a month on, write the budget of that month with `isRemoved: true` and the limit that applied until then.
+- App: write nothing when the user saves the limit that already applies. A budget of that month would stop it from following a later change of the earlier one.
 - A budget of a later month stays as it is: a limit set for December ends where February has its own. Tell the user which months change.
 - A parent and its children can each have a limit. They are independent, and an expense in a child counts for both, by the [category levels](#category-levels) of today.
 - App: only expense categories have budgets. A hidden category keeps its budget but is not offered for a new one.
