@@ -52,6 +52,21 @@ struct TransactionListView: View {
                     Text("Cancel", bundle: .module)
                 }
             }
+            .alert(
+                Text("Delete this transaction?", bundle: .module), isPresented: isConfirmingDeletion,
+                presenting: model.pendingDeletion
+            ) { transaction in
+                Button(role: .destructive) {
+                    model.delete(transaction)
+                } label: {
+                    Text("Delete", bundle: .module)
+                }
+                Button(role: .cancel) {} label: {
+                    Text("Cancel", bundle: .module)
+                }
+            } message: { transaction in
+                Text(verbatim: model.details(of: transaction))
+            }
             .ledgerSurface()
             .overlay(alignment: .bottomTrailing) { addButton }
             .tabBarSpace()
@@ -78,6 +93,10 @@ struct TransactionListView: View {
     /// Not while the form is open: it looks up the transaction being edited in the month on screen.
     private func followCurrentMonth() {
         if editorRoute == nil { model.followCurrentMonth() }
+    }
+
+    private var isConfirmingDeletion: Binding<Bool> {
+        Binding(get: { model.pendingDeletion != nil }, set: { if !$0 { model.pendingDeletion = nil } })
     }
 
     private var editorDataFailureTitle: Text {
@@ -135,8 +154,10 @@ struct TransactionListView: View {
                     row(for: transaction)
                         .ledgerRow()
                         .swipeActions {
-                            Button(role: .destructive) {
-                                model.delete(transaction)
+                            // Not `role: .destructive`: a full swipe would sweep the row away as if it were
+                            // deleted, and the row would jump back when the question appears.
+                            Button {
+                                model.pendingDeletion = transaction
                             } label: {
                                 Label {
                                     Text("Delete", bundle: .module)
@@ -144,6 +165,7 @@ struct TransactionListView: View {
                                     Image(systemName: "trash")
                                 }
                             }
+                            .tint(.red)
                         }
                 }
             } header: {

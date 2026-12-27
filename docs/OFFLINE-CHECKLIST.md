@@ -35,7 +35,7 @@ và hộ gia đình).*
 | 2 | Add an expense in that wallet.<br>*Thêm một khoản chi vào ví đó.* | The row appears at once under today; month totals and the wallet balance drop by the amount.<br>*Dòng mới hiện ngay dưới ngày hôm nay; tổng của tháng và số dư ví giảm đúng số tiền.* |
 | 3 | Add an income.<br>*Thêm một khoản thu.* | Totals and balance rise by the amount.<br>*Tổng và số dư tăng đúng số tiền.* |
 | 4 | Edit the expense: change the amount and move it to another wallet.<br>*Sửa khoản chi: đổi số tiền và chuyển sang ví khác.* | Both wallets' balances change by the right amounts.<br>*Số dư của cả hai ví thay đổi đúng.* |
-| 5 | Delete the income, tapping Delete twice quickly.<br>*Xoá khoản thu, bấm Delete hai lần thật nhanh.* | The row disappears; the balance drops by the amount once.<br>*Dòng biến mất; số dư chỉ giảm một lần.* |
+| 5 | Delete the income, tapping Delete in the question twice quickly.<br>*Xoá khoản thu, bấm Delete ở câu hỏi hai lần thật nhanh.* | The row disappears; the balance drops by the amount once.<br>*Dòng biến mất; số dư chỉ giảm một lần.* |
 | 6 | Add a category and use it in a new transaction.<br>*Thêm một danh mục và dùng nó cho một giao dịch mới.* | The category is in the form at once; the transaction shows its icon.<br>*Danh mục có ngay trong form; giao dịch hiện icon của danh mục.* |
 | 7 | Archive and restore a wallet.<br>*Lưu trữ rồi khôi phục một ví.* | It moves between sections; the total follows.<br>*Ví chuyển giữa hai mục; tổng số dư thay đổi theo.* |
 | 8 | No alert appeared during steps 1–7.<br>*Không có alert nào trong các bước 1–7.* | — |

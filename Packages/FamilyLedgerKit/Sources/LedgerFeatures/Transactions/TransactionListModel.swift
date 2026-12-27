@@ -22,6 +22,8 @@ final class TransactionListModel {
     /// Changes to make the view load the wallets and categories again.
     private(set) var editorDataAttempt = 0
     var writeFailed = false
+    /// The transaction the user is being asked about before it is deleted.
+    var pendingDeletion: LedgerTransaction?
 
     @ObservationIgnored let repositories: LedgerRepositories
     @ObservationIgnored let userID: UserID
@@ -64,7 +66,13 @@ final class TransactionListModel {
 
     func showPreviousMonth() { monthSelection.showPrevious() }
     func showNextMonth() { monthSelection.showNext() }
-    func followCurrentMonth(now: Date = .now) { monthSelection.followCurrent(now: now, calendar: calendar) }
+
+    /// Not while the user is asked about a deletion: `delete` looks up the transaction in the
+    /// month on screen.
+    func followCurrentMonth(now: Date = .now) {
+        guard pendingDeletion == nil else { return }
+        monthSelection.followCurrent(now: now, calendar: calendar)
+    }
 
     /// Shows the month of a transaction that was just added or moved to another date, so it does
     /// not seem to be lost. Any other edit stays in the month on screen.
@@ -74,6 +82,21 @@ final class TransactionListModel {
     }
 
     func reloadEditorData() { editorDataAttempt += 1 }
+
+    /// Tells the user which transaction is about to be deleted.
+    func details(of transaction: LedgerTransaction) -> String {
+        let day = transaction.date.formatted(.dateTime.weekday(.wide).day().month().year())
+        // A line may not break after the minus sign: U+2060 keeps it with the amount.
+        let amount = TransactionListView.signedText(for: transaction).replacingOccurrences(of: "-", with: "-\u{2060}")
+        return [
+            [category(id: transaction.categoryId)?.name, amount],
+            [transaction.note],
+            [day, wallet(id: transaction.walletId)?.name],
+        ]
+        .map { $0.compactMap(\.self).joined(separator: ", ") }
+        .filter { !$0.isEmpty }
+        .joined(separator: "\n")
+    }
 
     // MARK: Streams
 
