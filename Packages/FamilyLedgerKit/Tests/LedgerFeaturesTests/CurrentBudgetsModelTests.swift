@@ -19,6 +19,27 @@ private func expense(_ id: String, _ amount: Money, in category: LedgerCore.Cate
     )
 }
 
+/// Holds the call that opens the stream of one month until `release()`, so a test can act in between.
+private final class HeldTransactionRepository: TransactionRepository {
+    let manual = ManualTransactionRepository()
+    private let held: MonthKey
+    private let gate = DispatchSemaphore(value: 0)
+
+    init(holding month: MonthKey) { held = month }
+
+    func transactions(in month: MonthKey) -> AsyncThrowingStream<[LedgerTransaction], any Error> {
+        let stream = manual.transactions(in: month)
+        if month == held { _ = gate.wait(timeout: .now() + 2) }
+        return stream
+    }
+
+    func release() { gate.signal() }
+
+    func add(_ transaction: LedgerTransaction) throws { throw TestError() }
+    func update(_ transaction: LedgerTransaction, replacing old: LedgerTransaction) throws { throw TestError() }
+    func delete(_ transaction: LedgerTransaction) throws { throw TestError() }
+}
+
 @MainActor
 struct CurrentBudgetsModelTests {
     let store = InMemoryLedgerStore(wallets: [Sample.cash], categories: categories, calendar: Sample.calendar)
@@ -123,6 +144,45 @@ struct CurrentBudgetsModelTests {
                 transactions.send([expense("b", 1_100, on: Sample.date(2027, 1, 1))], in: january)
                 await waitUntil { model.exceededCount == 1 }
                 #expect(model.budgets?.progress[shopping]?.percent == 110)
+            }
+        }
+    }
+
+    @Test func aMonthThatBeginsWhileTheStreamsOpenHasOnlyItsOwnSpending() async throws {
+        try repositories.budgets.save(Budget(categoryId: shopping, month: december, limit: 1_000))
+        let transactions = HeldTransactionRepository(holding: december)
+        let model = makeModel(transactions: transactions)
+        await observing(model.observe) {
+            await waitUntil { transactions.manual.isObserved(december) }
+            model.followCurrentMonth(now: Sample.date(2027, 1, 1, hour: 0))
+            transactions.manual.send([expense("a", 1_000)], in: december)
+            transactions.release()
+
+            await observing(model.observe) {
+                await waitUntil { transactions.manual.isObserved(january) }
+                try? await Task.sleep(for: .milliseconds(30))
+                #expect(model.budgets == nil)
+                transactions.manual.send([expense("b", 1_100, on: Sample.date(2027, 1, 1))], in: january)
+                await waitUntil { model.budgets?.progress[shopping]?.percent == 110 }
+            }
+        }
+    }
+
+    @Test func aLateFailureOfTheMonthBeforeDoesNotHideTheNumber() async throws {
+        try repositories.budgets.save(Budget(categoryId: shopping, month: december, limit: 1_000))
+        let transactions = ManualTransactionRepository()
+        let model = makeModel(transactions: transactions)
+        await observing(model.observe) {
+            await waitUntil { transactions.isObserved(december) }
+            model.followCurrentMonth(now: Sample.date(2027, 1, 1, hour: 0))
+            await observing(model.observe) {
+                await waitUntil { transactions.isObserved(january) }
+                transactions.send([expense("b", 1_000, on: Sample.date(2027, 1, 1))], in: january)
+                await waitUntil { model.exceededCount == 1 }
+
+                transactions.finish(december, throwing: TestError())
+                try? await Task.sleep(for: .milliseconds(30))
+                #expect(model.exceededCount == 1)
             }
         }
     }

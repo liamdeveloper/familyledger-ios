@@ -49,17 +49,19 @@ final class CurrentBudgetsModel {
 
     /// Follows everything the budgets of `month` depend on.
     func observe() async {
-        async let transactions: Void = follow(repositories.transactions.transactions(in: month)) { $0.transactions = $1 }
-        async let budgets: Void = follow(repositories.budgets.budgets()) { $0.resolver = BudgetResolver($1) }
-        async let categories: Void = follow(repositories.categories.categories()) { $0.categories = $1 }
+        // Read once: a new month can begin while the streams open, and must not get this one's values.
+        let load = load
+        async let transactions: Void = follow(repositories.transactions.transactions(in: load.month), for: load) { $0.transactions = $1 }
+        async let budgets: Void = follow(repositories.budgets.budgets(), for: load) { $0.resolver = BudgetResolver($1) }
+        async let categories: Void = follow(repositories.categories.categories(), for: load) { $0.categories = $1 }
         _ = await (transactions, budgets, categories)
     }
 
     private func follow<Element: Sendable>(
         _ stream: AsyncThrowingStream<Element, any Error>,
+        for load: MonthLoad,
         receive: @MainActor (CurrentBudgetsModel, Element) -> Void
     ) async {
-        let load = load
         do {
             for try await element in stream {
                 // A late value of the month before must not count for the new one.
