@@ -1,8 +1,11 @@
+import LedgerCore
 import SwiftUI
 
 /// The app's tab bar: a floating capsule with the selected tab in white.
 struct LedgerTabBar: View {
     @Binding var selection: AppTab
+    /// Read only here, so a new number redraws this bar and not the tabs.
+    let currentBudgets: CurrentBudgetsModel
 
     /// The space screens leave free at the bottom, see `tabBarSpace()`.
     static let height: CGFloat = 70
@@ -11,6 +14,7 @@ struct LedgerTabBar: View {
         HStack(spacing: 0) {
             ForEach(AppTab.allCases) { tab in
                 let isSelected = tab == selection
+                let badge = badge(of: tab)
                 Button {
                     selection = tab
                 } label: {
@@ -18,6 +22,10 @@ struct LedgerTabBar: View {
                         Image(systemName: tab.systemImage)
                             .font(.system(size: 18, weight: .medium))
                             .frame(height: 22)
+                            // From the leading edge, so a wider number grows away from the icon.
+                            .overlay(alignment: .topLeading) {
+                                if badge > 0 { TabBadge(count: badge).offset(x: 15, y: -5) }
+                            }
                         Text(verbatim: tab.title)
                             .font(.caption2.weight(isSelected ? .semibold : .regular))
                             .lineLimit(1)
@@ -35,6 +43,7 @@ struct LedgerTabBar: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityValue(badge > 0 ? Text("\(badge) budgets at or over the limit", bundle: .module) : Text(verbatim: ""))
                 .accessibilityShowsLargeContentViewer {
                     Label {
                         Text(verbatim: tab.title)
@@ -54,6 +63,29 @@ struct LedgerTabBar: View {
         .padding(.bottom, 4)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
+    }
+
+    /// 0 for no badge.
+    private func badge(of tab: AppTab) -> Int {
+        tab == .budgets ? currentBudgets.exceededCount : 0
+    }
+}
+
+/// The number beside the top right corner of a tab's icon.
+private struct TabBadge: View {
+    let count: Int
+
+    var body: some View {
+        Text(verbatim: "\(count)")
+            .font(.system(size: 12, weight: .bold))
+            .monospacedDigit()
+            .foregroundStyle(Theme.onLight)
+            .fixedSize()
+            .padding(.horizontal, 5)
+            .frame(minWidth: 18, minHeight: 18)
+            .background(Capsule().fill(SpendingProgress.Level.exceeded.color))
+            // The value of the tab says it in words.
+            .accessibilityHidden(true)
     }
 }
 

@@ -130,13 +130,16 @@ struct FirestoreMappingTests {
 
     // MARK: Writing
 
-    @Test func budgetWritesEveryField() throws {
-        let data = try Budget(document("food_2027-01", budgetFields)).firestoreData
+    /// `false` too: setting a budget again in the month it was removed depends on it.
+    @Test(arguments: [true, false])
+    func budgetWritesEveryField(isRemoved: Bool) throws {
+        let fields = budgetFields.merging(["isRemoved": isRemoved]) { $1 }
+        let data = try Budget(document("food_2027-01", fields)).firestoreData
         #expect(Set(data.keys) == Set(budgetFields.keys))
         #expect(data["categoryId"] as? String == "food")
         #expect(data["monthKey"] as? String == "2027-01")
         #expect(data["limit"] as? Int64 == 2_000)
-        #expect(data["isRemoved"] as? Bool == true)
+        #expect(data["isRemoved"] as? Bool == isRemoved)
         #expect(data["updatedAt"] as? Date == date.dateValue())
     }
 

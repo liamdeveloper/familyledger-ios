@@ -7,7 +7,7 @@ struct MonthHeader: View {
     /// `false` while a month loads: the space is kept but no numbers are shown.
     let hasLoaded: Bool
 
-    private var progress: SpendingProgress? { SpendingProgress(summary) }
+    private var progress: SpendingProgress? { SpendingProgress(spent: summary.expense, of: summary.income) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -21,7 +21,7 @@ struct MonthHeader: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             if let progress {
-                bar(progress)
+                SpendingBar(progress: progress, height: 12, track: Theme.headerControl)
                     .padding(.top, 14)
                 details(progress)
                     .font(.subheadline)
@@ -45,20 +45,6 @@ struct MonthHeader: View {
         } else {
             Text("Left This Month", bundle: .module)
         }
-    }
-
-    private func bar(_ progress: SpendingProgress) -> some View {
-        GeometryReader { geometry in
-            Capsule()
-                .fill(progress.level.color)
-                .frame(width: geometry.size.width * CGFloat(min(progress.percent, 100)) / 100)
-        }
-        .frame(height: 12)
-        .background(Theme.headerControl)
-        .clipShape(Capsule())
-        .animation(.default, value: progress)
-        // The text below says the same.
-        .accessibilityHidden(true)
     }
 
     private func details(_ progress: SpendingProgress) -> some View {

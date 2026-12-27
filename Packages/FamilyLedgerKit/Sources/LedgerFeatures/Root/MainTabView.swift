@@ -8,10 +8,13 @@ struct MainTabView: View {
     @State private var selectedTab: AppTab = .transactions
     /// Owned here, not by Settings, so the switch keeps its state while Settings is rebuilt.
     @State private var networkSwitch: NetworkSwitchModel?
+    /// Owned here so the badge does not depend on the tab that is open.
+    @State private var currentBudgets: CurrentBudgetsModel
 
     init(repositories: LedgerRepositories, session: Session, networkControl: (any NetworkControl)?) {
         self.repositories = repositories
         self.session = session
+        _currentBudgets = State(initialValue: CurrentBudgetsModel(repositories: repositories))
         _networkSwitch = State(initialValue: networkControl.map { NetworkSwitchModel(control: $0) })
     }
 
@@ -35,10 +38,19 @@ struct MainTabView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            LedgerTabBar(selection: $selectedTab)
+            LedgerTabBar(selection: $selectedTab, currentBudgets: currentBudgets)
         }
         .lightStatusBar()
         .ignoresSafeArea(.keyboard)
+        .task(id: currentBudgets.load) { await currentBudgets.observe() }
+        .onReturn { currentBudgets.followCurrentMonth() }
+        .onChange(of: selectedTab) { currentBudgets.followCurrentMonth() }
+        .task {
+            // A new month can begin while the app is open and nobody touches it.
+            for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged).map({ _ in }) {
+                currentBudgets.followCurrentMonth()
+            }
+        }
     }
 
     @ViewBuilder

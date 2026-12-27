@@ -28,6 +28,8 @@ enum Theme {
     static let ink = Color(light: "#0C2F2D", dark: "#F1FAF8")
     static let inkSecondary = Color(light: "#48645F", dark: "#A5C4BF")
     static let income = Color(light: "#0B7A4B", dark: "#6FE0A8")
+    /// The empty part of a progress bar.
+    static let track = Color(light: "#D5E3E1", dark: "#2A4A46")
     /// Negative balances and form errors.
     static let negative = Color(light: "#B3261E", dark: "#FF9D94")
     /// Text buttons and selection on the surface.
@@ -55,6 +57,15 @@ extension SpendingProgress.Level {
         case .normal: Color(hex: "#5FD98F")
         case .warning: Color(hex: "#FFA51F")
         case .exceeded: Color(hex: "#FF5A52")
+        }
+    }
+
+    /// Goes with the color, for people who cannot tell the colors apart.
+    var symbolName: String? {
+        switch self {
+        case .normal: nil
+        case .warning: "exclamationmark.triangle.fill"
+        case .exceeded: "exclamationmark.circle.fill"
         }
     }
 }
