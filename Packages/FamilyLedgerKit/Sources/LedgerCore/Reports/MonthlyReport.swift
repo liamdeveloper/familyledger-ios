@@ -72,6 +72,19 @@ public struct MonthlyReport: Equatable, Sendable {
         }
     }
 
+    /// The totals by category, without those that have no transactions. The total of a parent
+    /// includes its children.
+    static func totals(
+        of kind: TransactionKind, transactions: [LedgerTransaction], categories: [Category]
+    ) -> [Category.ID: Money] {
+        var totals: [Category.ID: Money] = [:]
+        for entry in entries(of: kind, transactions: transactions, categories: categories) {
+            if let id = entry.id { totals[id] = entry.total }
+            for child in entry.children { totals[child.id] = child.total }
+        }
+        return totals
+    }
+
     private static func days(
         of kind: TransactionKind, transactions: [LedgerTransaction], month: MonthKey, calendar: Calendar
     ) -> [Day] {

@@ -218,6 +218,17 @@ A budget applies from its month on, until the category has a newer one. Changing
 
 The exact results are in [`budget-limits.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/budget-limits.json).
 
+### Budget progress
+
+What was spent of a budget is not stored either. Each app adds it up from the transactions of the `monthKey`, the limits of that month and all categories:
+
+- Spent is the total of the category's **expenses**, by the `kind` of the transaction, with those of its children, exactly as in the [monthly report](#monthly-report). Income never counts.
+- The percentage is a whole number, **rounded down**: 79.9% is 79. The calculation needs more than 64 bits; do not use floating point, and do not divide the limit by 100 first.
+- From 80 percent a budget is close to its limit, from 100 percent nothing is left. A percentage above 100 is shown as it is.
+- The number on the tab counts the budgets of the **current** month at 100 percent or more: a parent and its child are two, and hidden categories count. A limit of a category that does not exist, or that is not an expense category, does not count.
+
+The exact results are in [`budget-progress.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/budget-progress.json).
+
 ## Icon codes
 
 `icon` holds a neutral code, never the name of a platform's image. Each app maps codes to its own images. The list is `IconCode` in [`IconCode.swift`](../Packages/FamilyLedgerKit/Sources/LedgerCore/Models/IconCode.swift):
@@ -253,7 +264,7 @@ While the app has no real users, breaking changes are allowed and old test data 
 | Enums | An old app that meets an unknown value skips the whole document, which makes totals wrong | Add a value only when both apps can read it |
 | Icons and colors | SF Symbol names mean nothing on Android | Neutral codes, colors as `#RRGGBB` |
 | Default wallets and categories | Each app could create a different set for a new household | One set, in `household-defaults.json`; a Swift test compares `HouseholdDefaults` with it |
-| Calculations | Totals of a parent category, order of equal totals, percentages that add up to 100, the budget limit of a month. *Planned:* 31 January → 28 February | JSON test vectors that both apps run |
+| Calculations | Totals of a parent category, order of equal totals, percentages that add up to 100, the budget limit of a month, the percentage spent of it (rounded down). *Planned:* 31 January → 28 February | JSON test vectors that both apps run |
 
 ## Test vectors
 
@@ -267,5 +278,6 @@ JSON files in [`Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/`](../Pac
 | `household-defaults.json` | What a new household starts with |
 | `monthly-report.json` | Totals of a month, by category, with percentages |
 | `budget-limits.json` | The limits of a month, and the ID of a budget document |
+| `budget-progress.json` | What was spent of each budget of a month, the percentage and the level, and the number on the tab |
 
 Format: plain JSON. Amounts are integers and need a 64-bit type. Instants are ISO 8601 in UTC with whole seconds, and time zones are IANA names. A missing value is left out, as in Firestore: `old`, `new`, `parentId` and `keptId` are optional, and in `monthly-report.json` the entry for categories that do not exist has no `id`. The order inside `visibleGroups`, `hiddenGroups`, `expenseEntries`, `incomeEntries` and their `children` matters; the order of `hidden` and of object keys does not.

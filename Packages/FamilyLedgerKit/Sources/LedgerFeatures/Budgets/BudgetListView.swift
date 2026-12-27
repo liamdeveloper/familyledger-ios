@@ -1,7 +1,8 @@
 import LedgerCore
 import SwiftUI
 
-/// The budgets of one month: what may be spent in each category. Tap one to change or remove it.
+/// The budgets of one month: what may be spent in each category, and what already was. Tap one to
+/// change or remove it.
 struct BudgetListView: View {
     private enum EditorRoute: Identifiable {
         case create
@@ -66,6 +67,7 @@ struct BudgetListView: View {
             }
             .ledgerNavigation()
         }
+        .task(id: model.transactionsLoad) { await model.observeTransactions() }
         .task(id: model.attempt) { await model.observeBudgets() }
         .task(id: model.attempt) { await model.observeCategories() }
         .onReturn { model.followCurrentMonth() }
@@ -137,6 +139,21 @@ private struct BudgetRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            title
+            if row.limit != nil {
+                VStack(alignment: .leading, spacing: 4) {
+                    SpendingBar(progress: row.progress, height: 8, track: Theme.track)
+                    details
+                }
+                .padding(.leading, CategoryLabel.textInset(isChild: row.isChild))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: row.spokenText))
+    }
+
+    private var title: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 2) {
@@ -153,7 +170,35 @@ private struct BudgetRow: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
+    }
+
+    /// Without the transactions the space is kept, so the rows do not move when they arrive.
+    private var details: some View {
+        let progress = row.progress
+        let spent = Text("Spent \(progress?.percent ?? 0)%: \((progress?.spent ?? .zero).formatted())", bundle: .module)
+        let left = HStack(spacing: 4) {
+            if let symbol = progress?.level.symbolName { Image(systemName: symbol) }
+            Text(verbatim: progress?.leftText ?? "")
+        }
+        .foregroundStyle(progress?.level == .exceeded ? Theme.negative : Theme.inkSecondary)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                spent
+                Spacer(minLength: 0)
+                left
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                spent
+                left
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(Theme.inkSecondary)
+        .monospacedDigit()
+        .lineLimit(1)
+        // Room for 15 digits and the percentage of a limit of 1đ, also at the largest text size.
+        .minimumScaleFactor(0.2)
+        .opacity(progress == nil ? 0 : 1)
     }
 
     private var label: some View { CategoryLabel(category: row.category, isChild: row.isChild) }
@@ -183,8 +228,15 @@ private struct BudgetRow: View {
     let budgets = categories.filter { $0.kind == .expense }.enumerated().compactMap { index, category in
         index.isMultiple(of: 3) ? Budget(categoryId: category.id, month: month, limit: Money(minorUnits: Int64(index + 1) * 500_000)) : nil
     }
+    let transactions = budgets.enumerated().map { index, budget in
+        LedgerTransaction(
+            amount: Money(minorUnits: budget.limit.minorUnits / 10 * Int64(index * 4 + 1)), kind: .expense,
+            walletId: .init(rawValue: "cash"), categoryId: budget.categoryId, date: .now, createdBy: .init(rawValue: "preview")
+        )
+    }
+    let store = InMemoryLedgerStore(categories: categories, transactions: transactions, budgets: budgets)
     return NavigationStack {
-        BudgetListView(repositories: .inMemory(store: InMemoryLedgerStore(categories: categories, budgets: budgets)))
+        BudgetListView(repositories: .inMemory(store: store))
             .inlineNavigationTitle()
     }
 }

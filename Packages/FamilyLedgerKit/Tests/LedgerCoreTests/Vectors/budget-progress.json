@@ -1,0 +1,254 @@
+{
+  "description": "What was spent of the budgets of one month. levels: spent and limit to percent, a whole number rounded down, and level: warning from 80 percent, exceeded from 100. left is limit minus spent, negative when more was spent. The calculation needs more than 64 bits; the results stop at the limits of a 64-bit integer. cases: limits are those of the month (budget-limits.json), transactions those of the month. expected: every expense category with a limit, hidden ones included, with what was spent in it and in its children (category-tree.json). exceededCount is the number shown on the tab.",
+  "levels": [
+    {"spent": 0, "limit": 10000000, "left": 10000000, "percent": 0, "level": "normal"},
+    {"spent": 3500000, "limit": 10000000, "left": 6500000, "percent": 35, "level": "normal"},
+    {"spent": 7990000, "limit": 10000000, "left": 2010000, "percent": 79, "level": "normal"},
+    {"spent": 7999999, "limit": 10000000, "left": 2000001, "percent": 79, "level": "normal"},
+    {"spent": 8000000, "limit": 10000000, "left": 2000000, "percent": 80, "level": "warning"},
+    {"spent": 9999999, "limit": 10000000, "left": 1, "percent": 99, "level": "warning"},
+    {"spent": 10000000, "limit": 10000000, "left": 0, "percent": 100, "level": "exceeded"},
+    {"spent": 10800000, "limit": 10000000, "left": -800000, "percent": 108, "level": "exceeded"},
+    {"spent": 1, "limit": 3, "left": 2, "percent": 33, "level": "normal"},
+    {"spent": 4, "limit": 5, "left": 1, "percent": 80, "level": "warning"},
+    {"spent": 1, "limit": 1, "left": 0, "percent": 100, "level": "exceeded"},
+    {"spent": 2, "limit": 1, "left": -1, "percent": 200, "level": "exceeded"},
+    {"spent": 799999999999999, "limit": 999999999999999, "left": 200000000000000, "percent": 79, "level": "normal"},
+    {"spent": 800000000000000, "limit": 999999999999999, "left": 199999999999999, "percent": 80, "level": "warning"},
+    {"spent": 999999999999998, "limit": 999999999999999, "left": 1, "percent": 99, "level": "warning"},
+    {"spent": 999999999999999, "limit": 999999999999999, "left": 0, "percent": 100, "level": "exceeded"},
+    {"spent": 999999999999999, "limit": 1, "left": -999999999999998, "percent": 99999999999999900, "level": "exceeded"},
+    {"spent": 100000000000000098, "limit": 100000000000000099, "left": 1, "percent": 99, "level": "warning"},
+    {"spent": 9223372036854775806, "limit": 9223372036854775807, "left": 1, "percent": 99, "level": "warning"},
+    {"spent": 9223372036854775807, "limit": 9223372036854775807, "left": 0, "percent": 100, "level": "exceeded"},
+    {"spent": 9223372036854775807, "limit": 1, "left": -9223372036854775806, "percent": 9223372036854775807, "level": "exceeded"}
+  ],
+  "cases": [
+    {
+      "name": "no budgets",
+      "categories": [
+        {"id": "food", "kind": "expense", "isArchived": false}
+      ],
+      "limits": {},
+      "transactions": [
+        {"kind": "expense", "categoryId": "food", "amount": 50000}
+      ],
+      "expected": {},
+      "exceededCount": 0
+    },
+    {
+      "name": "no transactions: nothing is spent",
+      "categories": [
+        {"id": "food", "kind": "expense", "isArchived": false}
+      ],
+      "limits": {"food": 2000000},
+      "transactions": [],
+      "expected": {
+        "food": {"spent": 0, "limit": 2000000, "left": 2000000, "percent": 0, "level": "normal"}
+      },
+      "exceededCount": 0
+    },
+    {
+      "name": "expenses of the category are added up, those of others do not count",
+      "categories": [
+        {"id": "food", "kind": "expense", "isArchived": false},
+        {"id": "health", "kind": "expense", "isArchived": false}
+      ],
+      "limits": {"food": 2000000},
+      "transactions": [
+        {"kind": "expense", "categoryId": "food", "amount": 45000},
+        {"kind": "expense", "categoryId": "health", "amount": 900000},
+        {"kind": "expense", "categoryId": "food", "amount": 5000}
+      ],
+      "expected": {
+        "food": {"spent": 50000, "limit": 2000000, "left": 1950000, "percent": 2, "level": "normal"}
+      },
+      "exceededCount": 0
+    },
+    {
+      "name": "income does not count, also not in a category that has a budget",
+      "categories": [
+        {"id": "food", "kind": "expense", "isArchived": false},
+        {"id": "salary", "kind": "income", "isArchived": false}
+      ],
+      "limits": {"food": 1000000},
+      "transactions": [
+        {"kind": "expense", "categoryId": "food", "amount": 300000},
+        {"kind": "income", "categoryId": "salary", "amount": 20000000},
+        {"kind": "income", "categoryId": "food", "amount": 900000}
+      ],
+      "expected": {
+        "food": {"spent": 300000, "limit": 1000000, "left": 700000, "percent": 30, "level": "normal"}
+      },
+      "exceededCount": 0
+    },
+    {
+      "name": "an expense in a child counts for the child and for its parent",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": false},
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "clothes", "kind": "expense", "isArchived": false, "parentId": "shopping"}
+      ],
+      "limits": {"shopping": 1000000, "beauty": 300000},
+      "transactions": [
+        {"kind": "expense", "categoryId": "beauty", "amount": 250000},
+        {"kind": "expense", "categoryId": "clothes", "amount": 100000},
+        {"kind": "expense", "categoryId": "shopping", "amount": 50000}
+      ],
+      "expected": {
+        "shopping": {"spent": 400000, "limit": 1000000, "left": 600000, "percent": 40, "level": "normal"},
+        "beauty": {"spent": 250000, "limit": 300000, "left": 50000, "percent": 83, "level": "warning"}
+      },
+      "exceededCount": 0
+    },
+    {
+      "name": "only the child has a budget",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": false},
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "clothes", "kind": "expense", "isArchived": false, "parentId": "shopping"}
+      ],
+      "limits": {"beauty": 300000},
+      "transactions": [
+        {"kind": "expense", "categoryId": "beauty", "amount": 300000},
+        {"kind": "expense", "categoryId": "shopping", "amount": 50000}
+      ],
+      "expected": {
+        "beauty": {"spent": 300000, "limit": 300000, "left": 0, "percent": 100, "level": "exceeded"}
+      },
+      "exceededCount": 1
+    },
+    {
+      "name": "only the parent has a budget",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": false},
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "clothes", "kind": "expense", "isArchived": false, "parentId": "shopping"}
+      ],
+      "limits": {"shopping": 300000},
+      "transactions": [
+        {"kind": "expense", "categoryId": "beauty", "amount": 300000},
+        {"kind": "expense", "categoryId": "shopping", "amount": 50000}
+      ],
+      "expected": {
+        "shopping": {"spent": 350000, "limit": 300000, "left": -50000, "percent": 116, "level": "exceeded"}
+      },
+      "exceededCount": 1
+    },
+    {
+      "name": "a parent and its child both over the limit count as two",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": false},
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "clothes", "kind": "expense", "isArchived": false, "parentId": "shopping"}
+      ],
+      "limits": {"shopping": 100000, "beauty": 100000},
+      "transactions": [
+        {"kind": "expense", "categoryId": "beauty", "amount": 150000}
+      ],
+      "expected": {
+        "shopping": {"spent": 150000, "limit": 100000, "left": -50000, "percent": 150, "level": "exceeded"},
+        "beauty": {"spent": 150000, "limit": 100000, "left": -50000, "percent": 150, "level": "exceeded"}
+      },
+      "exceededCount": 2
+    },
+    {
+      "name": "hidden categories count like the others",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": true},
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "food", "kind": "expense", "isArchived": false},
+        {"id": "coffee", "kind": "expense", "isArchived": true, "parentId": "food"}
+      ],
+      "limits": {"shopping": 1000, "beauty": 1000, "food": 1000, "coffee": 1000},
+      "transactions": [
+        {"kind": "expense", "categoryId": "beauty", "amount": 1000},
+        {"kind": "expense", "categoryId": "coffee", "amount": 900}
+      ],
+      "expected": {
+        "shopping": {"spent": 1000, "limit": 1000, "left": 0, "percent": 100, "level": "exceeded"},
+        "beauty": {"spent": 1000, "limit": 1000, "left": 0, "percent": 100, "level": "exceeded"},
+        "food": {"spent": 900, "limit": 1000, "left": 100, "percent": 90, "level": "warning"},
+        "coffee": {"spent": 900, "limit": 1000, "left": 100, "percent": 90, "level": "warning"}
+      },
+      "exceededCount": 2
+    },
+    {
+      "name": "a parentId that does not count: the parent does not include the category",
+      "categories": [
+        {"id": "shopping", "kind": "expense", "isArchived": false},
+        {"id": "beauty", "kind": "expense", "isArchived": false, "parentId": "shopping"},
+        {"id": "soap", "kind": "expense", "isArchived": false, "parentId": "beauty"},
+        {"id": "gift", "kind": "expense", "isArchived": false, "parentId": "nowhere"},
+        {"id": "refund", "kind": "income", "isArchived": false, "parentId": "shopping"}
+      ],
+      "limits": {"shopping": 1000, "beauty": 1000, "soap": 1000, "gift": 1000},
+      "transactions": [
+        {"kind": "expense", "categoryId": "soap", "amount": 800},
+        {"kind": "expense", "categoryId": "gift", "amount": 100},
+        {"kind": "expense", "categoryId": "refund", "amount": 500}
+      ],
+      "expected": {
+        "shopping": {"spent": 0, "limit": 1000, "left": 1000, "percent": 0, "level": "normal"},
+        "beauty": {"spent": 0, "limit": 1000, "left": 1000, "percent": 0, "level": "normal"},
+        "soap": {"spent": 800, "limit": 1000, "left": 200, "percent": 80, "level": "warning"},
+        "gift": {"spent": 100, "limit": 1000, "left": 900, "percent": 10, "level": "normal"}
+      },
+      "exceededCount": 0
+    },
+    {
+      "name": "a limit of an unknown or an income category is left out, and so are expenses in unknown categories",
+      "categories": [
+        {"id": "food", "kind": "expense", "isArchived": false},
+        {"id": "salary", "kind": "income", "isArchived": false}
+      ],
+      "limits": {"food": 1000, "nowhere": 1, "salary": 1},
+      "transactions": [
+        {"kind": "expense", "categoryId": "nowhere", "amount": 5000},
+        {"kind": "expense", "categoryId": "salary", "amount": 5000},
+        {"kind": "expense", "categoryId": "food", "amount": 10}
+      ],
+      "expected": {
+        "food": {"spent": 10, "limit": 1000, "left": 990, "percent": 1, "level": "normal"}
+      },
+      "exceededCount": 0
+    },
+    {
+      "name": "one of three at the limit",
+      "categories": [
+        {"id": "a", "kind": "expense", "isArchived": false},
+        {"id": "b", "kind": "expense", "isArchived": false},
+        {"id": "c", "kind": "expense", "isArchived": false}
+      ],
+      "limits": {"a": 1000, "b": 1000, "c": 1000},
+      "transactions": [
+        {"kind": "expense", "categoryId": "a", "amount": 799},
+        {"kind": "expense", "categoryId": "b", "amount": 999},
+        {"kind": "expense", "categoryId": "c", "amount": 1000}
+      ],
+      "expected": {
+        "a": {"spent": 799, "limit": 1000, "left": 201, "percent": 79, "level": "normal"},
+        "b": {"spent": 999, "limit": 1000, "left": 1, "percent": 99, "level": "warning"},
+        "c": {"spent": 1000, "limit": 1000, "left": 0, "percent": 100, "level": "exceeded"}
+      },
+      "exceededCount": 1
+    },
+    {
+      "name": "sums stop at the limits of a 64-bit integer",
+      "categories": [
+        {"id": "a", "kind": "expense", "isArchived": false},
+        {"id": "b", "kind": "expense", "isArchived": false, "parentId": "a"}
+      ],
+      "limits": {"a": 999999999999999, "b": 1},
+      "transactions": [
+        {"kind": "expense", "categoryId": "a", "amount": 9223372036854775807},
+        {"kind": "expense", "categoryId": "b", "amount": 9223372036854775807}
+      ],
+      "expected": {
+        "a": {"spent": 9223372036854775807, "limit": 999999999999999, "left": -9222372036854775808, "percent": 922337, "level": "exceeded"},
+        "b": {"spent": 9223372036854775807, "limit": 1, "left": -9223372036854775806, "percent": 9223372036854775807, "level": "exceeded"}
+      },
+      "exceededCount": 2
+    }
+  ]
+}

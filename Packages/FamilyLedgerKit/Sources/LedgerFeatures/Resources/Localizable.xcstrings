@@ -1,6 +1,35 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ left" : {
+      "comment" : "What is left of a budget."
+    },
+    "%@ over" : {
+      "comment" : "By how much a budget is exceeded."
+    },
+    "%lld budgets at or over the limit" : {
+      "comment" : "Read by VoiceOver after the title of the Budgets tab.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld budget at or over the limit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld budgets at or over the limit"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "<%@" : {
       "comment" : "Less than one percent. The placeholder is 1%."
     },
@@ -36,6 +65,9 @@
     "Categories" : {},
     "Category" : {},
     "Choose" : {},
+    "close to the limit" : {
+      "comment" : "Read by VoiceOver at the end of a budget of which at least 80% is spent."
+    },
     "Collapsed" : {
       "comment" : "Read by VoiceOver: the subcategories of this category are hidden."
     },
@@ -70,6 +102,12 @@
     "Income: %@" : {},
     "Initial Balance" : {},
     "Left This Month" : {},
+    "limit %@" : {
+      "comment" : "Read by VoiceOver after the name of a category with a budget."
+    },
+    "limit reached" : {
+      "comment" : "Read by VoiceOver at the end of a budget that is spent exactly."
+    },
     "Monthly Limit" : {},
     "Name" : {},
     "New Budget" : {},
@@ -122,6 +160,9 @@
       "comment" : "The smallest categories, combined into one slice of the chart. The placeholder is a percentage."
     },
     "Spent %lld%%: %@" : {},
+    "spent %lld%%: %@" : {
+      "comment" : "Read by VoiceOver after the limit of a budget."
+    },
     "Spent This Month" : {},
     "The first launch needs an internet connection. Check your connection and try again." : {},
     "The type can't be changed after the category is created." : {},
