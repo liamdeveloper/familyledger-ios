@@ -2,7 +2,7 @@
 ///
 /// The Android app must compute the same numbers: `budget-progress.json` is the specification.
 public struct SpendingProgress: Equatable, Sendable {
-    public enum Level: String, Equatable, Sendable {
+    public enum Level: String, Codable, Equatable, Sendable {
         case normal
         /// At least 80% is spent.
         case warning

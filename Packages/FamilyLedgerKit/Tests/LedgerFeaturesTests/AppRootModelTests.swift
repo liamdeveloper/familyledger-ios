@@ -81,6 +81,20 @@ struct AppRootModelTests {
         }
     }
 
+    /// A tap can start the app, long before the session is ready.
+    @Test func keepsTheOpenedNotificationUntilItIsHandled() async {
+        let notifier = InMemoryLocalNotifier()
+        notifier.open("budget.1")
+        let model = AppRootModel(dependencies: nil, notifier: notifier)
+        await observing(model.followOpenedNotifications) {
+            await waitUntil { model.openedNotification == "budget.1" }
+
+            model.openedNotification = nil
+            notifier.open("budget.1")
+            await waitUntil { model.openedNotification == "budget.1" }
+        }
+    }
+
     @Test func withoutFirebaseItStaysNotConfigured() async {
         let model = AppRootModel(dependencies: nil)
 

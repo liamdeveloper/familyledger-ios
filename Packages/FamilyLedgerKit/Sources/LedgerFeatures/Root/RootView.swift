@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Shows the launch state, then the main tabs once a session is ready.
 public struct RootView: View {
-    private let model: AppRootModel
+    @Bindable private var model: AppRootModel
 
     public init(model: AppRootModel) {
         self.model = model
@@ -13,6 +13,7 @@ public struct RootView: View {
         content
             .tint(Theme.tint)
             .task { await model.start() }
+            .task { await model.followOpenedNotifications() }
     }
 
     @ViewBuilder
@@ -24,7 +25,10 @@ public struct RootView: View {
             }
         case .ready(let session):
             if let repositories = model.repositories {
-                MainTabView(repositories: repositories, session: session, networkControl: model.networkControl)
+                MainTabView(
+                    repositories: repositories, session: session, networkControl: model.networkControl,
+                    notifier: model.notifier, openedNotification: $model.openedNotification
+                )
             }
         case .failed:
             ContentUnavailableView {

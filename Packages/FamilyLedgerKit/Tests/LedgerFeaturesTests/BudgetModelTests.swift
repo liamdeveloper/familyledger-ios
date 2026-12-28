@@ -362,6 +362,16 @@ struct BudgetListModelTests {
         #expect(model.month == february)
         #expect(report.month == december)
     }
+
+    @Test func showsTheCurrentMonthOnRequest() {
+        let model = makeModel()
+        model.showPreviousMonth()
+        model.showCurrentMonth(now: Sample.date(2026, 12, 17))
+        #expect(model.month == december)
+        // From here on it follows a new month again.
+        model.followCurrentMonth(now: Sample.date(2027, 1, 1))
+        #expect(model.month == january)
+    }
 }
 
 @MainActor

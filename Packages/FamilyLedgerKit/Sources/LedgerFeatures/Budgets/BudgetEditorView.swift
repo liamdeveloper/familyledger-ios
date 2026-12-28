@@ -11,10 +11,13 @@ struct BudgetEditorView: View {
     @FocusState private var isEditingLimit: Bool
     @Environment(\.dismiss) private var dismiss
     private let calendar: Calendar
+    private let onSave: () -> Void
 
-    init(model: BudgetEditorModel, calendar: Calendar) {
+    /// - Parameter onSave: Runs after Save, but not after Remove, just before the form closes.
+    init(model: BudgetEditorModel, calendar: Calendar, onSave: @escaping () -> Void = {}) {
         _model = State(initialValue: model)
         self.calendar = calendar
+        self.onSave = onSave
     }
 
     var body: some View {
@@ -57,7 +60,9 @@ struct BudgetEditorView: View {
         .alert(Text("Couldn't Save the Change", bundle: .module), isPresented: $saveFailed) {}
         // The number pad has no return key.
         .ledgerForm(canSave: model.canSave, dismissKeyboard: isEditingLimit ? { isEditingLimit = false } : nil) {
-            close(model.save())
+            let hasSaved = model.save()
+            if hasSaved { onSave() }
+            close(hasSaved)
         }
         .navigationTitle(model.isNew ? Text("New Budget", bundle: .module) : Text("Edit Budget", bundle: .module))
         .inlineNavigationTitle()

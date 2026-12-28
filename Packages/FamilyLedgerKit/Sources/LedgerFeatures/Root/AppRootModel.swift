@@ -19,17 +19,31 @@ public final class AppRootModel {
     /// Set just before `state` becomes `.ready`.
     @ObservationIgnored public private(set) var repositories: LedgerRepositories?
 
+    /// The notification the user tapped, until a screen has dealt with it. Kept here because a tap
+    /// can start the app, long before there is a screen.
+    var openedNotification: LocalNotification.ID?
+
     @ObservationIgnored private let dependencies: AppDependencies?
+    @ObservationIgnored let notifier: (any LocalNotifier)?
 
     /// For the DEBUG-only offline switch in Settings.
     public var networkControl: (any NetworkControl)? { dependencies?.networkControl }
     @ObservationIgnored private var isStarting = false
     @ObservationIgnored private let logger = Logger(subsystem: "FamilyLedger", category: "Session")
 
-    /// - Parameter dependencies: `nil` when Firebase is not configured.
-    public init(dependencies: AppDependencies?) {
+    /// - Parameters:
+    ///   - dependencies: `nil` when Firebase is not configured.
+    ///   - notifier: `nil` in previews and when running tests: no notifications.
+    public init(dependencies: AppDependencies?, notifier: (any LocalNotifier)? = nil) {
         self.dependencies = dependencies
+        self.notifier = notifier
         self.state = dependencies == nil ? .notConfigured : .loading
+    }
+
+    /// Runs as long as the app.
+    func followOpenedNotifications() async {
+        guard let notifier else { return }
+        for await id in notifier.opened { openedNotification = id }
     }
 
     /// Starts the session. Does nothing if it is already running or done.

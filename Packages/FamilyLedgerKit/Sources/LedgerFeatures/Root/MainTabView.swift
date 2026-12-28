@@ -10,11 +10,24 @@ struct MainTabView: View {
     @State private var networkSwitch: NetworkSwitchModel?
     /// Owned here so the badge does not depend on the tab that is open.
     @State private var currentBudgets: CurrentBudgetsModel
+    /// Works with `currentBudgets`, so on every tab too. `nil` without notifications.
+    @State private var budgetMonitor: BudgetMonitor?
+    /// Goes up to make the Budgets tab show the current month.
+    @State private var currentMonthRequest = 0
+    @Binding private var openedNotification: LocalNotification.ID?
 
-    init(repositories: LedgerRepositories, session: Session, networkControl: (any NetworkControl)?) {
+    init(
+        repositories: LedgerRepositories, session: Session, networkControl: (any NetworkControl)?,
+        notifier: (any LocalNotifier)? = nil, openedNotification: Binding<LocalNotification.ID?> = .constant(nil)
+    ) {
         self.repositories = repositories
         self.session = session
-        _currentBudgets = State(initialValue: CurrentBudgetsModel(repositories: repositories))
+        _openedNotification = openedNotification
+        let currentBudgets = CurrentBudgetsModel(repositories: repositories)
+        _currentBudgets = State(initialValue: currentBudgets)
+        _budgetMonitor = State(initialValue: notifier.map {
+            BudgetMonitor(currentBudgets: currentBudgets, household: session.householdID, notifier: $0)
+        })
         _networkSwitch = State(initialValue: networkControl.map { NetworkSwitchModel(control: $0) })
     }
 
@@ -43,6 +56,7 @@ struct MainTabView: View {
         .lightStatusBar()
         .ignoresSafeArea(.keyboard)
         .task(id: currentBudgets.load) { await currentBudgets.observe() }
+        .modifier(BudgetAlerts(monitor: budgetMonitor))
         .onReturn { currentBudgets.followCurrentMonth() }
         .onChange(of: selectedTab) { currentBudgets.followCurrentMonth() }
         .task {
@@ -51,6 +65,16 @@ struct MainTabView: View {
                 currentBudgets.followCurrentMonth()
             }
         }
+        // Also the first value: a tap may have started the app.
+        .onChange(of: openedNotification, initial: true) { openNotification() }
+    }
+
+    private func openNotification() {
+        guard let id = openedNotification else { return }
+        openedNotification = nil
+        guard BudgetMonitor.isAlert(id) else { return }
+        currentMonthRequest += 1
+        selectedTab = .budgets
     }
 
     @ViewBuilder
@@ -61,12 +85,21 @@ struct MainTabView: View {
         case .reports:
             ReportView(repositories: repositories)
         case .budgets:
-            BudgetListView(repositories: repositories)
+            BudgetListView(repositories: repositories, monitor: budgetMonitor, currentMonthRequest: currentMonthRequest)
         case .wallets:
             WalletListView(repository: repositories.wallets)
         case .settings:
             SettingsView(repositories: repositories, networkSwitch: networkSwitch)
         }
+    }
+}
+
+/// Reads the budgets in a body of its own, so a new expense does not evaluate the tabs again.
+private struct BudgetAlerts: ViewModifier {
+    let monitor: BudgetMonitor?
+
+    func body(content: Content) -> some View {
+        content.task(id: monitor?.trigger) { await monitor?.check() }
     }
 }
 

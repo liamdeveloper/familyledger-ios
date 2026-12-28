@@ -229,6 +229,14 @@ What was spent of a budget is not stored either. Each app adds it up from the tr
 
 The exact results are in [`budget-progress.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/budget-progress.json).
 
+### Budget notifications
+
+Each device notifies on its own, and nothing about it is stored in Firestore, so two devices can both tell about the same budget. The rule for both apps:
+
+- Tell about a budget of the **current** month that is at 80 or at 100 percent, by the levels above, if this device has not told about that level yet. How it got there does not matter: an expense, a lower limit, or another device.
+- Each category is told at most once per level and month, also when the spending goes down and up again, and when the limit changes or is removed and set again. After 100 percent, 80 is not told any more; a jump over both tells only 100.
+- What was told is kept on the device, separately for each household. Until the user has answered the question about notifications nothing counts as told; after a refusal it does, so old news does not appear when they allow it later.
+
 ## Icon codes
 
 `icon` holds a neutral code, never the name of a platform's image. Each app maps codes to its own images. The list is `IconCode` in [`IconCode.swift`](../Packages/FamilyLedgerKit/Sources/LedgerCore/Models/IconCode.swift):
