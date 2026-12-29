@@ -80,6 +80,7 @@ final class BudgetListModel {
 
     func showPreviousMonth() { monthSelection.showPrevious() }
     func showNextMonth() { monthSelection.showNext() }
+    func showCurrentMonth(now: Date = .now) { monthSelection = MonthSelection(now: now, calendar: calendar) }
     func followCurrentMonth(now: Date = .now) { monthSelection.followCurrent(now: now, calendar: calendar) }
 
     func reload() { attempt += 1 }

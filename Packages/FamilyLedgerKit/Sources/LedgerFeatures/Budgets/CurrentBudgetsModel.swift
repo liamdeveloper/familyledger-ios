@@ -18,7 +18,8 @@ final class CurrentBudgetsModel {
 
     @ObservationIgnored private var transactions: [LedgerTransaction]?
     @ObservationIgnored private var resolver: BudgetResolver?
-    @ObservationIgnored private var categories: [LedgerCore.Category]?
+    /// All of them, sorted by name. Never `nil` when `budgets` is not.
+    @ObservationIgnored private(set) var categories: [LedgerCore.Category]?
     @ObservationIgnored private var hasFailed = false
     @ObservationIgnored private let repositories: LedgerRepositories
     @ObservationIgnored private let calendar: Calendar

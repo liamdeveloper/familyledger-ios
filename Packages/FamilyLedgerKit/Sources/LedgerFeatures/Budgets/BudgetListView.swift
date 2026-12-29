@@ -18,8 +18,16 @@ struct BudgetListView: View {
 
     @State private var model: BudgetListModel
     @State private var editorRoute: EditorRoute?
+    @State private var hasSaved = false
+    private let monitor: BudgetMonitor?
+    private let currentMonthRequest: Int
 
-    init(repositories: LedgerRepositories) {
+    /// - Parameters:
+    ///   - monitor: Asks for the permission to send notifications after a budget was saved.
+    ///   - currentMonthRequest: Show the current month when it changes.
+    init(repositories: LedgerRepositories, monitor: BudgetMonitor? = nil, currentMonthRequest: Int = 0) {
+        self.monitor = monitor
+        self.currentMonthRequest = currentMonthRequest
         _model = State(initialValue: BudgetListModel(repositories: repositories))
     }
 
@@ -55,14 +63,15 @@ struct BudgetListView: View {
                 showPrevious: model.showPreviousMonth, showNext: model.showNextMonth
             )
         }
-        .sheet(item: $editorRoute) { route in
+        .sheet(item: $editorRoute, onDismiss: askForPermission) { route in
             NavigationStack {
                 BudgetEditorView(
                     model: BudgetEditorModel(
                         mode: mode(for: route), month: model.month, resolver: model.resolver,
                         categories: model.categories, repository: model.repositories.budgets
                     ),
-                    calendar: model.calendar
+                    calendar: model.calendar,
+                    onSave: { hasSaved = true }
                 )
             }
             .ledgerNavigation()
@@ -71,6 +80,14 @@ struct BudgetListView: View {
         .task(id: model.attempt) { await model.observeBudgets() }
         .task(id: model.attempt) { await model.observeCategories() }
         .onReturn { model.followCurrentMonth() }
+        .onChange(of: currentMonthRequest) { model.showCurrentMonth() }
+    }
+
+    /// Only once the form is gone, so the question of iOS does not come up over it.
+    private func askForPermission() {
+        guard hasSaved else { return }
+        hasSaved = false
+        Task { await monitor?.askForPermission() }
     }
 
     private func mode(for route: EditorRoute) -> BudgetEditorModel.Mode {

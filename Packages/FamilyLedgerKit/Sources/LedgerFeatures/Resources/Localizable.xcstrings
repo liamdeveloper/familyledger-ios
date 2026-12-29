@@ -4,8 +4,20 @@
     "%@ left" : {
       "comment" : "What is left of a budget."
     },
+    "%@ of %@ spent, %@" : {
+      "comment" : "Notification about a budget: spent, limit, then what is left or over."
+    },
     "%@ over" : {
       "comment" : "By how much a budget is exceeded."
+    },
+    "%@: close to the limit" : {
+      "comment" : "Title of a notification. The placeholder is a category."
+    },
+    "%@: limit reached" : {
+      "comment" : "Title of a notification. The placeholder is a category."
+    },
+    "%@: over the limit" : {
+      "comment" : "Title of a notification. The placeholder is a category."
     },
     "%lld budgets at or over the limit" : {
       "comment" : "Read by VoiceOver after the title of the Budgets tab.",
