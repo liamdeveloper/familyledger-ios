@@ -54,7 +54,7 @@ struct CurrentBudgetsModelTests {
                 wallets: repositories.wallets,
                 categories: categories ?? repositories.categories,
                 transactions: transactions ?? repositories.transactions,
-                budgets: budgets ?? repositories.budgets
+                budgets: budgets ?? repositories.budgets, recurringRules: repositories.recurringRules
             ),
             calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
         )

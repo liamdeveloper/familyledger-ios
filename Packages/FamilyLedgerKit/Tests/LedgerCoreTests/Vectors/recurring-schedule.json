@@ -1,0 +1,116 @@
+{
+  "description": "The days of a recurring rule. `occurrences` are the first ones in order; if `isComplete` is true there are no others. `next` is the first occurrence on the day `from` or later; without `expected` there is none.",
+  "cases": [
+    {
+      "name": "daily, over the end of a month and a year",
+      "startDay": "2026-12-30", "frequency": "daily",
+      "occurrences": ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"],
+      "next": [
+        { "from": "2026-12-30", "expected": "2026-12-30" },
+        { "from": "2027-06-15", "expected": "2027-06-15" }
+      ]
+    },
+    {
+      "name": "weekly over New Year",
+      "startDay": "2026-12-21", "frequency": "weekly",
+      "occurrences": ["2026-12-21", "2026-12-28", "2027-01-04", "2027-01-11"],
+      "next": [
+        { "from": "2026-12-22", "expected": "2026-12-28" },
+        { "from": "2026-12-28", "expected": "2026-12-28" },
+        { "from": "2026-12-29", "expected": "2027-01-04" },
+        { "from": "2027-12-31", "expected": "2028-01-03" }
+      ]
+    },
+    {
+      "name": "weekly over 29 February",
+      "startDay": "2028-02-24", "frequency": "weekly",
+      "occurrences": ["2028-02-24", "2028-03-02", "2028-03-09"],
+      "next": [{ "from": "2028-02-29", "expected": "2028-03-02" }]
+    },
+    {
+      "name": "monthly on a day every month has",
+      "startDay": "2026-11-15", "frequency": "monthly",
+      "occurrences": ["2026-11-15", "2026-12-15", "2027-01-15"],
+      "next": [
+        { "from": "2026-12-14", "expected": "2026-12-15" },
+        { "from": "2026-12-15", "expected": "2026-12-15" },
+        { "from": "2026-12-16", "expected": "2027-01-15" }
+      ]
+    },
+    {
+      "name": "monthly on the 31st keeps its day after a short month",
+      "startDay": "2027-01-31", "frequency": "monthly",
+      "occurrences": ["2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30", "2027-05-31"],
+      "next": [
+        { "from": "2027-02-01", "expected": "2027-02-28" },
+        { "from": "2027-02-28", "expected": "2027-02-28" },
+        { "from": "2027-03-01", "expected": "2027-03-31" },
+        { "from": "2028-02-01", "expected": "2028-02-29" }
+      ]
+    },
+    {
+      "name": "monthly on the 31st in a leap year",
+      "startDay": "2028-01-31", "frequency": "monthly",
+      "occurrences": ["2028-01-31", "2028-02-29", "2028-03-31"],
+      "next": []
+    },
+    {
+      "name": "monthly on the 30th",
+      "startDay": "2026-12-30", "frequency": "monthly",
+      "occurrences": ["2026-12-30", "2027-01-30", "2027-02-28", "2027-03-30"],
+      "next": []
+    },
+    {
+      "name": "yearly",
+      "startDay": "2026-12-31", "frequency": "yearly",
+      "occurrences": ["2026-12-31", "2027-12-31", "2028-12-31"],
+      "next": [
+        { "from": "2027-01-01", "expected": "2027-12-31" },
+        { "from": "2027-12-31", "expected": "2027-12-31" }
+      ]
+    },
+    {
+      "name": "yearly on 29 February comes back to it in a leap year",
+      "startDay": "2028-02-29", "frequency": "yearly",
+      "occurrences": ["2028-02-29", "2029-02-28", "2030-02-28", "2031-02-28", "2032-02-29"],
+      "next": [
+        { "from": "2029-02-28", "expected": "2029-02-28" },
+        { "from": "2029-03-01", "expected": "2030-02-28" },
+        { "from": "2032-02-28", "expected": "2032-02-29" }
+      ]
+    },
+    {
+      "name": "a start day in the future is the first occurrence",
+      "startDay": "2027-03-10", "frequency": "monthly",
+      "occurrences": ["2027-03-10", "2027-04-10"],
+      "next": [
+        { "from": "2026-12-29", "expected": "2027-03-10" },
+        { "from": "2027-03-10", "expected": "2027-03-10" }
+      ]
+    },
+    {
+      "name": "the end day is included",
+      "startDay": "2026-12-21", "frequency": "weekly", "endDay": "2027-01-04",
+      "occurrences": ["2026-12-21", "2026-12-28", "2027-01-04"], "isComplete": true,
+      "next": [
+        { "from": "2027-01-04", "expected": "2027-01-04" },
+        { "from": "2027-01-05" }
+      ]
+    },
+    {
+      "name": "an end day between two occurrences",
+      "startDay": "2027-01-31", "frequency": "monthly", "endDay": "2027-03-30",
+      "occurrences": ["2027-01-31", "2027-02-28"], "isComplete": true,
+      "next": [{ "from": "2027-03-01" }]
+    },
+    {
+      "name": "ends on the day it starts",
+      "startDay": "2026-12-29", "frequency": "daily", "endDay": "2026-12-29",
+      "occurrences": ["2026-12-29"], "isComplete": true,
+      "next": [
+        { "from": "2026-12-01", "expected": "2026-12-29" },
+        { "from": "2026-12-30" }
+      ]
+    }
+  ]
+}

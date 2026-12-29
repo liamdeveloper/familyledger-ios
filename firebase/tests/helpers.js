@@ -77,6 +77,22 @@ export const budget = (fields = {}) => ({
   ...fields,
 });
 
+/** A rule that has recorded nothing yet and has no end: no `lastOccurrence` and no `endDay`. */
+export const recurringRule = (fields = {}) => ({
+  amount: 5_000_000,
+  kind: 'expense',
+  walletId: 'cash',
+  categoryId: 'food',
+  note: '',
+  frequency: 'monthly',
+  startDay: '2026-12-31',
+  isArchived: false,
+  createdBy: OWNER,
+  createdAt: CREATED_AT,
+  updatedAt: CREATED_AT,
+  ...fields,
+});
+
 /** A copy without one field: `undefined` cannot be written to Firestore. */
 export function without(data, field) {
   const { [field]: _, ...rest } = data;

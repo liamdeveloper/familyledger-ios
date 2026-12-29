@@ -1,8 +1,8 @@
-# Kế hoạch tuần 2 (sprint 2: 23/12–31/12/2026)
+# Kế hoạch tuần 2 (sprint 2: 23/12/2026–4/1/2027)
 
 Trạng thái: duyệt lần đầu 18/12/2026; chia lại task ngày 23/12; **sprint bắt đầu 23/12**. Dựa trên [SPEC.md](SPEC.md) và [PLAN-week1.md](PLAN-week1.md).
 
-**"Tuần" ở đây là một sprint, không phải tuần lịch** (user chọn 23/12): mỗi sprint dài 5 hoặc 7 ngày làm việc, tính từ ngày bắt đầu, không tính thứ bảy và chủ nhật. Sprint 2 lấy **7 ngày**: 23, 24, 25, 28, 29, 30, 31/12.
+**"Tuần" ở đây là một sprint, không phải tuần lịch** (user chọn 23/12): mỗi sprint dài 5 hoặc 7 ngày làm việc, tính từ ngày bắt đầu, không tính thứ bảy và chủ nhật. Sprint 2 lấy **7 ngày**, dự kiến ban đầu là 23, 24, 25, 28, 29, 30, 31/12. Ngày 29/12 user lùi lịch 2 ngày làm việc vì việc riêng, nên sprint hết ngày **4/1/2027**.
 
 **Kết quả cuối sprint:** có tab **Báo cáo** (tổng thu/chi tháng, biểu đồ theo danh mục và theo ngày), tab **Ngân sách** (hạn mức theo danh mục, áp dụng từ một tháng trở đi, cảnh báo 80% và 100% trong app và bằng thông báo máy), **giao dịch định kỳ** (ngày/tuần/tháng/năm) tự sinh khi mở app, không trùng khi hai máy hoặc khi ghi offline rồi đồng bộ lại, kèm thông báo nhắc 9:00 ngày đến hạn. Mọi thao tác ghi vẫn chạy offline. Dữ liệu Firestore được mô tả trong `docs/DATA-CONTRACT.md` và logic thuần có test vector JSON, để bản Android sau này dùng lại mà không phải đọc ngược code Swift.
 
@@ -31,10 +31,13 @@ Trạng thái: duyệt lần đầu 18/12/2026; chia lại task ngày 23/12; **s
 - Sửa hoặc bỏ ngân sách ở một tháng khi tháng sau đó đã có thay đổi riêng: thay đổi của tháng sau giữ nguyên, form ghi rõ khoảng tháng áp dụng.
 - Danh sách thụt danh mục con vào dưới cha. Chỉ con có ngân sách thì cha vẫn hiện, ghi "No limit".
 
-**Thêm ngày 23/12, chờ user chốt:**
+**User chốt 29/12 (khi lập plan T19):**
 - **Dừng quy tắc là dừng hẳn**, có hỏi lại, muốn chạy tiếp thì tạo quy tắc mới. Nếu cho bật lại, app sẽ ghi bù mọi kỳ trong lúc dừng.
 - **Ngày bắt đầu từ hôm nay trở đi**, để tạo quy tắc không ghi ngay một loạt giao dịch cũ.
-- Ví hoặc danh mục của quy tắc bị ẩn thì vẫn ghi tiếp; ẩn chỉ là không hiện để chọn.
+- Ví hoặc danh mục của quy tắc bị ẩn thì vẫn ghi tiếp; ẩn chỉ là không hiện để chọn. Danh sách quy tắc hiện tên như bình thường.
+- **Sau kỳ đầu thì khoá tần suất và ngày bắt đầu**; số tiền, ví, danh mục, ghi chú, ngày kết thúc vẫn sửa được. Đổi từ tháng sang ngày sẽ làm app ghi bù một loạt kỳ.
+- Quy tắc đã dừng hoặc đã qua ngày kết thúc nằm ở mục **Ended** cuối danh sách, mờ, chỉ để xem.
+- Xin quyền thông báo cho quy tắc định kỳ để T22, khi có thông báo nhắc thật.
 
 ## 2. Mô hình dữ liệu Firestore (thay đổi)
 
@@ -87,7 +90,7 @@ Ba lớp, lớp sau bắt cái lớp trước bỏ sót:
 
 ## 3. Các task
 
-**Tiến độ:** T11 đã merge vào `develop` (PR #2); test case kiểm tay đạt trên 4 máy, còn iPhone 17 Pro Max (26), iPhone 18 Pro Max (27) và iPhone Duo (gồm ICO-15) user chuyển sang T23. T12 (PR #4) và phần sửa danh mục cha trong form danh mục (PR #5) đã merge vào `develop`. T13 (PR #6) đã merge vào `develop`: `scripts/test-rules.sh`, test cho mọi rule và hai thay đổi rules (`parentId` phải là chuỗi, chỉ xoá giao dịch khi còn tồn tại; user đã publish 23/12); case RUL-01…13 đạt trên 3 máy (iOS 18, 26, 27), màn hình lớn và Duo để T23. T14 tách làm hai PR (user chọn 23/12). T14a (PR #7) đã merge vào `develop`: tab Báo cáo với tổng thu, chi, chênh lệch; case REP-01…18 chạy trên 3 máy (REP-13 chỉ có test tự động), REP-19 để T23. T14b (PR #8) đã merge vào `develop`: `MonthlyReport` và vector `monthly-report.json`, chuyển chi/thu, biểu đồ tròn, danh sách danh mục mở được danh mục con; kèm test cho guard dữ liệu đến muộn của T14a và chạy lại LCH-07; case REP-20…39 đạt trên 3 máy thường và iPhone 18 Pro Max (27), REP-40 để T23. Để riêng, chưa làm: báo lỗi khi luồng dữ liệu hỏng sau khi số đã hiện (tab Báo cáo và Giao dịch). Lỗi có từ trước, tìm thấy và sửa 24/12 trên nhánh `fix/status-bar-ios27`: trên iOS 27.2 thanh trạng thái có lúc chuyển đen trên nền xanh; case STB-01…09 đạt trên iPhone 16 (18), iPhone 17 (26, 27) và iPhone 18 Pro Max (27), các máy còn lại và Duo (STB-10) để T23 (PR #10, đã merge vào `develop`). T15 (PR #11) đã merge vào `develop`: tổng theo ngày trong `MonthlyReport`, vector `days` trong `monthly-report.json`, biểu đồ cột trên biểu đồ tròn; case REP-41…53 đạt trên iPhone 16 (18), iPhone 17 (26) và iPhone 18 Pro Max (27), các máy còn lại và Duo (REP-54) để T23. T16 tách làm hai PR (user chọn 25/12). T16a (PR #12) đã merge vào `develop`: `Budget`, `BudgetResolver` với vector `budget-limits.json`, rules `budgets` (user đã publish 25/12), tab Ngân sách và form thêm; nút + và dòng form của tab Giao dịch chuyển sang `Common/`; nhãn trên thanh tab giữ cỡ mặc định vì năm tab không còn chỗ. Case BUD-01…19 và 21 đạt trên iPhone 16 (18), iPhone 17 Pro Max (26) và iPhone 17 (27), BUD-20 trên iPhone SE; các máy còn lại và Duo (BUD-22) để T23. T16b (PR #13) đã merge vào `develop`: bấm vào dòng để sửa, bỏ từ tháng đang xem trở đi (có hỏi lại), đặt lại bằng form thêm; rules và cấu trúc dữ liệu không đổi. Case BUD-23…40 và BUD-42…45 (sau review: hỏi lại trước khi bỏ, và câu trong form khi tháng sau đã bỏ ngân sách) đạt trên iPhone 16 (18), iPhone 17 Pro Max (26) và iPhone 17 (27); các máy còn lại và Duo (BUD-41) để T23. T17 (PR #15) đã merge vào `develop`: thanh tiến độ, số đã chi và còn lại ở mỗi ngân sách, badge trên tab; `SpendingProgress` chuyển sang `LedgerCore`, thêm `MonthlyBudgets` với vector `budget-progress.json`, và `CurrentBudgetsModel` theo dõi tháng này cho badge (T18 dùng lại); khi review đã sửa một chỗ trong model này có thể tính chi tiêu tháng cũ cho tháng vừa sang; dữ liệu lưu và rules không đổi. Case BUD-46…67 đạt trên iPhone 16 Pro Max (18), iPhone 17 (26, 27); các máy còn lại và Duo (BUD-68) để T23. T18 xong trên nhánh `feature/T18-budget-alerts`, chờ user review và merge: `LocalNotifier` (T22 dùng lại) với bản thật `SystemNotifier`, `BudgetAlertLog` và `BudgetMonitor`; iOS hỏi quyền sau khi lưu ngân sách và form đã đóng; bấm thông báo thì mở tab Ngân sách ở tháng này; "đã báo" lưu trong `UserDefaults` theo hộ; dữ liệu Firestore và rules không đổi. Case NTF-01…25 đạt trên iPhone 16 (18), iPhone 17 (26) và iPhone 18 Pro Max (27); các máy còn lại và Duo (NTF-26) để T23. Tiếp theo: T19 (màn hình quy tắc định kỳ), tạo nhánh sau khi T18 merge. Tuần 1, giao diện mới, danh mục hai cấp và các lỗi tìm thấy khi review đã vào `main` qua PR #1 (23/12). Sprint 2 bắt đầu 23/12.
+**Tiến độ:** T11 đã merge vào `develop` (PR #2); test case kiểm tay đạt trên 4 máy, còn iPhone 17 Pro Max (26), iPhone 18 Pro Max (27) và iPhone Duo (gồm ICO-15) user chuyển sang T23. T12 (PR #4) và phần sửa danh mục cha trong form danh mục (PR #5) đã merge vào `develop`. T13 (PR #6) đã merge vào `develop`: `scripts/test-rules.sh`, test cho mọi rule và hai thay đổi rules (`parentId` phải là chuỗi, chỉ xoá giao dịch khi còn tồn tại; user đã publish 23/12); case RUL-01…13 đạt trên 3 máy (iOS 18, 26, 27), màn hình lớn và Duo để T23. T14 tách làm hai PR (user chọn 23/12). T14a (PR #7) đã merge vào `develop`: tab Báo cáo với tổng thu, chi, chênh lệch; case REP-01…18 chạy trên 3 máy (REP-13 chỉ có test tự động), REP-19 để T23. T14b (PR #8) đã merge vào `develop`: `MonthlyReport` và vector `monthly-report.json`, chuyển chi/thu, biểu đồ tròn, danh sách danh mục mở được danh mục con; kèm test cho guard dữ liệu đến muộn của T14a và chạy lại LCH-07; case REP-20…39 đạt trên 3 máy thường và iPhone 18 Pro Max (27), REP-40 để T23. Để riêng, chưa làm: báo lỗi khi luồng dữ liệu hỏng sau khi số đã hiện (tab Báo cáo và Giao dịch). Lỗi có từ trước, tìm thấy và sửa 24/12 trên nhánh `fix/status-bar-ios27`: trên iOS 27.2 thanh trạng thái có lúc chuyển đen trên nền xanh; case STB-01…09 đạt trên iPhone 16 (18), iPhone 17 (26, 27) và iPhone 18 Pro Max (27), các máy còn lại và Duo (STB-10) để T23 (PR #10, đã merge vào `develop`). T15 (PR #11) đã merge vào `develop`: tổng theo ngày trong `MonthlyReport`, vector `days` trong `monthly-report.json`, biểu đồ cột trên biểu đồ tròn; case REP-41…53 đạt trên iPhone 16 (18), iPhone 17 (26) và iPhone 18 Pro Max (27), các máy còn lại và Duo (REP-54) để T23. T16 tách làm hai PR (user chọn 25/12). T16a (PR #12) đã merge vào `develop`: `Budget`, `BudgetResolver` với vector `budget-limits.json`, rules `budgets` (user đã publish 25/12), tab Ngân sách và form thêm; nút + và dòng form của tab Giao dịch chuyển sang `Common/`; nhãn trên thanh tab giữ cỡ mặc định vì năm tab không còn chỗ. Case BUD-01…19 và 21 đạt trên iPhone 16 (18), iPhone 17 Pro Max (26) và iPhone 17 (27), BUD-20 trên iPhone SE; các máy còn lại và Duo (BUD-22) để T23. T16b (PR #13) đã merge vào `develop`: bấm vào dòng để sửa, bỏ từ tháng đang xem trở đi (có hỏi lại), đặt lại bằng form thêm; rules và cấu trúc dữ liệu không đổi. Case BUD-23…40 và BUD-42…45 (sau review: hỏi lại trước khi bỏ, và câu trong form khi tháng sau đã bỏ ngân sách) đạt trên iPhone 16 (18), iPhone 17 Pro Max (26) và iPhone 17 (27); các máy còn lại và Duo (BUD-41) để T23. T17 (PR #15) đã merge vào `develop`: thanh tiến độ, số đã chi và còn lại ở mỗi ngân sách, badge trên tab; `SpendingProgress` chuyển sang `LedgerCore`, thêm `MonthlyBudgets` với vector `budget-progress.json`, và `CurrentBudgetsModel` theo dõi tháng này cho badge (T18 dùng lại); khi review đã sửa một chỗ trong model này có thể tính chi tiêu tháng cũ cho tháng vừa sang; dữ liệu lưu và rules không đổi. Case BUD-46…67 đạt trên iPhone 16 Pro Max (18), iPhone 17 (26, 27); các máy còn lại và Duo (BUD-68) để T23. T18 (PR #16) đã merge vào `develop`: `LocalNotifier` (T22 dùng lại) với bản thật `SystemNotifier`, `BudgetAlertLog` và `BudgetMonitor`; iOS hỏi quyền sau khi lưu ngân sách và form đã đóng; bấm thông báo thì mở tab Ngân sách ở tháng này; "đã báo" lưu trong `UserDefaults` theo hộ; dữ liệu Firestore và rules không đổi. Case NTF-01…25 đạt trên iPhone 16 (18), iPhone 17 (26) và iPhone 18 Pro Max (27); các máy còn lại và Duo (NTF-26) để T23. T19 tách làm hai PR (user chọn 29/12). T19a xong trên nhánh `feature/T19-recurring-rules`, chờ user review và merge: Settings → Recurring có danh sách quy tắc với kỳ tới và form thêm; chưa ghi giao dịch nào. Rules mới đã publish 29/12. 29 test case RCR và 17 case cũ đạt trên iPhone 16 (18.5), iPhone 17 Pro Max (26.3) và iPhone 17 (27.2); 4 máy còn lại để T23. Tiếp theo: T19b (sửa và dừng quy tắc), tạo nhánh sau khi T19a merge. Tuần 1, giao diện mới, danh mục hai cấp và các lỗi tìm thấy khi review đã vào `main` qua PR #1 (23/12). Sprint 2 bắt đầu 23/12.
 
 **Sửa ngoài task (26/12):** user dùng thử PR #13 và thấy xoá quá dễ bấm nhầm, nên app hỏi lại ở cả hai chỗ: bỏ ngân sách (trong T16b) và xoá giao dịch (PR #14). Cả hai đã merge vào `develop` ngày 27/12. Case TXN-19, 20, 27…31 đạt trên iPhone 16 (18), iPhone 17 Pro Max (26) và iPhone 17 (27); các máy còn lại và Duo để T23.
 
@@ -105,10 +108,11 @@ Ba lớp, lớp sau bắt cái lớp trước bỏ sót:
 | | T16b Sửa và bỏ ngân sách | Form sửa | Vừa | T16a |
 | | T17 Tiến độ ngân sách | Thanh màu, badge | Vừa | T16b |
 | | T18 Thông báo vượt ngân sách | Thông báo máy | Vừa | T17 |
-| Định kỳ | T19 Màn hình quy tắc định kỳ | Danh sách, form trong Cài đặt | Lớn | T13 |
-| | T20 Tự ghi giao dịch tới hạn | Giao dịch tự xuất hiện | Vừa | T19 |
+| Định kỳ | T19a Quy tắc định kỳ: danh sách, form thêm | Danh sách, form trong Cài đặt | Lớn | T13 |
+| | T19b Sửa và dừng quy tắc | Form sửa | Vừa | T19a |
+| | T20 Tự ghi giao dịch tới hạn | Giao dịch tự xuất hiện | Vừa | T19b |
 | | T21 Chống sinh trùng giữa hai máy | Hai simulator, không trùng | Vừa | T20 |
-| | T22 Nhắc giao dịch định kỳ | Thông báo 9:00 | Vừa | T18, T19 |
+| | T22 Nhắc giao dịch định kỳ | Thông báo 9:00 | Vừa | T18, T19b |
 | Kết | T23 Kiểm tra cuối sprint | Checklist đạt | Vừa | Tất cả |
 
 Cỡ ước theo commit tuần 1, tính cả test: nhỏ dưới 300 dòng, vừa 300–600, lớn 600–1.000 (T7 là 733, T9 là 1.047). Task lớn mà vượt 1.000 dòng thì Claude dừng lại, đề xuất tách tiếp.
@@ -124,7 +128,7 @@ Cỡ ước theo commit tuần 1, tính cả test: nhỏ dưới 300 dòng, vừ
 
 **Khi có lỗi:** task chưa merge thì bỏ branch, quay lại `develop` là xong. Task đã merge thì tạo PR revert đúng commit của task đó. Không reset `develop`. Lưu ý: Security Rules đã publish và dữ liệu trên Firestore **không** quay lại theo git, phải publish lại rules từ `develop`.
 
-**Lịch dự kiến (7 ngày làm việc):**
+**Lịch dự kiến** (7 ngày làm việc, phần từ T19 đã lùi 2 ngày làm việc):
 
 | Ngày | Task |
 |---|---|
@@ -132,9 +136,10 @@ Cỡ ước theo commit tuần 1, tính cả test: nhỏ dưới 300 dòng, vừ
 | Thứ năm 24/12 | T13, T14 |
 | Thứ sáu 25/12 | T15, T16 |
 | Thứ hai 28/12 | T17, T18 |
-| Thứ ba 29/12 | T19 |
-| Thứ tư 30/12 | T20, T21 |
-| Thứ năm 31/12 | T22, T23 |
+| Thứ ba 29/12, thứ tư 30/12 | Nghỉ (việc riêng của user) |
+| Thứ năm 31/12 | T19 |
+| Thứ sáu 1/1 | T20, T21 |
+| Thứ hai 4/1 | T22, T23 |
 
 Xong mỗi nhóm thì có thể mở PR `develop` → `main`. Task sau cần task trước (cột "Cần trước") thì chờ task trước merge vào `develop` rồi mới tạo branch.
 
@@ -228,6 +233,7 @@ Xong mỗi nhóm thì có thể mở PR `develop` → `main`. Task sau cần tas
 ### Giao dịch định kỳ
 
 #### T19. Màn hình quy tắc định kỳ
+- **Tách hai PR** (user chọn 29/12, vì ước khoảng 2.300 dòng): **T19a** là dữ liệu, rules đầy đủ, danh sách và form thêm; **T19b** là sửa, khoá sau kỳ đầu, dừng. Rules chỉ publish một lần, ở T19a. Cả hai chạy trên cùng ba máy ở mục 3b.
 - **Làm:**
   - `DayKey`, `RecurringRule`, `RecurrenceSchedule` (tính các kỳ), `RecurringRuleRepository` với bản giả và bản Firestore; rules `recurringRules` kiểm dạng dữ liệu, kèm test.
   - Cài đặt → Recurring: danh sách (số tiền, tần suất, **kỳ tới**), form thêm/sửa, nút dừng có hỏi lại. **Chưa sinh giao dịch.**
@@ -236,12 +242,15 @@ Xong mỗi nhóm thì có thể mở PR `develop` → `main`. Task sau cần tas
 - **Review kỹ:** `RecurrenceSchedule`; `editableFirestoreData` không chứa `lastOccurrence`. **Publish rules trước khi thử app.**
 
 #### T20. Tự ghi giao dịch tới hạn
+- Xoá câu "These transactions are not recorded automatically yet…" ở đầu danh sách Recurring (`RecurringListView.notice`), vì từ task này nó không còn đúng.
+- Quy tắc tạo bằng bản T19 mà đã qua ngày bắt đầu sẽ bị ghi bù: xoá dữ liệu thử trước khi chạy T20.
 - **Làm:** `recordOccurrence` là một batch (giao dịch có ID cố định, `increment` số dư, con trỏ `lastOccurrence`). `RecurringRunner` chạy khi có quy tắc mới hoặc đổi, khi mở app và khi app về foreground, sinh theo thứ tự ngày. Giao dịch đã sinh có biểu tượng lặp trong tab Giao dịch. Bản giả từ chối kỳ đã sinh, giống rules.
 - **Thử:** tạo quy tắc hằng ngày bắt đầu hôm nay, giao dịch hiện ngay, số dư ví đúng; tạo quy tắc hằng ngày bắt đầu **ngày mai** (chưa sinh kỳ nào), lùi `startDay` 3 ngày trên console, mở lại app thì có đủ các kỳ tới hôm nay (không cần đổi giờ máy); xoá một giao dịch đã sinh, mở lại app không sinh lại.
 - **Test:** chạy hai lần chỉ sinh một lần; hai lời gọi chồng nhau; tiếp tục từ `lastOccurrence`; quy tắc đã dừng bị bỏ qua; sửa giao dịch đã sinh giữ nguyên `recurringRuleId`.
 - **Review kỹ:** từng dòng của batch và của `RecurringRunner` (đọc trạng thái qua `await`).
 
 #### T21. Chống sinh trùng giữa hai máy
+- Từ T19, rules cho thành viên ghi `lastOccurrence` bất kỳ, miễn đúng dạng ngày. Task này siết: chỉ tăng, không xoá, và phải có giao dịch đi kèm.
 - **Làm:** thắt rules cho giao dịch định kỳ và con trỏ như mục 2, kèm test emulator với hai client. Giao diện không đổi. Trước T21, rule `createdAt` không đổi đã chặn việc ghi đè một kỳ đã có; T21 chặn nốt việc sinh lại kỳ đã bị xoá và con trỏ đi lùi.
 - **Thử:** hai simulator cùng hộ (cách làm ở phần "Two-device cases" của `MANUAL-TESTS.md`), một máy offline, cả hai cùng sinh một kỳ, bật mạng lại: một giao dịch, số dư cộng một lần.
 - **Test:** hai client cùng sinh một kỳ; client offline sinh 3 kỳ khi client kia đã sinh kỳ đầu thì nhận 2; sinh lại kỳ đã xoá bị chặn; **giao dịch thường vẫn thêm, sửa, xoá được.**
@@ -249,6 +258,9 @@ Xong mỗi nhóm thì có thể mở PR `develop` → `main`. Task sau cần tas
 
 #### T22. Nhắc giao dịch định kỳ
 - **Làm:** `ReminderPlanner` thuần trong `LedgerCore` (các kỳ sắp tới lúc 9:00, tối đa 60, gần nhất trước); `ReminderSync` thay toàn bộ thông báo nhắc khi quy tắc đổi hoặc app về foreground, dùng `LocalNotifier` của T18 và thêm phần lên lịch, huỷ theo ID. Xin quyền khi lưu quy tắc đầu tiên nếu chưa xin.
+- **Từ review T18, làm cùng task này:**
+  - `followOpenedNotifications()` chạy trong `.task` của view: nếu task đó bị huỷ rồi chạy lại thì `AsyncStream` đã kết thúc, các lần bấm thông báo sau bị mất tới khi mở lại app. Để model giữ tác vụ nghe.
+  - Hai test còn thiếu cho `BudgetMonitor`: đọc tháng **trước** `await`, và dừng vòng gửi khi bị huỷ.
 - **Thử:** danh sách thông báo đang chờ (in ra log ở bản Debug) đúng ngày giờ; dừng quy tắc thì hết nhắc.
 - **Test:** vector JSON: giới hạn 60, trộn quy tắc hằng ngày và hằng năm, đã qua 9:00 hôm nay.
 
@@ -261,6 +273,8 @@ Xong mỗi nhóm thì có thể mở PR `develop` → `main`. Task sau cần tas
   - Cần kiểm tra, chưa thấy lỗi: tab Ví, tên ví có bị mất chỗ khi số dư dài 15 chữ số ở cỡ chữ thường lớn nhất trên iOS 18 không (tab Ngân sách đã gặp và đã sửa).
   - Cần để ý, chỉ gặp một lần ở T16b và không lặp lại được: iOS 26.3, iPhone 17 Pro Max, lúc máy Mac quá tải, sau khi Save form ngân sách thì form đã đóng nhưng nút đổi tháng không có tác dụng.
   - Tab Giao dịch, số tiền 15 chữ số trở lên bị cắt bằng "…": ở dòng giao dịch khi dùng cỡ chữ thường lớn nhất, và ở số lớn trên đầu tab khi dùng cỡ trợ năng lớn nhất. Thấy ở T17 trên iPhone 17 (27), phần này T17 không sửa.
+  - Cần kiểm tra: tab Giao dịch và Ví, số tiền ngắn có bị thu nhỏ dù còn chỗ không. Hai danh sách này xếp dòng bằng `AnyLayout` cùng `minimumScaleFactor`; ở T19a cách đó làm số tiền nhỏ hơn chữ bên cạnh, nên danh sách Recurring xếp như dòng ngân sách.
+  - Tiêu đề "Hidden" trong Ví và Danh mục, và có thể cả tiêu đề ngày trong Giao dịch, là header được ghim mà không có nền. Ở cỡ chữ lớn nhất, các dòng cuộn qua có thể đè lên chữ; thấy ở mục "Ended" của Recurring trên iOS 26.3 và đã đổi mục đó thành một dòng thường.
 - **Xong khi:** checklist đạt, mọi case có kết quả trên cả 7 máy, CI xanh.
 
 ## 4. Quy ước kỹ thuật (bổ sung cho tuần 1)
@@ -315,7 +329,7 @@ T12 đưa hết bảng này vào `docs/DATA-CONTRACT.md`. Phần về Kotlin là
 
 ## 5. Bạn cần làm trước
 
-1. **Chốt các điểm "Thêm ngày 23/12"** ở mục 1. Các điểm về ngân sách đã chốt 25/12; các điểm về quy tắc định kỳ cần trước T19.
+1. ~~**Chốt các điểm về ngân sách và quy tắc định kỳ**~~: đã chốt 25/12 và 29/12, xem mục 1.
 2. ~~**Node mới + Firebase CLI**~~: đã cài 23/12 (Node 26, `firebase-tools` 16.0.1, Java 25).
 3. **Xoá dữ liệu thử trên project dev** khi review T11 (Claude chỉ cách).
 4. **Publish rules** sau T13, T16, T19 và T21 (Claude báo khi tới lúc), bằng Firebase CLI hoặc dán trên console.
@@ -328,6 +342,8 @@ T12 đưa hết bảng này vào `docs/DATA-CONTRACT.md`. Phần về Kotlin là
 - [x] T0: Firebase CLI / Node mới (đã cài 23/12).
 - [ ] Rủi ro đã biết: hai máy cùng offline sửa/xoá một giao dịch có thể lệch số dư. T13 chặn trường hợp xoá hai lần bằng rules (`resource != null`); hai lần sửa thì vẫn có thể lệch.
 - [ ] Đổi múi giờ: tiêu đề ngày theo múi giờ của máy nên có thể lệch tháng với danh sách. Chưa sửa.
+
+**Trước khi làm chia sẻ gia đình** (từ review T18): hạn mức và giao dịch tới theo hai luồng riêng. Máy khác nâng hạn mức rồi chi quá mức cũ, mà ở máy này khoản chi tới trước, thì app báo "over the limit" sai và nhớ là đã báo, nên lần vượt thật không báo nữa. Hướng gợi ý, chưa thử: chờ khoảng 1 giây sau thay đổi cuối rồi mới xét; cách này chỉ giảm khả năng xảy ra.
 
 **Ý tưởng để ngoài tuần 2** (muốn làm thì thêm task riêng):
 - **Màn chi tiết ví** (bấm vào một ví): số dư ban đầu và thay đổi theo từng tháng. Cần truy vấn giao dịch theo ví và một index mới. Đề xuất: làm ở tuần 3 nếu còn thời gian.

@@ -1,9 +1,10 @@
 import LedgerCore
 import SwiftUI
 
-/// The Settings tab. Categories live here in week 1.
+/// The Settings tab, with the categories and the recurring transactions.
 struct SettingsView: View {
     let repositories: LedgerRepositories
+    let userID: UserID
     /// `nil` for fakes and previews.
     let networkSwitch: NetworkSwitchModel?
 
@@ -17,6 +18,15 @@ struct SettingsView: View {
                         Text("Categories", bundle: .module)
                     } icon: {
                         Image(systemName: "square.grid.2x2")
+                    }
+                }
+                NavigationLink {
+                    RecurringListView(repositories: repositories, userID: userID)
+                } label: {
+                    Label {
+                        Text("Recurring", bundle: .module)
+                    } icon: {
+                        Image(systemName: "repeat")
                     }
                 }
             }
@@ -65,6 +75,7 @@ private struct NetworkSwitchSection: View {
     NavigationStack {
         SettingsView(
             repositories: .inMemory(store: InMemoryLedgerStore(categories: HouseholdDefaults.categories())),
+            userID: UserID(rawValue: "preview"),
             networkSwitch: nil
         )
     }

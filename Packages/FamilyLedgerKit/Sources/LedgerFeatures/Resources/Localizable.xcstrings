@@ -51,8 +51,10 @@
     "Add Budget" : {},
     "Add Category" : {},
     "Add GoogleService-Info.plist to App/Resources, then build again." : {},
+    "Add Recurring Transaction" : {},
     "Add Transaction" : {},
     "Add Wallet" : {},
+    "Add what repeats, like rent or a salary, to see when it is due next." : {},
     "Amount" : {},
     "Applies from %@ on, until you change it." : {
       "comment" : "The placeholder is a month, such as December 2026."
@@ -77,6 +79,7 @@
     "Categories" : {},
     "Category" : {},
     "Choose" : {},
+    "Choose today or a later date." : {},
     "close to the limit" : {
       "comment" : "Read by VoiceOver at the end of a budget of which at least 80% is spent."
     },
@@ -87,6 +90,7 @@
     "Couldn't Connect" : {},
     "Couldn't Load Budgets" : {},
     "Couldn't Load Categories" : {},
+    "Couldn't Load Recurring Transactions" : {},
     "Couldn't Load Transactions" : {},
     "Couldn't Load Wallets" : {},
     "Couldn't Save the Change" : {},
@@ -100,8 +104,29 @@
     "Edit Category" : {},
     "Edit Transaction" : {},
     "Edit Wallet" : {},
+    "Ended" : {
+      "comment" : "Title over recurring transactions that were stopped or whose last day has passed."
+    },
+    "Ended %@" : {
+      "comment" : "When a recurring transaction ended. The placeholder is a day, such as 31 Jan 2027."
+    },
+    "Ends" : {
+      "comment" : "Switch in the form of a recurring transaction: it stops on a last day."
+    },
     "Enter a whole number of đồng greater than zero, up to 15 digits." : {},
     "Enter a whole number of đồng, up to 15 digits. Use a minus sign for debt." : {},
+    "Every day" : {
+      "comment" : "How often a transaction repeats."
+    },
+    "Every month" : {
+      "comment" : "How often a transaction repeats."
+    },
+    "Every week" : {
+      "comment" : "How often a transaction repeats."
+    },
+    "Every year" : {
+      "comment" : "How often a transaction repeats."
+    },
     "Expanded" : {
       "comment" : "Read by VoiceOver: the subcategories of this category are shown."
     },
@@ -113,6 +138,9 @@
     "Income" : {},
     "Income: %@" : {},
     "Initial Balance" : {},
+    "Last Day" : {
+      "comment" : "The last day a recurring transaction can be due."
+    },
     "Left This Month" : {},
     "limit %@" : {
       "comment" : "Read by VoiceOver after the name of a category with a budget."
@@ -124,15 +152,28 @@
     "Name" : {},
     "New Budget" : {},
     "New Category" : {},
+    "New Recurring" : {
+      "comment" : "Title of the form that adds a recurring transaction."
+    },
     "New Transaction" : {},
     "New Wallet" : {},
     "Next Month" : {},
+    "Next: %@" : {
+      "comment" : "When a recurring transaction is due next. The placeholder is a day, such as 31 Jan 2027."
+    },
+    "Next: Today" : {
+      "comment" : "A recurring transaction is due today."
+    },
     "No Budgets" : {},
     "No Expenses" : {},
     "No Income" : {},
     "No limit" : {
       "comment" : "Shown for a parent category without a budget, above its subcategories that have one."
     },
+    "No more dates" : {
+      "comment" : "A recurring transaction is not due again before its last day."
+    },
+    "No Recurring Transactions" : {},
     "No Subcategory" : {
       "comment" : "Money recorded in a parent category itself, listed after its subcategories."
     },
@@ -144,6 +185,9 @@
     "Overspent This Month" : {},
     "Parent Category" : {},
     "Previous Month" : {},
+    "Recurring" : {
+      "comment" : "Screen with the transactions that repeat."
+    },
     "Remove" : {
       "comment" : "Button that confirms the removal of a budget."
     },
@@ -159,11 +203,17 @@
     "Remove the %@ budget?" : {
       "comment" : "The placeholder is the name of a category."
     },
+    "Repeats" : {
+      "comment" : "Label for how often a transaction repeats."
+    },
     "Reports" : {},
     "Save" : {},
     "Set how much you want to spend in a category each month. A budget applies from the month you set it, until you change it." : {},
     "Setting up…" : {},
     "Settings" : {},
+    "Shorter months use their last day." : {
+      "comment" : "Shown when a recurring transaction is due on a day that some months do not have."
+    },
     "Show" : {},
     "Smaller Categories" : {
       "comment" : "The smallest categories, combined into one slice of the chart."
@@ -176,7 +226,14 @@
       "comment" : "Read by VoiceOver after the limit of a budget."
     },
     "Spent This Month" : {},
+    "Starts" : {
+      "comment" : "Label for the first day of a recurring transaction."
+    },
+    "Stopped" : {
+      "comment" : "State of a recurring transaction that the user stopped."
+    },
     "The first launch needs an internet connection. Check your connection and try again." : {},
+    "The Start Date Has Passed" : {},
     "The type can't be changed after the category is created." : {},
     "There will be no limit from %@ on. Earlier months stay as they are." : {
       "comment" : "Explains the question before a budget is removed. The placeholder is a month."
@@ -187,6 +244,7 @@
     "There will be no limit in %@. Other months stay as they are." : {
       "comment" : "Explains the question before a budget is removed. The placeholder is a month."
     },
+    "These transactions are not recorded automatically yet. Add them yourself when they are due." : {},
     "This Transaction Was Deleted" : {},
     "Total Balance" : {},
     "Transactions" : {},

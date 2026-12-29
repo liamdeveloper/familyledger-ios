@@ -8,6 +8,7 @@ enum FirestorePath {
     static let categories = "categories"
     static let transactions = "transactions"
     static let budgets = "budgets"
+    static let recurringRules = "recurringRules"
 
     enum UserField {
         static let householdId = "householdId"
@@ -60,6 +61,24 @@ enum FirestorePath {
         static let monthKey = "monthKey"
         static let limit = "limit"
         static let isRemoved = "isRemoved"
+        static let updatedAt = "updatedAt"
+    }
+
+    enum RecurringRuleField {
+        static let amount = "amount"
+        static let kind = "kind"
+        static let walletId = "walletId"
+        static let categoryId = "categoryId"
+        static let note = "note"
+        static let frequency = "frequency"
+        static let startDay = "startDay"
+        /// Missing on rules without an end.
+        static let endDay = "endDay"
+        /// Missing until an occurrence is recorded.
+        static let lastOccurrence = "lastOccurrence"
+        static let isArchived = "isArchived"
+        static let createdBy = "createdBy"
+        static let createdAt = "createdAt"
         static let updatedAt = "updatedAt"
     }
 }

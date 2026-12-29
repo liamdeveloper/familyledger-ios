@@ -10,17 +10,20 @@ public final class InMemoryLedgerStore: Sendable {
     private typealias CategoryContinuation = AsyncThrowingStream<[Category], any Error>.Continuation
     private typealias TransactionContinuation = AsyncThrowingStream<[LedgerTransaction], any Error>.Continuation
     private typealias BudgetContinuation = AsyncThrowingStream<[Budget], any Error>.Continuation
+    private typealias RuleContinuation = AsyncThrowingStream<[RecurringRule], any Error>.Continuation
 
     private struct State {
         var wallets: [Wallet.ID: Wallet] = [:]
         var categories: [Category.ID: Category] = [:]
         var transactions: [LedgerTransaction.ID: LedgerTransaction] = [:]
         var budgets: [Budget.ID: Budget] = [:]
+        var rules: [RecurringRule.ID: RecurringRule] = [:]
 
         var walletObservers: [UUID: WalletContinuation] = [:]
         var categoryObservers: [UUID: CategoryContinuation] = [:]
         var transactionObservers: [UUID: (month: MonthKey, continuation: TransactionContinuation)] = [:]
         var budgetObservers: [UUID: BudgetContinuation] = [:]
+        var ruleObservers: [UUID: RuleContinuation] = [:]
     }
 
     private let state: Mutex<State>
@@ -31,6 +34,7 @@ public final class InMemoryLedgerStore: Sendable {
         categories: [Category] = [],
         transactions: [LedgerTransaction] = [],
         budgets: [Budget] = [],
+        rules: [RecurringRule] = [],
         calendar: Calendar = .ledger
     ) {
         var initial = State()
@@ -38,6 +42,7 @@ public final class InMemoryLedgerStore: Sendable {
         for category in categories { initial.categories[category.id] = category }
         for transaction in transactions { initial.transactions[transaction.id] = transaction }
         for budget in budgets { initial.budgets[budget.id] = budget }
+        for rule in rules { initial.rules[rule.id] = rule }
         self.state = Mutex(initial)
         self.calendar = calendar
     }
@@ -162,6 +167,29 @@ public final class InMemoryLedgerStore: Sendable {
         mutate { $0.budgets[budget.id] = budget }
     }
 
+    // MARK: Recurring rules
+
+    func ruleStream() -> AsyncThrowingStream<[RecurringRule], any Error> {
+        let (stream, continuation) = AsyncThrowingStream<[RecurringRule], any Error>.makeStream()
+        let id = UUID()
+        let snapshot = state.withLock { state in
+            state.ruleObservers[id] = continuation
+            return Array(state.rules.values)
+        }
+        continuation.onTermination = { [weak self] _ in
+            self?.state.withLock { _ = $0.ruleObservers.removeValue(forKey: id) }
+        }
+        continuation.yield(snapshot)
+        return stream
+    }
+
+    func addRule(_ rule: RecurringRule) throws {
+        guard rule.amount.isPositive else { throw LedgerError.nonPositiveAmount }
+        var rule = rule
+        rule.lastOccurrence = nil
+        mutate { [rule] in $0.rules[rule.id] = rule }
+    }
+
     // MARK: Helpers
 
     /// Validates every affected wallet before changing any, so a failed write changes nothing.
@@ -203,6 +231,10 @@ public final class InMemoryLedgerStore: Sendable {
         let budgets = Array(state.budgets.values)
         for continuation in state.budgetObservers.values {
             notifications.append { continuation.yield(budgets) }
+        }
+        let rules = Array(state.rules.values)
+        for continuation in state.ruleObservers.values {
+            notifications.append { continuation.yield(rules) }
         }
         return notifications
     }

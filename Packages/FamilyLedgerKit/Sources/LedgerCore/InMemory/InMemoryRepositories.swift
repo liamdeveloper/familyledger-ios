@@ -53,6 +53,17 @@ public struct InMemoryBudgetRepository: BudgetRepository {
     public func save(_ budget: Budget) throws { try store.saveBudget(budget) }
 }
 
+public struct InMemoryRecurringRuleRepository: RecurringRuleRepository {
+    private let store: InMemoryLedgerStore
+
+    public init(store: InMemoryLedgerStore) {
+        self.store = store
+    }
+
+    public func rules() -> AsyncThrowingStream<[RecurringRule], any Error> { store.ruleStream() }
+    public func add(_ rule: RecurringRule) throws { try store.addRule(rule) }
+}
+
 extension LedgerRepositories {
     /// Fakes that share `store`, so transaction writes are reflected in wallet balances.
     public static func inMemory(store: InMemoryLedgerStore = InMemoryLedgerStore()) -> LedgerRepositories {
@@ -60,7 +71,8 @@ extension LedgerRepositories {
             wallets: InMemoryWalletRepository(store: store),
             categories: InMemoryCategoryRepository(store: store),
             transactions: InMemoryTransactionRepository(store: store),
-            budgets: InMemoryBudgetRepository(store: store)
+            budgets: InMemoryBudgetRepository(store: store),
+            recurringRules: InMemoryRecurringRuleRepository(store: store)
         )
     }
 }

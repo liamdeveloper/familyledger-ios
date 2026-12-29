@@ -42,7 +42,7 @@ struct BudgetMonitorTests {
         let model = CurrentBudgetsModel(
             repositories: LedgerRepositories(
                 wallets: repositories.wallets, categories: repositories.categories,
-                transactions: transactions ?? repositories.transactions, budgets: repositories.budgets
+                transactions: transactions ?? repositories.transactions, budgets: repositories.budgets, recurringRules: repositories.recurringRules
             ),
             calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
         )

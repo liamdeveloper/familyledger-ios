@@ -24,16 +24,19 @@ public struct LedgerRepositories: Sendable {
     public let categories: any CategoryRepository
     public let transactions: any TransactionRepository
     public let budgets: any BudgetRepository
+    public let recurringRules: any RecurringRuleRepository
 
     public init(
         wallets: any WalletRepository,
         categories: any CategoryRepository,
         transactions: any TransactionRepository,
-        budgets: any BudgetRepository
+        budgets: any BudgetRepository,
+        recurringRules: any RecurringRuleRepository
     ) {
         self.wallets = wallets
         self.categories = categories
         self.transactions = transactions
         self.budgets = budgets
+        self.recurringRules = recurringRules
     }
 }

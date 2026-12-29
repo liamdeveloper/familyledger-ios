@@ -108,4 +108,31 @@ struct InMemoryRepositoryTests {
             try InMemoryBudgetRepository(store: store).save(Budget(categoryId: F.food, month: december, limit: limit))
         }
     }
+
+    /// Like the security rules: only recording an occurrence sets `lastOccurrence`.
+    @Test func aNewRecurringRuleHasRecordedNothing() async throws {
+        let rules = InMemoryRecurringRuleRepository(store: store)
+        var iterator = rules.rules().makeAsyncIterator()
+        #expect(try await iterator.next()?.isEmpty == true)
+
+        try rules.add(recurringRule(amount: 100))
+        let stored = try #require(try await iterator.next()?.first)
+        #expect(stored.id.rawValue == "rent")
+        #expect(stored.lastOccurrence == nil)
+    }
+
+    @Test(arguments: [0, -1] as [Money])
+    func rejectsNonPositiveRecurringAmount(amount: Money) {
+        #expect(throws: LedgerError.nonPositiveAmount) {
+            try InMemoryRecurringRuleRepository(store: store).add(recurringRule(amount: amount))
+        }
+    }
+
+    private func recurringRule(amount: Money) -> RecurringRule {
+        let day = DayKey(date: F.date(2026, 12, 31), calendar: F.calendar)
+        return RecurringRule(
+            id: .init(rawValue: "rent"), amount: amount, kind: .expense, walletId: F.cash, categoryId: F.food,
+            frequency: .monthly, startDay: day, lastOccurrence: day, createdBy: F.user
+        )
+    }
 }
