@@ -201,6 +201,38 @@ struct FirestoreMappingTests {
         #expect(!data.keys.contains("endDay"))
     }
 
+    /// The rule in these tests is stopped and has a last occurrence: neither may be written back.
+    @Test func editingARuleWritesOnlyWhatChanged() throws {
+        let old = try RecurringRule(document("rule", ruleFields))
+        #expect(Set(old.updateFirestoreData(replacing: old).keys) == ["updatedAt"])
+
+        func written(_ change: (inout RecurringRule) throws -> Void) throws -> [String: Any] {
+            var new = old
+            try change(&new)
+            var data = new.updateFirestoreData(replacing: old)
+            #expect(data.removeValue(forKey: "updatedAt") as? Date == new.updatedAt)
+            #expect(data.count == 1, "\(data)")
+            return data
+        }
+        #expect(try written { $0.amount = 6_000 }["amount"] as? Int64 == 6_000)
+        #expect(try written { $0.kind = .income }["kind"] as? String == "income")
+        #expect(try written { $0.walletId = .init(rawValue: "bank") }["walletId"] as? String == "bank")
+        #expect(try written { $0.categoryId = .init(rawValue: "food") }["categoryId"] as? String == "food")
+        #expect(try written { $0.note = "" }["note"] as? String == "")
+        #expect(try written { $0.frequency = .weekly }["frequency"] as? String == "weekly")
+        #expect(try written { $0.startDay = try #require(DayKey(rawValue: "2027-01-05")) }["startDay"] as? String == "2027-01-05")
+        #expect(try written { $0.endDay = DayKey(rawValue: "2028-01-31") }["endDay"] as? String == "2028-01-31")
+        // Leaving the field out would keep the old day.
+        #expect(try written { $0.endDay = nil }["endDay"] is FieldValue)
+    }
+
+    @Test func stoppingARuleWritesNothingElse() {
+        let data = RecurringRule.stopFirestoreData(at: date.dateValue())
+        #expect(Set(data.keys) == ["isArchived", "updatedAt"])
+        #expect(data["isArchived"] as? Bool == true)
+        #expect(data["updatedAt"] as? Date == date.dateValue())
+    }
+
     /// Part of the stored data, so renaming a case must break a test.
     @Test func frequenciesAreStoredByName() {
         #expect(RecurrenceFrequency.allCases.map(\.rawValue) == ["daily", "weekly", "monthly", "yearly"])

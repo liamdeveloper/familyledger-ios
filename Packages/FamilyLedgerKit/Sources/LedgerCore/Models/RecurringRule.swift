@@ -80,4 +80,16 @@ extension RecurringRule {
         let firstOpenDay = lastOccurrence.map { max($0.adding(days: 1), today) } ?? today
         return schedule.next(onOrAfter: firstOpenDay)
     }
+
+    /// Stopped, or its last day has passed. Such a rule cannot be changed any more: going on would
+    /// record everything that was due in between.
+    public func isOver(today: DayKey) -> Bool {
+        isArchived || endDay.map { $0 < today } == true
+    }
+
+    /// The frequency and the start day cannot change once the first occurrence was recorded or its
+    /// day has passed: others would make days due that lie in the past.
+    public func isScheduleLocked(today: DayKey) -> Bool {
+        lastOccurrence != nil || startDay < today
+    }
 }

@@ -12,8 +12,8 @@ struct EntryFormFailure {
 }
 
 /// The form for a transaction or a recurring rule. Each adds rows of its own, such as a date,
-/// between the wallet and the note. Shown in a sheet inside a `NavigationStack`.
-struct EntryForm<Model: EntryFormModel, Rows: View>: View {
+/// between the wallet and the note, and can add some below. Shown in a sheet inside a `NavigationStack`.
+struct EntryForm<Model: EntryFormModel, Rows: View, Footer: View>: View {
     private enum Field {
         case amount
         case note
@@ -24,6 +24,7 @@ struct EntryForm<Model: EntryFormModel, Rows: View>: View {
     /// Returns `nil` once saved; the form then closes.
     let save: () -> EntryFormFailure?
     @ViewBuilder let rows: Rows
+    @ViewBuilder let footer: Footer
 
     @State private var failure: EntryFormFailure?
     @State private var isShowingFailure = false
@@ -72,6 +73,7 @@ struct EntryForm<Model: EntryFormModel, Rows: View>: View {
                         rows
                         noteRow
                             .id(Field.note)
+                        footer
                     }
                     .ledgerRow()
                 }

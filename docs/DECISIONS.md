@@ -58,7 +58,11 @@ The rules check only the shape of a day. Checking the length of every month ther
 
 ### A recurring rule never starts again
 
-**Built** in the security rules and the list; the button to stop a rule is **planned** (T19b). Due transactions will be recorded as soon as the app opens (T20), however long it was closed. So anything that makes old days due would record them all at once: starting a stopped rule again, moving the last day of one that is over, another frequency after the first occurrence, a start in the past. None of these is possible. The user stops the rule and creates a new one.
+**Built.** Due transactions will be recorded as soon as the app opens (T20), however long it was closed. So anything that makes old days due would record them all at once: starting a stopped rule again, moving the last day of one that is over, another frequency after the first occurrence, a start in the past. The app offers none of these; the user stops the rule and creates a new one.
+
+The security rules block the first and the third. They do not know which day it is on the device, so a start in the past and a later end for a rule that is over are only kept out by the app.
+
+An edit writes only the fields the user changed. So a note changed offline neither undoes the amount from another device nor starts a stopped rule again.
 
 ### Prevent duplicate recurring transactions
 

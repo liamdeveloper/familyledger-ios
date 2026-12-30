@@ -128,6 +128,37 @@ struct InMemoryRepositoryTests {
         }
     }
 
+    /// Like Firestore: only what differs is written, so another device's change stays.
+    @Test func anEditedRuleKeepsWhatWasNotChanged() async throws {
+        let rules = InMemoryRecurringRuleRepository(store: store)
+        let opened = recurringRule(amount: 100)
+        try rules.add(opened)
+        var fromAnotherDevice = opened
+        fromAnotherDevice.note = "Flat"
+        try rules.update(fromAnotherDevice, replacing: opened)
+        try rules.stop(opened.id, at: F.date(2027, 1, 2))
+
+        var edited = opened
+        edited.amount = 200
+        edited.updatedAt = F.date(2027, 1, 3)
+        try rules.update(edited, replacing: opened)
+
+        var iterator = rules.rules().makeAsyncIterator()
+        let stored = try #require(try await iterator.next()?.first)
+        #expect(stored.amount == 200)
+        #expect(stored.note == "Flat")
+        #expect(stored.isArchived)
+        #expect(stored.updatedAt == F.date(2027, 1, 3))
+    }
+
+    @Test func editingOrStoppingARuleThatDoesNotExistFails() {
+        let rules = InMemoryRecurringRuleRepository(store: store)
+        let rule = recurringRule(amount: 100)
+        #expect(throws: LedgerError.notFound) { try rules.update(rule, replacing: rule) }
+        #expect(throws: LedgerError.notFound) { try rules.stop(rule.id, at: .now) }
+        #expect(throws: LedgerError.nonPositiveAmount) { try rules.update(recurringRule(amount: 0), replacing: rule) }
+    }
+
     private func recurringRule(amount: Money) -> RecurringRule {
         let day = DayKey(date: F.date(2026, 12, 31), calendar: F.calendar)
         return RecurringRule(
