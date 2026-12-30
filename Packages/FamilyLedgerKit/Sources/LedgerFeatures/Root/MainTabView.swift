@@ -89,7 +89,7 @@ struct MainTabView: View {
         case .wallets:
             WalletListView(repository: repositories.wallets)
         case .settings:
-            SettingsView(repositories: repositories, networkSwitch: networkSwitch)
+            SettingsView(repositories: repositories, userID: session.userID, networkSwitch: networkSwitch)
         }
     }
 }

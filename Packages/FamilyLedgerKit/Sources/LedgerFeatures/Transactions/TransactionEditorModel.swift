@@ -5,7 +5,7 @@ import os
 
 /// The form to add or edit a transaction.
 @MainActor @Observable
-final class TransactionEditorModel {
+final class TransactionEditorModel: EntryFormModel {
     enum Mode {
         case create
         case edit(LedgerTransaction)
@@ -23,9 +23,7 @@ final class TransactionEditorModel {
 
     var kind: TransactionKind {
         didSet {
-            guard kind != oldValue else { return }
-            // A category belongs to one kind; keep the choice only if it still fits.
-            if let categoryId, category(id: categoryId)?.kind != kind { self.categoryId = nil }
+            if kind != oldValue { dropCategoryOfOtherKind() }
         }
     }
     var amountText: String
@@ -35,8 +33,8 @@ final class TransactionEditorModel {
     var note: String
 
     @ObservationIgnored let mode: Mode
-    @ObservationIgnored private let wallets: [Wallet]
-    @ObservationIgnored private let categories: [LedgerCore.Category]
+    @ObservationIgnored let wallets: [Wallet]
+    @ObservationIgnored let categories: [LedgerCore.Category]
     @ObservationIgnored private let repository: any TransactionRepository
     @ObservationIgnored private let userID: UserID
     @ObservationIgnored private let latestVersion: @MainActor (LedgerTransaction.ID) -> LedgerTransaction?
@@ -91,44 +89,12 @@ final class TransactionEditorModel {
         if case .create = mode { true } else { false }
     }
 
-    var amount: Money? {
-        guard let amount = MoneyInput.parse(amountText, allowsNegative: false), amount.isPositive else { return nil }
-        return amount
-    }
-
-    /// Active wallets, plus the transaction's own wallet if it was archived since.
-    var availableWallets: [Wallet] {
-        wallets.filter { !$0.isArchived || $0.id == originalWalletId }
-    }
-
-    /// Visible categories of the selected kind, plus the transaction's own category if hidden.
-    var categoryGroups: [CategoryTree.Group] {
-        CategoryTree(categories).visibleGroups(of: kind, keeping: originalCategoryId)
-    }
-
-    var availableCategories: [LedgerCore.Category] { categoryGroups.flatMap(\.all) }
-
-    var selectedCategory: LedgerCore.Category? { categoryId.flatMap(category(id:)) }
-
-    var selectedParent: LedgerCore.Category? {
-        selectedCategory.flatMap { CategoryTree(categories).parent(of: $0) }
-    }
-
-    var selectedWallet: Wallet? { wallets.first { $0.id == walletId } }
-
-    var canSave: Bool {
-        amount != nil
-            && walletId.map { id in availableWallets.contains { $0.id == id } } == true
-            && categoryId.map { id in availableCategories.contains { $0.id == id } } == true
-    }
-
-    func category(id: LedgerCore.Category.ID) -> LedgerCore.Category? { categories.first { $0.id == id } }
+    var canSave: Bool { isEntryComplete }
 
     /// Saves to the local cache without waiting for the server. Once saved, further calls do nothing.
     func save() -> SaveOutcome {
         guard !hasSaved else { return .saved }
         guard canSave, let amount, let walletId, let categoryId else { return .invalid }
-        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             switch mode {
             case .create:
@@ -167,11 +133,11 @@ final class TransactionEditorModel {
         }
     }
 
-    private var originalWalletId: Wallet.ID? {
+    var originalWalletId: Wallet.ID? {
         if case .edit(let transaction) = mode { transaction.walletId } else { nil }
     }
 
-    private var originalCategoryId: LedgerCore.Category.ID? {
+    var originalCategoryId: LedgerCore.Category.ID? {
         if case .edit(let transaction) = mode { transaction.categoryId } else { nil }
     }
 }

@@ -1,0 +1,19 @@
+{
+  "description": "A day key is the Gregorian day of an instant in a time zone, as yyyy-MM-dd with ASCII digits. Instants are ISO 8601 in UTC, time zones are IANA names. Every string in `invalid` must be rejected when read.",
+  "fromInstant": [
+    { "name": "one-digit month and day are padded", "instant": "2026-03-05T05:00:00Z", "timeZone": "Asia/Ho_Chi_Minh", "expected": "2026-03-05" },
+    { "name": "last second of a day in Vietnam", "instant": "2026-12-20T16:59:59Z", "timeZone": "Asia/Ho_Chi_Minh", "expected": "2026-12-20" },
+    { "name": "first second of a day in Vietnam", "instant": "2026-12-20T17:00:00Z", "timeZone": "Asia/Ho_Chi_Minh", "expected": "2026-12-21" },
+    { "name": "same instant, still the day before in UTC", "instant": "2026-12-20T17:00:00Z", "timeZone": "UTC", "expected": "2026-12-20" },
+    { "name": "new year in Vietnam", "instant": "2026-12-31T17:00:00Z", "timeZone": "Asia/Ho_Chi_Minh", "expected": "2027-01-01" },
+    { "name": "west of UTC, still the old year", "instant": "2027-01-01T04:59:59Z", "timeZone": "America/New_York", "expected": "2026-12-31" },
+    { "name": "daylight saving time, last second of the day it ends", "instant": "2026-11-02T04:59:59Z", "timeZone": "America/New_York", "expected": "2026-11-01" },
+    { "name": "daylight saving time, first second of the day after", "instant": "2026-11-02T05:00:00Z", "timeZone": "America/New_York", "expected": "2026-11-02" },
+    { "name": "29 February in a leap year", "instant": "2028-02-29T05:00:00Z", "timeZone": "Asia/Ho_Chi_Minh", "expected": "2028-02-29" }
+  ],
+  "invalid": [
+    "2026-02-29", "2026-02-30", "2026-04-31", "2026-13-01", "2026-00-10", "2026-12-00", "2026-12-32",
+    "2026-12-1", "2026-1-01", "26-12-21", "2026/12/21", "20261221", "2026-12", "2026-12-21T00:00:00Z",
+    " 2026-12-21", "2026-12-21\n", "٢٠٢٦-١٢-٢١", ""
+  ]
+}

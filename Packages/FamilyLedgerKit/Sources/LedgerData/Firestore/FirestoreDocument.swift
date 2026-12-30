@@ -31,6 +31,21 @@ struct FirestoreDocument {
         return month
     }
 
+    func frequency(_ field: String) throws -> RecurrenceFrequency {
+        guard let frequency = RecurrenceFrequency(rawValue: try string(field)) else { throw invalid(field) }
+        return frequency
+    }
+
+    func day(_ field: String) throws -> DayKey {
+        guard let day = DayKey(rawValue: try string(field)) else { throw invalid(field) }
+        return day
+    }
+
+    /// `nil` when the field is missing or null; still throws for anything else that is not a day.
+    func optionalDay(_ field: String) throws -> DayKey? {
+        try optionalString(field) == nil ? nil : day(field)
+    }
+
     private func value<Value>(_ field: String) throws -> Value {
         guard let value = fields[field] as? Value else { throw invalid(field) }
         return value

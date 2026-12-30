@@ -210,7 +210,7 @@ struct TransactionListModelTests {
                 wallets: repositories.wallets,
                 categories: repositories.categories,
                 transactions: RejectingTransactionRepository(stored: [transaction("t", 1, date: Sample.date(2026, 12, 10))]),
-                budgets: repositories.budgets
+                budgets: repositories.budgets, recurringRules: repositories.recurringRules
             ),
             userID: Sample.user, calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
         )
@@ -232,7 +232,7 @@ struct TransactionListModelTests {
                 wallets: repositories.wallets,
                 categories: repositories.categories,
                 transactions: RecoveringTransactionRepository(store: store),
-                budgets: repositories.budgets
+                budgets: repositories.budgets, recurringRules: repositories.recurringRules
             ),
             userID: Sample.user, calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
         )
@@ -257,7 +257,7 @@ struct TransactionListModelTests {
         let model = TransactionListModel(
             repositories: LedgerRepositories(
                 wallets: repositories.wallets, categories: repositories.categories, transactions: repository,
-                budgets: repositories.budgets
+                budgets: repositories.budgets, recurringRules: repositories.recurringRules
             ),
             userID: Sample.user, calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
         )
@@ -298,7 +298,7 @@ struct TransactionListModelTests {
                 wallets: RecoveringWalletRepository(store: store),
                 categories: RecoveringCategoryRepository(store: store),
                 transactions: repositories.transactions,
-                budgets: repositories.budgets
+                budgets: repositories.budgets, recurringRules: repositories.recurringRules
             ),
             userID: Sample.user, calendar: Sample.calendar, now: Sample.date(2026, 12, 17)
         )

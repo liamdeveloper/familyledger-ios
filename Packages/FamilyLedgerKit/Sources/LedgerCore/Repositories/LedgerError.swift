@@ -5,6 +5,6 @@ public enum LedgerError: Error, Equatable, Sendable {
     /// Only the in-memory fakes can throw this. Firestore finds out when the server rejects the
     /// write, after the call has returned, and then rolls the local change back.
     case notFound
-    /// Transaction amounts and budget limits must be greater than zero.
+    /// Transaction amounts, budget limits and the amounts of recurring rules must be greater than zero.
     case nonPositiveAmount
 }

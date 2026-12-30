@@ -12,7 +12,7 @@ Status: **Built** is in the app today. **Planned** is decided but not built.
 
 ### Specify shared logic with JSON test vectors
 
-**Built** for balances, months, categories, monthly reports and budgets. Input and expected output are plain JSON that any language can read, so the vectors describe the logic instead of prose. Vectors for recurring dates and reminders are **planned** together with those features.
+**Built** for balances, months, categories, monthly reports, budgets and recurring days. Input and expected output are plain JSON that any language can read, so the vectors describe the logic instead of prose. Vectors for reminders are **planned** together with that feature.
 
 ### Store nothing only one platform understands
 
@@ -50,9 +50,19 @@ The project ID starts with `demo-`, which keeps the Firebase tools away from rea
 
 The document ID is fixed, `{categoryId}_{monthKey}`: two devices that set the same budget offline write the same document, and the later write wins. There is nothing to add up, so nothing can drift.
 
+### Store recurring days as text, not as timestamps
+
+**Built.** Rent is due on the 31st wherever the phone is. A timestamp would be another day in another time zone; `2026-12-31` is not, and the security rules can compare such days as strings. Every occurrence is counted from the start day, so a short month does not move the ones after it.
+
+The rules check only the shape of a day. Checking the length of every month there would be long, and would catch nothing but a mistake of our own apps, which leave such a document out when they read it.
+
+### A recurring rule never starts again
+
+**Built** in the security rules and the list; the button to stop a rule is **planned** (T19b). Due transactions will be recorded as soon as the app opens (T20), however long it was closed. So anything that makes old days due would record them all at once: starting a stopped rule again, moving the last day of one that is over, another frequency after the first occurrence, a start in the past. None of these is possible. The user stops the rule and creates a new one.
+
 ### Prevent duplicate recurring transactions
 
-**Planned** (T19–T21); no recurring data is stored yet. Two devices, or one that was offline, must not record the same occurrence twice. There are three layers:
+**Planned** (T20–T21); the rules are stored, but nothing is recorded from them yet. Two devices, or one that was offline, must not record the same occurrence twice. There are three layers:
 
 1. The device only records days after the rule's last recorded one, read from the cache.
 2. The transaction ID is fixed: `{ruleId}_{yyyy-MM-dd}`. Two devices write the same document, not two. One wrong character breaks this.

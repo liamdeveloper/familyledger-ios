@@ -174,3 +174,46 @@ extension Budget {
         ]
     }
 }
+
+extension RecurringRule {
+    private typealias Field = FirestorePath.RecurringRuleField
+
+    init(_ document: FirestoreDocument) throws {
+        self.init(
+            id: ID(rawValue: document.id),
+            amount: try document.money(Field.amount),
+            kind: try document.kind(Field.kind),
+            walletId: Wallet.ID(rawValue: try document.string(Field.walletId)),
+            categoryId: Category.ID(rawValue: try document.string(Field.categoryId)),
+            note: try document.string(Field.note),
+            frequency: try document.frequency(Field.frequency),
+            startDay: try document.day(Field.startDay),
+            endDay: try document.optionalDay(Field.endDay),
+            lastOccurrence: try document.optionalDay(Field.lastOccurrence),
+            isArchived: try document.bool(Field.isArchived),
+            createdBy: UserID(rawValue: try document.string(Field.createdBy)),
+            createdAt: try document.date(Field.createdAt),
+            updatedAt: try document.date(Field.updatedAt)
+        )
+    }
+
+    /// A rule without an end has no `endDay` field. `lastOccurrence` is never here: only recording
+    /// an occurrence writes it.
+    var firestoreData: [String: Any] {
+        var data: [String: Any] = [
+            Field.amount: amount.minorUnits,
+            Field.kind: kind.rawValue,
+            Field.walletId: walletId.rawValue,
+            Field.categoryId: categoryId.rawValue,
+            Field.note: note,
+            Field.frequency: frequency.rawValue,
+            Field.startDay: startDay.rawValue,
+            Field.isArchived: isArchived,
+            Field.createdBy: createdBy.rawValue,
+            Field.createdAt: createdAt,
+            Field.updatedAt: updatedAt,
+        ]
+        data[Field.endDay] = endDay?.rawValue
+        return data
+    }
+}

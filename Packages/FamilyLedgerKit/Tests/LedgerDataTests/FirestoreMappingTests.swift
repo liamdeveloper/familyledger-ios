@@ -35,6 +35,14 @@ struct FirestoreMappingTests {
         ["categoryId": "food", "monthKey": "2027-01", "limit": Int64(2_000), "isRemoved": true, "updatedAt": date]
     }
 
+    var ruleFields: [String: Any] {
+        [
+            "amount": Int64(5_000), "kind": "expense", "walletId": "cash", "categoryId": "rent", "note": "Flat",
+            "frequency": "monthly", "startDay": "2026-12-31", "endDay": "2027-12-31", "lastOccurrence": "2027-01-31",
+            "isArchived": true, "createdBy": "user-1", "createdAt": createdAt, "updatedAt": date,
+        ]
+    }
+
     private func document(_ id: String, _ fields: [String: Any]) -> FirestoreDocument {
         FirestoreDocument(id: id, path: "test/\(id)", fields: fields)
     }
@@ -128,7 +136,75 @@ struct FirestoreMappingTests {
         }
     }
 
+    @Test func readsRecurringRuleAndIgnoresUnknownFields() throws {
+        let rule = try RecurringRule(document("rule", ruleFields.merging(["interval": 2]) { $1 }))
+        #expect(rule == RecurringRule(
+            id: .init(rawValue: "rule"), amount: 5_000, kind: .expense, walletId: .init(rawValue: "cash"),
+            categoryId: .init(rawValue: "rent"), note: "Flat", frequency: .monthly,
+            startDay: try #require(DayKey(rawValue: "2026-12-31")), endDay: DayKey(rawValue: "2027-12-31"),
+            lastOccurrence: DayKey(rawValue: "2027-01-31"), isArchived: true, createdBy: UserID(rawValue: "user-1"),
+            createdAt: createdAt.dateValue(), updatedAt: date.dateValue()
+        ))
+    }
+
+    @Test(arguments: ["endDay", "lastOccurrence"])
+    func aRuleCanBeWithoutADay(field: String) throws {
+        for missing in [nil, NSNull()] as [Any?] {
+            var fields = ruleFields
+            fields[field] = missing
+            let rule = try RecurringRule(document("rule", fields))
+            #expect((field == "endDay" ? rule.endDay : rule.lastOccurrence) == nil)
+            #expect((field == "endDay" ? rule.lastOccurrence : rule.endDay) != nil)
+        }
+    }
+
+    @Test(arguments: [
+        "amount", "kind", "walletId", "categoryId", "note", "frequency", "startDay", "isArchived",
+        "createdBy", "createdAt", "updatedAt",
+    ])
+    func missingRuleFieldIsReported(field: String) {
+        var fields = ruleFields
+        fields[field] = nil
+        #expect(throws: LedgerDataError.invalidDocument(path: "test/rule", field: field)) {
+            try RecurringRule(document("rule", fields))
+        }
+    }
+
+    /// The security rules check the shape of a day only, so a day that does not exist can be stored.
+    @Test(arguments: [
+        ("frequency", "hourly"), ("startDay", "2027-02-30"), ("endDay", "2027-02-30"), ("lastOccurrence", "2027-2-1"),
+    ])
+    func invalidRuleValueIsReported(field: String, value: String) {
+        #expect(throws: LedgerDataError.invalidDocument(path: "test/rule", field: field)) {
+            try RecurringRule(document("rule", ruleFields.merging([field: value]) { $1 }))
+        }
+    }
+
     // MARK: Writing
+
+    @Test func newRuleWritesEveryFieldButTheLastOccurrence() throws {
+        let data = try RecurringRule(document("rule", ruleFields)).firestoreData
+        #expect(Set(data.keys) == Set(ruleFields.keys).subtracting(["lastOccurrence"]))
+        #expect(data["amount"] as? Int64 == 5_000)
+        #expect(data["kind"] as? String == "expense")
+        #expect(data["frequency"] as? String == "monthly")
+        #expect(data["startDay"] as? String == "2026-12-31")
+        #expect(data["endDay"] as? String == "2027-12-31")
+        #expect(data["isArchived"] as? Bool == true)
+        #expect(data["createdBy"] as? String == "user-1")
+    }
+
+    @Test func aRuleWithoutAnEndLeavesTheFieldOut() throws {
+        var fields = ruleFields
+        fields["endDay"] = nil
+        let data = try RecurringRule(document("rule", fields)).firestoreData
+        #expect(!data.keys.contains("endDay"))
+    }
+
+    /// Part of the stored data, so renaming a case must break a test.
+    @Test func frequenciesAreStoredByName() {
+        #expect(RecurrenceFrequency.allCases.map(\.rawValue) == ["daily", "weekly", "monthly", "yearly"])
+    }
 
     /// `false` too: setting a budget again in the month it was removed depends on it.
     @Test(arguments: [true, false])

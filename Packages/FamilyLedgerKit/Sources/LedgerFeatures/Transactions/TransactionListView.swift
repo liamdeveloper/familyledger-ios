@@ -80,7 +80,7 @@ struct TransactionListView: View {
         }
         .sheet(item: $editorRoute) { route in
             NavigationStack {
-                TransactionEditorView(model: editorModel(for: route), hasActiveWallet: model.hasActiveWallet)
+                TransactionEditorView(model: editorModel(for: route))
             }
             .ledgerNavigation()
         }

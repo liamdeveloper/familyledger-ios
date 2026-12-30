@@ -52,8 +52,6 @@ final class TransactionListModel {
 
     var summary: MonthSummary { MonthSummary(transactions) }
 
-    var hasActiveWallet: Bool { wallets.contains { !$0.isArchived } }
-
     func wallet(id: Wallet.ID) -> Wallet? { wallets.first { $0.id == id } }
 
     func category(id: LedgerCore.Category.ID) -> LedgerCore.Category? { categories.first { $0.id == id } }
