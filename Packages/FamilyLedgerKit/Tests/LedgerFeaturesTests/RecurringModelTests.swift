@@ -1,5 +1,6 @@
 import Foundation
 import LedgerCore
+import Synchronization
 import Testing
 @testable import LedgerFeatures
 
@@ -19,11 +20,11 @@ private func day(_ rawValue: String) -> DayKey {
 
 private func rule(
     _ id: String, _ frequency: RecurrenceFrequency = .monthly, from start: String = "2026-12-29", to end: String? = nil,
-    isArchived: Bool = false, updatedAt: Date = Sample.date(2026, 12, 1)
+    last: String? = nil, isArchived: Bool = false, updatedAt: Date = Sample.date(2026, 12, 1)
 ) -> RecurringRule {
     RecurringRule(
         id: .init(rawValue: id), amount: 100, kind: .expense, walletId: Sample.cash.id, categoryId: .init(rawValue: "food"),
-        frequency: frequency, startDay: day(start), endDay: end.map(day), isArchived: isArchived,
+        frequency: frequency, startDay: day(start), endDay: end.map(day), lastOccurrence: last.map(day), isArchived: isArchived,
         createdBy: Sample.user, createdAt: Sample.date(2026, 12, 1), updatedAt: updatedAt
     )
 }
@@ -33,6 +34,8 @@ private struct ManualRuleRepository: RecurringRuleRepository {
 
     func rules() -> AsyncThrowingStream<[RecurringRule], any Error> { stream.make() }
     func add(_ rule: RecurringRule) throws { throw TestError() }
+    func update(_ rule: RecurringRule, replacing old: RecurringRule) throws { throw TestError() }
+    func stop(_ id: RecurringRule.ID, at date: Date) throws { throw TestError() }
 }
 
 private struct ManualWalletRepository: WalletRepository {
@@ -118,6 +121,12 @@ struct RecurringListModelTests {
         #expect(ended(model) == ["last"])
     }
 
+    @Test func theFormFindsTheStoredVersion() async {
+        let model = await loadedModel([rule("a"), rule("b", .weekly)])
+        #expect(model.latestVersion(of: .init(rawValue: "b"))?.frequency == .weekly)
+        #expect(model.latestVersion(of: .init(rawValue: "c")) == nil)
+    }
+
     /// Hiding only takes them out of the pickers.
     @Test func hiddenWalletsAndCategoriesAreStillFound() async {
         let model = await loadedModel([])
@@ -189,9 +198,9 @@ struct RecurringEditorModelTests {
         now: Date = Sample.date(2026, 12, 31)
     ) -> RecurringEditorModel {
         RecurringEditorModel(
-            wallets: wallets, categories: categories,
+            mode: .create, wallets: wallets, categories: categories,
             repository: repository ?? InMemoryRecurringRuleRepository(store: store),
-            userID: Sample.user, calendar: Sample.calendar, now: now
+            userID: Sample.user, latestVersion: { _ in nil }, calendar: Sample.calendar, now: now
         )
     }
 
@@ -208,7 +217,7 @@ struct RecurringEditorModelTests {
     @Test func startsTodayEveryMonthWithoutAnEnd() {
         let model = makeModel()
         #expect(model.startDay == day("2026-12-31"))
-        #expect(model.earliestStart == day("2026-12-31"))
+        #expect(model.earliestDay == day("2026-12-31"))
         #expect(model.frequency == .monthly)
         #expect(!model.hasEnd)
         // The first wallet that is not hidden.
@@ -280,6 +289,38 @@ struct RecurringEditorModelTests {
         #expect(model.endDay == day("2027-01-01"))
     }
 
+    /// Otherwise the rule could be due only once, without the user having chosen that.
+    @Test func aSuggestedEndFollowsTheFrequencyAndTheStart() {
+        let model = makeModel()
+        model.hasEnd = true
+        model.frequency = .yearly
+        #expect(model.endDay == day("2027-12-31"))
+        model.frequency = .monthly
+        #expect(model.endDay == day("2027-01-31"))
+        // Within the first period, then past the suggested day.
+        model.startDay = day("2027-01-15")
+        #expect(model.endDay == day("2027-02-15"))
+        model.startDay = day("2027-05-31")
+        #expect(model.endDay == day("2027-06-30"))
+        model.startDay = day("2026-12-31")
+        #expect(model.endDay == day("2027-01-31"))
+    }
+
+    @Test func aChosenEndStays() {
+        let model = makeModel()
+        model.hasEnd = true
+        model.endDay = day("2027-03-10")
+        model.frequency = .yearly
+        model.startDay = day("2027-01-15")
+        #expect(model.endDay == day("2027-03-10"))
+        // Off and on again asks for a new suggestion.
+        model.hasEnd = false
+        model.hasEnd = true
+        #expect(model.endDay == day("2028-01-15"))
+        model.frequency = .weekly
+        #expect(model.endDay == day("2027-01-22"))
+    }
+
     @Test func theEndIsNeverBeforeTheStart() {
         let model = makeModel()
         model.endDay = day("2027-02-10")
@@ -323,5 +364,261 @@ struct RecurringEditorModelTests {
         fill(model)
         #expect(model.save(now: Sample.date(2026, 12, 31)) == .failed)
         #expect(model.save(now: Sample.date(2026, 12, 31)) == .failed)
+    }
+}
+
+/// Notes what was written, to see that nothing else is.
+private final class RecordingRuleRepository: RecurringRuleRepository {
+    struct Update: Equatable {
+        let new: RecurringRule
+        let old: RecurringRule
+    }
+
+    private let state = Mutex<(updates: [Update], stops: [RecurringRule.ID])>(([], []))
+
+    var updates: [Update] { state.withLock { $0.updates } }
+    var stops: [RecurringRule.ID] { state.withLock { $0.stops } }
+
+    func rules() -> AsyncThrowingStream<[RecurringRule], any Error> { AsyncThrowingStream { nil } }
+    func add(_ rule: RecurringRule) throws { throw TestError() }
+    func update(_ rule: RecurringRule, replacing old: RecurringRule) throws {
+        state.withLock { $0.updates.append(Update(new: rule, old: old)) }
+    }
+    func stop(_ id: RecurringRule.ID, at date: Date) throws { state.withLock { $0.stops.append(id) } }
+}
+
+/// The form for a rule that is stored already, opened on 31 December 2026.
+@MainActor
+struct RecurringEditingTests {
+    private let repository = RecordingRuleRepository()
+    private let now = Sample.date(2026, 12, 31)
+    /// Not due yet, so everything can be changed.
+    private let upcoming = rule("rent", from: "2027-01-31", to: "2027-06-30")
+    private let running = rule("rent", from: "2026-11-30", to: "2027-06-30", last: "2026-12-30")
+
+    /// - Parameter stored: What the list has when the form saves, if not `opened`.
+    private func makeModel(
+        _ opened: RecurringRule, stored: RecurringRule? = nil, repository: (any RecurringRuleRepository)? = nil
+    ) -> RecurringEditorModel {
+        let latest = stored ?? opened
+        return RecurringEditorModel(
+            mode: .edit(opened), wallets: [hiddenWallet, Sample.cash, Sample.bank], categories: categories,
+            repository: repository ?? self.repository, userID: UserID(rawValue: "someone else"),
+            latestVersion: { $0 == latest.id ? latest : nil }, calendar: Sample.calendar, now: now
+        )
+    }
+
+    private func changed(_ rule: RecurringRule, _ change: (inout RecurringRule) -> Void) -> RecurringRule {
+        var rule = rule
+        change(&rule)
+        return rule
+    }
+
+    @Test func opensWithWhatIsStored() {
+        let model = makeModel(running)
+        #expect(!model.isNew)
+        #expect(model.amount == 100)
+        #expect(model.walletId == Sample.cash.id)
+        #expect(model.categoryId?.rawValue == "food")
+        #expect(model.frequency == .monthly)
+        #expect(model.startDay == day("2026-11-30"))
+        #expect(model.endDay == day("2027-06-30"))
+        #expect(model.canSave)
+    }
+
+    @Test func savesEveryChangeAndKeepsTheRest() throws {
+        let model = makeModel(upcoming)
+        model.amountText = "250"
+        model.kind = .income
+        model.categoryId = .init(rawValue: "salary")
+        model.walletId = Sample.bank.id
+        model.note = " New \n"
+        model.frequency = .weekly
+        model.startDay = day("2027-01-05")
+        model.hasEnd = false
+        #expect(model.save(now: now) == .saved)
+        let update = try #require(repository.updates.first)
+        #expect(update.old == upcoming)
+        // Who created it and when stays, also when someone else changes it.
+        #expect(update.new == changed(upcoming) {
+            $0.amount = 250
+            $0.kind = .income
+            $0.categoryId = .init(rawValue: "salary")
+            $0.walletId = Sample.bank.id
+            $0.note = "New"
+            $0.frequency = .weekly
+            $0.startDay = day("2027-01-05")
+            $0.endDay = nil
+            $0.updatedAt = now
+        })
+    }
+
+    @Test func savingWithoutAChangeWritesNothing() {
+        #expect(makeModel(running).save(now: now) == .saved)
+        #expect(repository.updates.isEmpty)
+    }
+
+    @Test func savingTwiceWritesOnce() {
+        let model = makeModel(running)
+        model.amountText = "250"
+        #expect(model.save(now: now) == .saved)
+        #expect(model.save(now: now) == .saved)
+        // The form is closing: the button to stop must not act either.
+        #expect(model.stop(now: now))
+        #expect(repository.updates.count == 1)
+        #expect(repository.stops.isEmpty)
+    }
+
+    @Test func aHiddenWalletAndCategoryOfTheRuleCanStay() {
+        let model = makeModel(changed(running) {
+            $0.walletId = hiddenWallet.id
+            $0.categoryId = .init(rawValue: "secret")
+        })
+        #expect(model.availableWallets.map(\.name) == ["Old", "Cash", "Bank"])
+        #expect(model.availableCategories.map(\.name) == ["food", "lunch", "secret"])
+        model.amountText = "250"
+        #expect(model.save(now: now) == .saved)
+        #expect(repository.updates.first?.new.walletId == hiddenWallet.id)
+    }
+
+    // MARK: Days
+
+    @Test func theScheduleIsLockedFromTheFirstDateOn() {
+        #expect(!makeModel(upcoming).isScheduleLocked)
+        #expect(!makeModel(rule("today", from: "2026-12-31")).isScheduleLocked)
+        #expect(makeModel(rule("recorded", from: "2026-12-31", last: "2026-12-31")).isScheduleLocked)
+        #expect(makeModel(rule("passed", from: "2026-12-30")).isScheduleLocked)
+    }
+
+    /// It started months ago, so its second occurrence lies in the past.
+    @Test func turningTheEndOnSuggestsTheOccurrenceAfterToday() {
+        let model = makeModel(rule("rent", from: "2026-01-31", last: "2026-12-31"))
+        model.hasEnd = true
+        #expect(model.endDay == day("2027-01-31"))
+        #expect(model.earliestEnd == day("2026-12-31"))
+        #expect(makeModel(upcoming).earliestEnd == day("2027-01-31"))
+    }
+
+    /// The form cannot know whether the stored day was chosen, so it leaves it alone.
+    @Test func theStoredEndCountsAsChosen() {
+        let model = makeModel(upcoming)
+        model.frequency = .yearly
+        #expect(model.endDay == day("2027-06-30"))
+        model.startDay = day("2027-07-15")
+        #expect(model.endDay == day("2027-07-15"))
+    }
+
+    @Test func aLastDayThatHasPassedIsNotSaved() {
+        let model = makeModel(running)
+        model.endDay = day("2026-12-31")
+        #expect(model.save(now: Sample.date(2027, 1, 1, hour: 0)) == .endPassed)
+        #expect(repository.updates.isEmpty)
+        model.endDay = day("2027-01-01")
+        #expect(model.save(now: Sample.date(2027, 1, 1, hour: 0)) == .saved)
+    }
+
+    @Test func aStartThatHasPassedIsNotSaved() {
+        let model = makeModel(upcoming)
+        model.startDay = day("2026-12-31")
+        #expect(model.save(now: Sample.date(2027, 1, 1, hour: 0)) == .startPassed)
+        #expect(repository.updates.isEmpty)
+    }
+
+    /// Due on the day the form opened: after midnight its days are locked, but not the rest.
+    @Test func theFirstDatePassingLocksTheScheduleOnly() {
+        let dueToday = rule("rent", from: "2026-12-31")
+        let tomorrow = Sample.date(2027, 1, 1, hour: 0)
+        let days = makeModel(dueToday)
+        days.startDay = day("2027-01-05")
+        #expect(days.save(now: tomorrow) == .outdated)
+        #expect(repository.updates.isEmpty)
+
+        let amount = makeModel(dueToday)
+        amount.amountText = "250"
+        #expect(amount.save(now: tomorrow) == .saved)
+    }
+
+    // MARK: Changed elsewhere while the form was open
+
+    /// An old copy of the other fields must not go back over them.
+    @Test func anotherDevicesChangeStays() {
+        let stored = changed(upcoming) {
+            $0.note = "Flat"
+            $0.startDay = day("2027-02-28")
+            $0.updatedAt = Sample.date(2026, 12, 30)
+        }
+        let model = makeModel(upcoming, stored: stored)
+        model.amountText = "250"
+        #expect(model.save(now: now) == .saved)
+        #expect(repository.updates == [.init(new: changed(stored) { $0.amount = 250; $0.updatedAt = now }, old: stored)])
+    }
+
+    /// A category belongs to one kind, so the two are never mixed from two devices.
+    @Test func aCategoryIsSavedWithItsKind() {
+        let stored = changed(upcoming) { $0.kind = .income; $0.categoryId = .init(rawValue: "salary") }
+        let model = makeModel(upcoming, stored: stored)
+        model.categoryId = .init(rawValue: "lunch")
+        #expect(model.save(now: now) == .saved)
+        #expect(repository.updates.first?.new.kind == .expense)
+        #expect(repository.updates.first?.new.categoryId.rawValue == "lunch")
+    }
+
+    /// Another app stored a kind that does not fit the category. Only the kind is corrected.
+    @Test func theKindAloneCanBeChanged() {
+        let model = makeModel(changed(running) { $0.kind = .income })
+        #expect(!model.canSave)
+        model.kind = .expense
+        #expect(model.save(now: now) == .saved)
+        #expect(repository.updates.first?.new.kind == .expense)
+    }
+
+    @Test func aRuleThatIsOverIsNotChanged() {
+        for stored in [changed(running) { $0.isArchived = true }, changed(running) { $0.endDay = day("2026-12-30") }] {
+            let model = makeModel(running, stored: stored)
+            model.amountText = "250"
+            #expect(model.save(now: now) == .over)
+            // Not even without a change: the form should say why the rule is gone from the list.
+            #expect(makeModel(running, stored: stored).save(now: now) == .over)
+        }
+        #expect(repository.updates.isEmpty)
+    }
+
+    @Test func otherDaysAreNotSavedOnceOneWasRecorded() {
+        let model = makeModel(upcoming, stored: changed(upcoming) { $0 = rule("rent", from: "2027-01-31", last: "2027-01-31") })
+        model.frequency = .weekly
+        #expect(model.save(now: now) == .outdated)
+        #expect(repository.updates.isEmpty)
+    }
+
+    /// Each device chose a day that was fine by itself. The rules would reject both together.
+    @Test func anEndBeforeAnotherDevicesStartIsNotSaved() {
+        let model = makeModel(upcoming, stored: changed(upcoming) { $0.startDay = day("2027-05-31") })
+        model.endDay = day("2027-03-31")
+        #expect(model.save(now: now) == .outdated)
+        #expect(repository.updates.isEmpty)
+    }
+
+    // MARK: Stopping
+
+    @Test func stoppingDoesNotSaveTheForm() {
+        let model = makeModel(running)
+        model.amountText = ""
+        #expect(model.stop(now: now))
+        #expect(model.stop(now: now))
+        #expect(repository.stops == [running.id])
+        #expect(repository.updates.isEmpty)
+    }
+
+    @Test func stoppingWhatIsStoppedAlreadyWritesNothing() {
+        #expect(makeModel(running, stored: changed(running) { $0.isArchived = true }).stop(now: now))
+        #expect(repository.stops.isEmpty)
+    }
+
+    @Test func aRejectedWriteIsReportedAndCanBeTriedAgain() {
+        let model = makeModel(running, repository: ManualRuleRepository())
+        model.amountText = "250"
+        #expect(model.save(now: now) == .failed)
+        #expect(!model.stop(now: now))
+        #expect(model.save(now: now) == .failed)
     }
 }

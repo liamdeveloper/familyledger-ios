@@ -46,7 +46,7 @@ final class RecurringListModel {
     /// Rules that go on, by their next occurrence. One without any left until its end day is last.
     var activeRules: [RecurringRule] {
         rules
-            .filter { !isOver($0) }
+            .filter { !$0.isOver(today: today) }
             .map { (rule: $0, next: $0.nextOccurrence(today: today)?.rawValue ?? "9999-99-99") }
             .sorted { ($0.next, $0.rule.createdAt, $0.rule.id.rawValue) < ($1.next, $1.rule.createdAt, $1.rule.id.rawValue) }
             .map(\.rule)
@@ -55,7 +55,7 @@ final class RecurringListModel {
     /// Stopped rules, and those whose end day has passed. The one that changed last is first.
     var endedRules: [RecurringRule] {
         rules
-            .filter(isOver)
+            .filter { $0.isOver(today: today) }
             .sorted { ($0.updatedAt, $0.id.rawValue) > ($1.updatedAt, $1.id.rawValue) }
     }
 
@@ -63,13 +63,12 @@ final class RecurringListModel {
 
     func category(id: LedgerCore.Category.ID) -> LedgerCore.Category? { categories.first { $0.id == id } }
 
+    /// For the form, which has to go by what is stored when it saves.
+    func latestVersion(of id: RecurringRule.ID) -> RecurringRule? { rules.first { $0.id == id } }
+
     func followToday(now: Date = .now) { today = DayKey(date: now, calendar: calendar) }
 
     func reload() { attempt += 1 }
-
-    private func isOver(_ rule: RecurringRule) -> Bool {
-        rule.isArchived || rule.endDay.map { $0 < today } == true
-    }
 
     // MARK: Texts
 

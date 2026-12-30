@@ -102,6 +102,9 @@
     "Edit %@" : {},
     "Edit Budget" : {},
     "Edit Category" : {},
+    "Edit Recurring" : {
+      "comment" : "Title of the form that changes a recurring transaction."
+    },
     "Edit Transaction" : {},
     "Edit Wallet" : {},
     "Ended" : {
@@ -138,6 +141,12 @@
     "Income" : {},
     "Income: %@" : {},
     "Initial Balance" : {},
+    "It was stopped, or its last day has passed. To go on, add a new one." : {
+      "comment" : "Alert when saving a recurring transaction that ended while the form was open."
+    },
+    "It will not be due again, and it can't be started again. Transactions you already have stay as they are." : {
+      "comment" : "Question before a recurring transaction is stopped."
+    },
     "Last Day" : {
       "comment" : "The last day a recurring transaction can be due."
     },
@@ -206,6 +215,9 @@
     "Repeats" : {
       "comment" : "Label for how often a transaction repeats."
     },
+    "Repeats and Starts can't be changed after the first date. To change them, stop this one and add a new one." : {
+      "comment" : "Below the two rows of that name in the form of a recurring transaction."
+    },
     "Reports" : {},
     "Save" : {},
     "Set how much you want to spend in a category each month. A budget applies from the month you set it, until you change it." : {},
@@ -229,10 +241,26 @@
     "Starts" : {
       "comment" : "Label for the first day of a recurring transaction."
     },
+    "Stop" : {
+      "comment" : "Button that stops a recurring transaction for good."
+    },
+    "Stop Repeating" : {
+      "comment" : "Button that stops a recurring transaction, after a question."
+    },
+    "Stop this recurring transaction?" : {},
     "Stopped" : {
       "comment" : "State of a recurring transaction that the user stopped."
     },
+    "The Dates Have Changed" : {
+      "comment" : "Title of an alert when saving a recurring transaction."
+    },
+    "The first date has passed, or another device changed the dates. Open it again to see what can still be changed." : {
+      "comment" : "Alert when saving a recurring transaction. \"It\" is the recurring transaction."
+    },
     "The first launch needs an internet connection. Check your connection and try again." : {},
+    "The Last Day Has Passed" : {
+      "comment" : "Title of an alert when saving a recurring transaction."
+    },
     "The Start Date Has Passed" : {},
     "The type can't be changed after the category is created." : {},
     "There will be no limit from %@ on. Earlier months stay as they are." : {
@@ -245,6 +273,9 @@
       "comment" : "Explains the question before a budget is removed. The placeholder is a month."
     },
     "These transactions are not recorded automatically yet. Add them yourself when they are due." : {},
+    "This Recurring Transaction Has Ended" : {
+      "comment" : "Title of an alert when saving a recurring transaction."
+    },
     "This Transaction Was Deleted" : {},
     "Total Balance" : {},
     "Transactions" : {},

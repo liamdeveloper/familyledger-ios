@@ -190,6 +190,34 @@ public final class InMemoryLedgerStore: Sendable {
         mutate { [rule] in $0.rules[rule.id] = rule }
     }
 
+    func updateRule(_ rule: RecurringRule, replacing old: RecurringRule) throws {
+        guard rule.amount.isPositive else { throw LedgerError.nonPositiveAmount }
+        try mutate { state in
+            guard var stored = state.rules[rule.id] else { throw LedgerError.notFound }
+            func copyIfChanged<Value: Equatable>(_ field: WritableKeyPath<RecurringRule, Value>) {
+                if rule[keyPath: field] != old[keyPath: field] { stored[keyPath: field] = rule[keyPath: field] }
+            }
+            copyIfChanged(\.amount)
+            copyIfChanged(\.kind)
+            copyIfChanged(\.walletId)
+            copyIfChanged(\.categoryId)
+            copyIfChanged(\.note)
+            copyIfChanged(\.frequency)
+            copyIfChanged(\.startDay)
+            copyIfChanged(\.endDay)
+            stored.updatedAt = rule.updatedAt
+            state.rules[rule.id] = stored
+        }
+    }
+
+    func stopRule(_ id: RecurringRule.ID, at date: Date) throws {
+        try mutate { state in
+            guard state.rules[id] != nil else { throw LedgerError.notFound }
+            state.rules[id]?.isArchived = true
+            state.rules[id]?.updatedAt = date
+        }
+    }
+
     // MARK: Helpers
 
     /// Validates every affected wallet before changing any, so a failed write changes nothing.

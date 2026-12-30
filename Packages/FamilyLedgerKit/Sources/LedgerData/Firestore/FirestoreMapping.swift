@@ -216,4 +216,25 @@ extension RecurringRule {
         data[Field.endDay] = endDay?.rawValue
         return data
     }
+
+    /// The fields to write when this version replaces `old`: only those that differ.
+    ///
+    /// `isArchived` is not among them, because an old copy would try to start a stopped rule again.
+    /// A last day that was taken away has to be deleted explicitly, as `parentId` of a category.
+    func updateFirestoreData(replacing old: RecurringRule) -> [String: Any] {
+        var data: [String: Any] = [Field.updatedAt: updatedAt]
+        if amount != old.amount { data[Field.amount] = amount.minorUnits }
+        if kind != old.kind { data[Field.kind] = kind.rawValue }
+        if walletId != old.walletId { data[Field.walletId] = walletId.rawValue }
+        if categoryId != old.categoryId { data[Field.categoryId] = categoryId.rawValue }
+        if note != old.note { data[Field.note] = note }
+        if frequency != old.frequency { data[Field.frequency] = frequency.rawValue }
+        if startDay != old.startDay { data[Field.startDay] = startDay.rawValue }
+        if endDay != old.endDay { data[Field.endDay] = endDay?.rawValue ?? FieldValue.delete() }
+        return data
+    }
+
+    static func stopFirestoreData(at date: Date) -> [String: Any] {
+        [Field.isArchived: true, Field.updatedAt: date]
+    }
 }

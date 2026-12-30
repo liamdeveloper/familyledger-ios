@@ -22,6 +22,12 @@
       ]
     },
     {
+      "name": "weekly over the start of daylight saving time in New York: count days, not hours",
+      "startDay": "2027-03-08", "frequency": "weekly",
+      "occurrences": ["2027-03-08", "2027-03-15", "2027-03-22", "2027-03-29"],
+      "next": [{ "from": "2027-03-23", "expected": "2027-03-29" }]
+    },
+    {
       "name": "weekly over 29 February",
       "startDay": "2028-02-24", "frequency": "weekly",
       "occurrences": ["2028-02-24", "2028-03-02", "2028-03-09"],

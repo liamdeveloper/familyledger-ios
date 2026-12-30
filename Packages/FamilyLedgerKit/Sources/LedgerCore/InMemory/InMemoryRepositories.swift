@@ -1,3 +1,5 @@
+import Foundation
+
 public struct InMemoryWalletRepository: WalletRepository {
     private let store: InMemoryLedgerStore
 
@@ -62,6 +64,12 @@ public struct InMemoryRecurringRuleRepository: RecurringRuleRepository {
 
     public func rules() -> AsyncThrowingStream<[RecurringRule], any Error> { store.ruleStream() }
     public func add(_ rule: RecurringRule) throws { try store.addRule(rule) }
+
+    public func update(_ rule: RecurringRule, replacing old: RecurringRule) throws {
+        try store.updateRule(rule, replacing: old)
+    }
+
+    public func stop(_ id: RecurringRule.ID, at date: Date) throws { try store.stopRule(id, at: date) }
 }
 
 extension LedgerRepositories {

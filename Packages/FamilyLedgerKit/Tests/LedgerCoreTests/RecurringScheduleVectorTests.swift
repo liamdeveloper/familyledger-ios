@@ -54,10 +54,12 @@ struct RecurringScheduleVectorTests {
 }
 
 struct RecurringRuleTests {
-    private func rule(last: String? = nil, end: String? = nil, isArchived: Bool = false) throws -> RecurringRule {
+    private func rule(
+        start: String = "2026-12-31", last: String? = nil, end: String? = nil, isArchived: Bool = false
+    ) throws -> RecurringRule {
         RecurringRule(
             amount: 100, kind: .expense, walletId: Fixtures.cash, categoryId: Fixtures.food, frequency: .monthly,
-            startDay: try day("2026-12-31"), endDay: try end.map(day), lastOccurrence: try last.map(day),
+            startDay: try day(start), endDay: try end.map(day), lastOccurrence: try last.map(day),
             isArchived: isArchived, createdBy: Fixtures.user
         )
     }
@@ -80,6 +82,28 @@ struct RecurringRuleTests {
     /// A clock that was set back must not show a day that is recorded already.
     @Test func nextOccurrenceIsAfterTheLastOneOnAnEarlierDay() throws {
         #expect(try rule(last: "2027-01-31").nextOccurrence(today: day("2027-01-02"))?.rawValue == "2027-02-28")
+    }
+
+    /// Counted from the start, not from the last occurrence, which would give 28 March.
+    @Test func nextOccurrenceKeepsItsDayAfterAShortMonth() throws {
+        let next = try rule(start: "2027-01-31", last: "2027-02-28").nextOccurrence(today: day("2027-02-28"))
+        #expect(next?.rawValue == "2027-03-31")
+    }
+
+    @Test func isOverOnceStoppedOrAfterItsLastDay() throws {
+        #expect(try !rule().isOver(today: day("2030-01-01")))
+        #expect(try !rule(end: "2027-01-31").isOver(today: day("2027-01-31")))
+        #expect(try rule(end: "2027-01-31").isOver(today: day("2027-02-01")))
+        #expect(try rule(isArchived: true).isOver(today: day("2026-12-01")))
+    }
+
+    @Test func scheduleIsLockedFromTheFirstOccurrenceOn() throws {
+        #expect(try !rule().isScheduleLocked(today: day("2026-12-30")))
+        // Due today, but not recorded yet.
+        #expect(try !rule().isScheduleLocked(today: day("2026-12-31")))
+        #expect(try rule(last: "2026-12-31").isScheduleLocked(today: day("2026-12-31")))
+        // Never recorded, for example because the app was not opened.
+        #expect(try rule().isScheduleLocked(today: day("2027-01-01")))
     }
 
     @Test func stoppedAndEndedRulesHaveNoNextOccurrence() throws {

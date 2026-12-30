@@ -1,10 +1,23 @@
 import LedgerCore
 import SwiftUI
 
-/// Transactions that repeat, such as rent or a salary, with the day each one is due next.
+/// Transactions that repeat, such as rent or a salary, with the day each one is due next. Tap one
+/// to change or stop it.
 struct RecurringListView: View {
+    private enum EditorRoute: Identifiable {
+        case create
+        case edit(RecurringRule)
+
+        var id: String {
+            switch self {
+            case .create: "create"
+            case .edit(let rule): rule.id.rawValue
+            }
+        }
+    }
+
     @State private var model: RecurringListModel
-    @State private var isAdding = false
+    @State private var editorRoute: EditorRoute?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(repositories: LedgerRepositories, userID: UserID) {
@@ -35,7 +48,7 @@ struct RecurringListView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    isAdding = true
+                    editorRoute = .create
                 } label: {
                     Label {
                         Text("Add Recurring Transaction", bundle: .module)
@@ -46,14 +59,9 @@ struct RecurringListView: View {
                 .disabled(!model.hasLoaded)
             }
         }
-        .sheet(isPresented: $isAdding) {
+        .sheet(item: $editorRoute) { route in
             NavigationStack {
-                RecurringEditorView(
-                    model: RecurringEditorModel(
-                        wallets: model.wallets, categories: model.categories,
-                        repository: model.repositories.recurringRules, userID: model.userID, calendar: model.calendar
-                    )
-                )
+                RecurringEditorView(model: editorModel(for: route))
             }
             .ledgerNavigation()
         }
@@ -67,6 +75,18 @@ struct RecurringListView: View {
                 model.followToday()
             }
         }
+    }
+
+    private func editorModel(for route: EditorRoute) -> RecurringEditorModel {
+        let mode: RecurringEditorModel.Mode = switch route {
+        case .create: .create
+        case .edit(let rule): .edit(rule)
+        }
+        return RecurringEditorModel(
+            mode: mode, wallets: model.wallets, categories: model.categories,
+            repository: model.repositories.recurringRules, userID: model.userID,
+            latestVersion: { [model] id in model.latestVersion(of: id) }, calendar: model.calendar
+        )
     }
 
     /// Remove it once due transactions are recorded (T20).
@@ -87,7 +107,16 @@ struct RecurringListView: View {
     @ViewBuilder
     private var rules: some View {
         Section {
-            ForEach(model.activeRules) { row(for: $0) }
+            ForEach(model.activeRules) { rule in
+                Button {
+                    editorRoute = .edit(rule)
+                } label: {
+                    row(for: rule)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .ledgerRow()
+            }
         }
         .listSectionSeparator(.hidden)
         if !model.endedRules.isEmpty {
@@ -100,7 +129,12 @@ struct RecurringListView: View {
                     .accessibilityAddTraits(.isHeader)
                     .ledgerRow()
                     .listRowInsets(EdgeInsets(top: 12, leading: 20, bottom: 4, trailing: 20))
-                ForEach(model.endedRules) { row(for: $0).opacity(0.6) }
+                // Nothing to tap: they cannot be changed any more.
+                ForEach(model.endedRules) { rule in
+                    row(for: rule)
+                        .opacity(0.6)
+                        .ledgerRow()
+                }
             }
             .listSectionSeparator(.hidden)
         }
@@ -122,7 +156,6 @@ struct RecurringListView: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .ledgerRow()
     }
 
     /// The amount goes under the name at accessibility text sizes, where they don't fit side by side.
