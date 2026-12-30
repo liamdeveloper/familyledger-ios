@@ -25,8 +25,8 @@ All user data lives under a household, even with one member. `users/{uid}` only 
 - IDs are opaque strings, compared exactly and **case-sensitive**. Never change the case of an ID, and never assume a format when reading one.
 - New households, wallets, categories, transactions and recurring rules get a random UUID made on the device, so creating works offline. iOS writes it in upper case (`UUID().uuidString`).
 - **Budgets have a fixed ID** instead: the category ID as it is, an underscore, and the month, for example `7B0C1F52-3C1D-4E0B-9C5A-0D6E1F2A3B4C_2026-12`. Two devices that set the same budget write the same document. Rules: the ID must fit the fields `categoryId` and `monthKey`.
-- *Planned (T20):* a transaction recorded for a recurring rule has the ID `{ruleId}_{yyyy-MM-dd}`, for example `9D1E6A40-1B7C-4C55-8E0B-2F6A7C3D5E11_2026-12-31`. The rule ID is copied as it is, in the same case: one different character would let two devices record the same day twice.
-- The ID is only the document name. It is not repeated as a field; a budget stores its two parts.
+- **A transaction recorded for a recurring rule has a fixed ID** too: `{ruleId}_{yyyy-MM-dd}`, for example `9D1E6A40-1B7C-4C55-8E0B-2F6A7C3D5E11_2026-12-31`. The rule ID is copied as it is, in the same case: one different character would let two devices record the same day twice.
+- The ID is only the document name. It is not repeated as a field; a budget and a recorded transaction store its two parts.
 
 ## Types
 
@@ -108,7 +108,9 @@ The balance is `initialBalance + transactionsTotal`. It is computed, not stored.
 | `date` | timestamp | edit | When the money was spent or received, chosen by the user |
 | `monthKey` | month | with `date` | See [monthKey](#monthkey) |
 | `note` | string | edit | `""` when there is none: the field is required |
-| `createdBy` | string | create | `uid` of the author. Rules: must be the signed-in user, cannot change |
+| `recurringRuleId` | string, **optional** | create | The recurring rule it was recorded for. Missing on a transaction the user added |
+| `occurrenceDay` | day, **optional** | create | The day of that rule. Stays when the user gives the transaction another `date`. App: there exactly when `recurringRuleId` is; iOS treats a transaction with only one of them as one the user added |
+| `createdBy` | string | create | `uid` of the author; for a recurring rule, of the user whose device recorded it. Rules: must be the signed-in user, cannot change |
 | `createdAt` | timestamp | create | Rules: cannot change |
 | `updatedAt` | timestamp | edit | Device time of the last write |
 
@@ -128,7 +130,7 @@ What the documents mean together is in [Budget limits](#budget-limits).
 
 ### `recurringRules/{ruleId}`
 
-A transaction that repeats, such as rent. **Nothing is recorded from it yet:** the apps only show when it is due.
+A transaction that repeats, such as rent. The apps record it on every day it is due, see [Recording what is due](#recording-what-is-due).
 
 | Field | Type | Written | Meaning |
 |---|---|---|---|
@@ -140,17 +142,17 @@ A transaction that repeats, such as rent. **Nothing is recorded from it yet:** t
 | `frequency` | frequency | edit, until the first occurrence is recorded | Every 1 day, week, month or year |
 | `startDay` | day | edit, until the first occurrence is recorded | The first occurrence. App: today or later when it is chosen |
 | `endDay` | day, **optional** | edit | The last day an occurrence can be on. Rules: not before `startDay` |
-| `lastOccurrence` | day, **optional** | only when an occurrence is recorded (*planned*, T20) | The newest recorded occurrence. Rules: missing at creation |
+| `lastOccurrence` | day, **optional** | only when an occurrence is recorded | The newest recorded occurrence. Rules: missing at creation. App: it only moves forward |
 | `isArchived` | boolean | when it is stopped | `true`: stopped. Rules: `false` at creation, and it never goes back to `false` |
 | `createdBy` | string | create | `uid` of the author. Rules: must be the signed-in user, cannot change |
 | `createdAt` | timestamp | create | Rules: cannot change |
-| `updatedAt` | timestamp | edit | Device time of the last write |
+| `updatedAt` | timestamp | edit | Device time of the last edit, or of stopping. Recording an occurrence leaves it alone |
 
 Once `lastOccurrence` is there, the rules reject another `startDay` or `frequency`. App: also once `startDay` is before today, recorded or not. The days they give are in [Recurring days](#recurring-days).
 
 Editing and stopping:
 
-- An edit writes only the fields that the user changed, and `updatedAt`. `kind` and `categoryId` count as one field, because a category belongs to one kind. An old `startDay` that is written back would undo another device's, or be rejected together with the whole edit.
+- An edit writes only the fields that the user changed, and `updatedAt`. **`kind` and `categoryId` are written together when either changes**, because a category belongs to one kind: written alone, one could end up next to the other one from a device that was offline, and an expense would be recorded as income. An old `startDay` that is written back would undo another device's, or be rejected together with the whole edit.
 - Removing the last day deletes `endDay`. A new one is today or later.
 - Stopping writes `isArchived` = `true` and `updatedAt`, nothing else.
 - Look at the newest stored version before writing: a rule that is over is not edited any more.
@@ -168,7 +170,7 @@ Editing and stopping:
 ## Writing
 
 1. **One `WriteBatch` per user action**, and never a Firestore transaction, which fails offline. Apply it locally and do not wait for the server before updating the screen. If the server rejects the batch, Firestore undoes all of it.
-2. **Leave a missing value out. Never write `null`.** The rules reject `null` in every field they check, also in the optional `parentId`, `endDay` and `lastOccurrence`, and with it the whole batch.
+2. **Leave a missing value out. Never write `null`.** The rules reject `null` in every field they check, also in the optional `parentId`, `endDay` and `lastOccurrence`, and with it the whole batch. They do not check `recurringRuleId` and `occurrenceDay`: leave those out as well.
 3. **Create with `set`, edit with `update`.** An `update` keeps the fields a newer app added, and it cannot bring a deleted document back. Never `set` an existing document. **Budgets are the exception:** always `set` with merge, with every field. The device may not know that another one has created the document already; merge works in both cases and also keeps the fields a newer app added.
 4. **An edit writes only editable fields.** Never `create` fields, `transactionsTotal` or `lastOccurrence`. An edit of a recurring rule leaves out `isArchived` too: an old copy would try to start a stopped rule again. In particular, do not write back a `createdAt` that was read: it can differ by 1µs, and the rules reject that.
 5. **Remove an optional field** with `FieldValue.delete()`. Leaving it out of an `update` keeps the old value.
@@ -189,6 +191,19 @@ Creating, editing or deleting a transaction also changes `transactionsTotal` in 
 The signed amount is `+amount` for income and `-amount` for expense. A wallet whose change is zero is not written. The exact results are in [`balance-delta.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/balance-delta.json).
 
 The rules cannot check that an increment matches its transaction. Use the stored version of the transaction as "old", not a copy taken when a form was opened, and make sure that a second tap cannot save or delete twice.
+
+### Recording what is due
+
+Each app records the transactions of recurring rules by itself: when the rules arrive or change, when it comes back to the foreground, and when a new day begins while it is open. It works offline.
+
+- Go through every rule that is not stopped, **also one whose `endDay` has passed**: a day before it may still be missing. The days are those of the [schedule](#recurring-days) after `lastOccurrence`, or from `startDay` on if there is none, up to today. Record them oldest first.
+- One day is **one batch**: `set` the transaction with its fixed ID, increment its wallet as for any new transaction, and `update` the rule with `lastOccurrence` = that day, nothing else.
+- The transaction has the amount, kind, wallet, category and note that the rule has at that moment, also for a day that was missed. `date` is 12:00 noon of the day in the time zone of the device, and `monthKey` follows from it. Hidden wallets and categories stay in use.
+- Afterwards it is an ordinary transaction. Editing it never writes `recurringRuleId` or `occurrenceDay`. After deleting it, it is not recorded again, because `lastOccurrence` has passed its day.
+- App: keep in memory which day was recorded last for each rule. An older version of the rule can still arrive, and comes back when the server rejects a batch; recording the day again each time would never end.
+- If two devices record the same day, the rules reject the second batch as a change of `createdAt`, and the wallet is not changed twice. *Planned (T21):* the rules also reject a day that is not after the stored `lastOccurrence`. Until then only the app prevents that.
+
+The exact results are in [`recurring-transactions.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/recurring-transactions.json).
 
 ### A new household
 
@@ -288,7 +303,7 @@ The days a rule is due follow from `startDay`, `frequency` and `endDay` alone:
 - Count calendar days, not hours: a day can have 23 or 25 hours where the clocks change.
 - **Count every occurrence from `startDay`**, never from the one before. In a month without that day it is the last day of the month: 31 January, 28 February, 31 March. A yearly rule from 29 February is due on 28 February in other years.
 - `endDay` is included.
-- The next occurrence is the first one after `lastOccurrence` that is today or later. A stopped rule has none.
+- The next occurrence, as the list shows it, is the first one after `lastOccurrence` that is today or later. A stopped rule has none.
 - A rule is over once it is stopped or `endDay` is before today. App: a rule that is over cannot be changed or started again, because everything that was due in between would be recorded. The user creates a new one.
 
 The exact results are in [`recurring-schedule.json`](../Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/recurring-schedule.json).
@@ -319,7 +334,7 @@ While the app has no real users, breaking changes are allowed and old test data 
 | Topic | How they could differ | Common rule |
 |---|---|---|
 | Money | If Kotlin writes a `Double`, the rules reject it | `Long` ↔ `Int64`; at most 15 digits, the same limit in both apps |
-| Missing values | Swift leaves the field out, Kotlin tends to write `null`; the rules treat `null` as a wrong type and reject the whole batch, also for the optional `parentId` | No value means **no field**, never `null` (`parentId`, `endDay`, `lastOccurrence`; *planned:* `recurringRuleId`) |
+| Missing values | Swift leaves the field out, Kotlin tends to write `null`; the rules treat `null` as a wrong type and reject the whole batch, also for the optional `parentId` | No value means **no field**, never `null` (`parentId`, `endDay`, `lastOccurrence`, `recurringRuleId`, `occurrenceDay`) |
 | `isArchived`, `isDefault`, `isRemoved` | Firestore on Kotlin names fields after getters, so it may store `archived` | Take field names from this contract and declare them explicitly in Kotlin; do not let them be derived |
 | Editing a document | An app that overwrites the whole document deletes fields the other app added | Write only the fields being edited (`update`). A budget write has to create or edit: use `set` with merge |
 | `monthKey` and days | Formatting in the device's language can give digits other than 0–9, or a Buddhist year | Gregorian calendar, ASCII digits, fixed format, time zone of the device when writing; `monthKey` is rewritten only when the date changes |
@@ -345,5 +360,6 @@ JSON files in [`Packages/FamilyLedgerKit/Tests/LedgerCoreTests/Vectors/`](../Pac
 | `budget-progress.json` | What was spent of each budget of a month, the percentage and the level, and the number on the tab |
 | `day-key.json` | The day of an instant in a time zone, and strings that are not a day |
 | `recurring-schedule.json` | The days a recurring rule is due |
+| `recurring-transactions.json` | The transactions to record for a rule on a day: ID, day, `date` and `monthKey` |
 
-Format: plain JSON. Amounts are integers and need a 64-bit type. Instants are ISO 8601 in UTC with whole seconds, and time zones are IANA names. A missing value is left out, as in Firestore: `old`, `new`, `parentId`, `keptId`, `endDay` and, for a rule that is not due again, `expected` are optional, and in `monthly-report.json` the entry for categories that do not exist has no `id`. The order inside `visibleGroups`, `hiddenGroups`, `expenseEntries`, `incomeEntries` and their `children` matters; the order of `hidden` and of object keys does not.
+Format: plain JSON. Amounts are integers and need a 64-bit type. Instants are ISO 8601 in UTC with whole seconds, and time zones are IANA names. A missing value is left out, as in Firestore: `old`, `new`, `parentId`, `keptId`, `endDay`, `lastOccurrence`, `isArchived` (then `false`) and, for a rule that is not due again, `expected` are optional, and in `monthly-report.json` the entry for categories that do not exist has no `id`. The order inside `visibleGroups`, `hiddenGroups`, `expenseEntries`, `incomeEntries` and their `children`, and of the `expected` transactions, matters; the order of `hidden` and of object keys does not.

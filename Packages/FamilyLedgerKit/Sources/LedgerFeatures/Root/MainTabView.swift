@@ -12,6 +12,8 @@ struct MainTabView: View {
     @State private var currentBudgets: CurrentBudgetsModel
     /// Works with `currentBudgets`, so on every tab too. `nil` without notifications.
     @State private var budgetMonitor: BudgetMonitor?
+    /// Owned here, so due transactions are recorded whatever tab is open.
+    @State private var recurringRunner: RecurringRunner
     /// Goes up to make the Budgets tab show the current month.
     @State private var currentMonthRequest = 0
     @Binding private var openedNotification: LocalNotification.ID?
@@ -28,6 +30,7 @@ struct MainTabView: View {
         _budgetMonitor = State(initialValue: notifier.map {
             BudgetMonitor(currentBudgets: currentBudgets, household: session.householdID, notifier: $0)
         })
+        _recurringRunner = State(initialValue: RecurringRunner(repository: repositories.recurringRules, userID: session.userID))
         _networkSwitch = State(initialValue: networkControl.map { NetworkSwitchModel(control: $0) })
     }
 
@@ -57,12 +60,17 @@ struct MainTabView: View {
         .ignoresSafeArea(.keyboard)
         .task(id: currentBudgets.load) { await currentBudgets.observe() }
         .modifier(BudgetAlerts(monitor: budgetMonitor))
-        .onReturn { currentBudgets.followCurrentMonth() }
+        .task(id: recurringRunner.attempt) { await recurringRunner.observe() }
+        .onReturn {
+            currentBudgets.followCurrentMonth()
+            recurringRunner.resume()
+        }
         .onChange(of: selectedTab) { currentBudgets.followCurrentMonth() }
         .task {
-            // A new month can begin while the app is open and nobody touches it.
+            // A new day, and with it a new month, can begin while the app is open and nobody touches it.
             for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged).map({ _ in }) {
                 currentBudgets.followCurrentMonth()
+                recurringRunner.resume()
             }
         }
         // Also the first value: a tap may have started the app.

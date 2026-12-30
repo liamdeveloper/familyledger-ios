@@ -112,6 +112,20 @@ struct FirestoreMappingTests {
         }
     }
 
+    /// Only the two together make it an occurrence; it still counts as a transaction without one.
+    @Test func readsTheOccurrenceOfARule() throws {
+        let fields: [String: Any] = ["recurringRuleId": "Rent", "occurrenceDay": "2026-12-31"]
+        let recorded = try LedgerTransaction(document("tx", transactionFields.merging(fields) { $1 }))
+        #expect(recorded.occurrence?.ruleId.rawValue == "Rent")
+        #expect(recorded.occurrence?.day.rawValue == "2026-12-31")
+        for (field, value) in fields {
+            #expect(try LedgerTransaction(document("tx", transactionFields.merging([field: value]) { $1 })).occurrence == nil)
+        }
+        #expect(throws: LedgerDataError.invalidDocument(path: "test/tx", field: "occurrenceDay")) {
+            try LedgerTransaction(document("tx", transactionFields.merging(fields.merging(["occurrenceDay": "2027-02-30"]) { $1 }) { $1 }))
+        }
+    }
+
     @Test func readsBudgetAndIgnoresUnknownFields() throws {
         let budget = try Budget(document("food_2027-01", budgetFields.merging(["alertPercent": 80]) { $1 }))
         let january = try #require(MonthKey(year: 2027, month: 1))
@@ -215,15 +229,56 @@ struct FirestoreMappingTests {
             return data
         }
         #expect(try written { $0.amount = 6_000 }["amount"] as? Int64 == 6_000)
-        #expect(try written { $0.kind = .income }["kind"] as? String == "income")
         #expect(try written { $0.walletId = .init(rawValue: "bank") }["walletId"] as? String == "bank")
-        #expect(try written { $0.categoryId = .init(rawValue: "food") }["categoryId"] as? String == "food")
         #expect(try written { $0.note = "" }["note"] as? String == "")
         #expect(try written { $0.frequency = .weekly }["frequency"] as? String == "weekly")
         #expect(try written { $0.startDay = try #require(DayKey(rawValue: "2027-01-05")) }["startDay"] as? String == "2027-01-05")
         #expect(try written { $0.endDay = DayKey(rawValue: "2028-01-31") }["endDay"] as? String == "2028-01-31")
         // Leaving the field out would keep the old day.
         #expect(try written { $0.endDay = nil }["endDay"] is FieldValue)
+    }
+
+    /// Alone, one could end up next to the other one from a device that was offline.
+    @Test func theKindAndTheCategoryOfARuleAreWrittenTogether() throws {
+        let old = try RecurringRule(document("rule", ruleFields))
+        var otherCategory = old
+        otherCategory.categoryId = .init(rawValue: "food")
+        var otherKind = old
+        otherKind.kind = .income
+        for new in [otherCategory, otherKind] {
+            let data = new.updateFirestoreData(replacing: old)
+            #expect(Set(data.keys) == ["kind", "categoryId", "updatedAt"])
+            #expect(data["kind"] as? String == new.kind.rawValue)
+            #expect(data["categoryId"] as? String == new.categoryId.rawValue)
+        }
+    }
+
+    /// The rules reject `null`, so an ordinary transaction must not have the fields at all.
+    @Test func onlyARecordedTransactionNamesItsRule() throws {
+        let ordinary = try LedgerTransaction(document("tx", transactionFields)).firestoreData(calendar: vietnam)
+        #expect(Set(ordinary.keys) == Set(transactionFields.keys))
+
+        let rule = try RecurringRule(document("Rent", ruleFields))
+        let day = try #require(DayKey(rawValue: "2026-12-31"))
+        let recorded = rule.transaction(on: day, createdBy: UserID(rawValue: "user-2"), at: date.dateValue(), calendar: vietnam)
+        let data = recorded.firestoreData(calendar: vietnam)
+        #expect(recorded.id.rawValue == "Rent_2026-12-31")
+        #expect(Set(data.keys) == Set(transactionFields.keys).union(["recurringRuleId", "occurrenceDay"]))
+        #expect(data["recurringRuleId"] as? String == "Rent")
+        #expect(data["occurrenceDay"] as? String == "2026-12-31")
+        #expect(data["monthKey"] as? String == "2026-12")
+        #expect(data["createdBy"] as? String == "user-2")
+
+        var edited = recorded
+        edited.date = date.dateValue()
+        let update = edited.updateFirestoreData(replacing: recorded, calendar: vietnam)
+        #expect(Set(update.keys).isDisjoint(with: ["recurringRuleId", "occurrenceDay", "createdBy", "createdAt"]))
+        #expect(edited.occurrence == recorded.occurrence)
+    }
+
+    @Test func recordingAnOccurrenceMovesOnlyTheLastOne() throws {
+        let data = RecurringRule.recordFirestoreData(try #require(DayKey(rawValue: "2027-02-28")))
+        #expect(data as? [String: String] == ["lastOccurrence": "2027-02-28"])
     }
 
     @Test func stoppingARuleWritesNothingElse() {

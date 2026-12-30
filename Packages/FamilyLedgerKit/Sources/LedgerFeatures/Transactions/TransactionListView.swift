@@ -218,10 +218,16 @@ struct TransactionListView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: category?.name ?? "—")
                             .fontWeight(.semibold)
-                        Text(verbatim: transaction.note.isEmpty ? (wallet?.name ?? "") : transaction.note)
-                            .font(.caption)
-                            .foregroundStyle(Theme.inkSecondary)
-                            .lineLimit(1)
+                        HStack(spacing: 4) {
+                            if transaction.occurrence != nil {
+                                Image(systemName: "repeat")
+                                    .accessibilityLabel(Text("Recurring", bundle: .module))
+                            }
+                            Text(verbatim: transaction.note.isEmpty ? (wallet?.name ?? "") : transaction.note)
+                                .lineLimit(1)
+                        }
+                        .font(.caption)
+                        .foregroundStyle(Theme.inkSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Text(verbatim: Self.signedText(for: transaction))

@@ -15,6 +15,9 @@ public struct LedgerTransaction: Identifiable, Hashable, Sendable {
     /// Lists, reports and `monthKey` are based on this date, never on `createdAt`.
     public var date: Date
     public var note: String
+    /// The day of the recurring rule it was recorded for, or `nil` if the user added it. It stays when
+    /// the transaction is edited, also when it gets another date.
+    public let occurrence: RecurringOccurrence?
     public let createdBy: UserID
     public let createdAt: Date
     public var updatedAt: Date
@@ -27,6 +30,7 @@ public struct LedgerTransaction: Identifiable, Hashable, Sendable {
         categoryId: Category.ID,
         date: Date,
         note: String = "",
+        occurrence: RecurringOccurrence? = nil,
         createdBy: UserID,
         createdAt: Date = .now,
         updatedAt: Date = .now
@@ -38,6 +42,7 @@ public struct LedgerTransaction: Identifiable, Hashable, Sendable {
         self.categoryId = categoryId
         self.date = date
         self.note = note
+        self.occurrence = occurrence
         self.createdBy = createdBy
         self.createdAt = createdAt
         self.updatedAt = updatedAt

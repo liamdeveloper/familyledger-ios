@@ -6,7 +6,7 @@ Ngày lập: 11/12/2026. Trạng thái: **chờ duyệt**.
 
 - Dự án portfolio để ứng tuyển vị trí iOS remote cho công ty nước ngoài.
 - Thể hiện: SwiftUI, Swift Concurrency, kiến trúc rõ ràng, test, CI, tài liệu tiếng Anh.
-- Thời gian: 3 sprint, từ 14/12/2026 đến khoảng 12/01/2027. Từ sprint 2, mỗi sprint dài 5 hoặc 7 ngày làm việc tính từ ngày bắt đầu, không theo tuần lịch (đổi ngày 23/12).
+- Thời gian: 3 sprint, từ 14/12/2026 đến khoảng 14/01/2027. Từ sprint 2, mỗi sprint dài 5 hoặc 7 ngày làm việc tính từ ngày bắt đầu, không theo tuần lịch (đổi ngày 23/12).
 
 ## 2. Phạm vi bản 1
 
@@ -48,8 +48,8 @@ Một người dùng. Dữ liệu được tổ chức sẵn theo "hộ gia đì
 | Tuần | Công việc | Kết quả |
 |---|---|---|
 | 1 (14–20/12) | Khung dự án, CI, Firebase, đăng nhập ẩn danh, ví, danh mục, giao dịch | Ghi được thu/chi, chạy offline |
-| 2 (23/12–04/01, 7 ngày làm việc và 2 ngày nghỉ) | Báo cáo, ngân sách, giao dịch định kỳ | Đủ nghiệp vụ |
-| 3 (dự kiến 05/01–13/01, 7 ngày làm việc) | **Liên kết email (làm đầu tiên)**, Face ID, hoàn thiện UI, test, tách môi trường Firebase dev/prod, README, video demo | Sẵn sàng đưa vào CV |
+| 2 (23/12–05/01, 7 ngày làm việc và 3 ngày nghỉ) | Báo cáo, ngân sách, giao dịch định kỳ | Đủ nghiệp vụ |
+| 3 (dự kiến 06/01–14/01, 7 ngày làm việc) | **Liên kết email (làm đầu tiên)**, Face ID, hoàn thiện UI, test, tách môi trường Firebase dev/prod, README, video demo | Sẵn sàng đưa vào CV |
 
 **Tách môi trường Firebase (tuần 3, trước khi đưa app cho người khác dùng hoặc lên TestFlight):** project hiện tại là dev; tạo project prod riêng, mỗi build configuration dùng một `GoogleService-Info.plist` và bundle ID riêng; deploy rules và index từ `firebase/` lên cả hai bằng Firebase CLI. Không làm staging.
 

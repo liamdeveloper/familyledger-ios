@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 import {
-  CREATED_AT_OFF_BY_1US, HOUSEHOLD, LATER, OTHER_HOUSEHOLD, recurringRule, STRANGER, useEmulator, without, wrongTypes,
+  collection, deleteDoc, deleteField, doc, getDoc, getDocs, increment, setDoc, updateDoc, writeBatch,
+} from 'firebase/firestore';
+import {
+  CREATED_AT_OFF_BY_1US, HOUSEHOLD, LATER, OTHER_HOUSEHOLD, recurringRule, STRANGER, transaction, useEmulator, without,
+  wrongTypes,
 } from './helpers.js';
 
 const db = useEmulator();
@@ -130,6 +133,48 @@ describe('recurring rules: update after it was stopped', () => {
   test('allowed: stopping again on another device', () =>
     assertSucceeds(update({ isArchived: true, updatedAt: LATER }, { client: db.ownersOtherDevice })));
   test('denied: starting it again', () => assertFails(update({ isArchived: false })));
+});
+
+describe('recurring rules: recording an occurrence', () => {
+  beforeEach(() => db.seed({ [RENT]: recurringRule({ frequency: 'daily' }) }));
+
+  const occurrence = (client, day) => doc(client, HOUSEHOLD, 'transactions', `rent_${day}`);
+  /** The one batch the apps write for an occurrence. */
+  function record(day, { client = db.owner, createdAt = LATER, author } = {}) {
+    const batch = writeBatch(client);
+    batch.set(occurrence(client, day), transaction({
+      amount: 5_000_000, monthKey: day.slice(0, 7), recurringRuleId: 'rent', occurrenceDay: day, createdAt,
+      ...(author && { createdBy: author }),
+    }));
+    batch.update(doc(client, HOUSEHOLD, 'wallets', 'cash'), { transactionsTotal: increment(-5_000_000) });
+    batch.update(doc(client, RENT), { lastOccurrence: day });
+    return batch.commit();
+  }
+  const total = async () => (await getDoc(doc(db.owner, HOUSEHOLD, 'wallets', 'cash'))).data().transactionsTotal;
+  const last = async () => (await getDoc(doc(db.owner, RENT))).data().lastOccurrence;
+
+  test('allowed: missed days, one batch after the other', async () => {
+    for (const day of ['2026-12-31', '2027-01-01', '2027-01-02']) await assertSucceeds(record(day));
+    assert.deepEqual([await total(), await last()], [-15_000_000, '2027-01-02']);
+  });
+  test('denied: the same day from another device, and the balance stays', async () => {
+    await assertSucceeds(record('2026-12-31'));
+    await assertFails(record('2026-12-31', { client: db.ownersOtherDevice, createdAt: CREATED_AT_OFF_BY_1US }));
+    assert.equal(await total(), -5_000_000);
+  });
+  test('allowed: the days another device has not recorded', async () => {
+    await assertSucceeds(record('2026-12-31'));
+    await assertFails(record('2026-12-31', { client: db.ownersOtherDevice, createdAt: CREATED_AT_OFF_BY_1US }));
+    await assertSucceeds(record('2027-01-01', { client: db.ownersOtherDevice }));
+    assert.deepEqual([await total(), await last()], [-10_000_000, '2027-01-01']);
+  });
+  test('allowed: editing and deleting the transaction', async () => {
+    await assertSucceeds(record('2026-12-31'));
+    await assertSucceeds(updateDoc(occurrence(db.owner, '2026-12-31'), { note: 'x', updatedAt: LATER }));
+    assert.equal((await getDoc(occurrence(db.owner, '2026-12-31'))).data().recurringRuleId, 'rent');
+    await assertSucceeds(deleteDoc(occurrence(db.owner, '2026-12-31')));
+  });
+  test('denied: another user', () => assertFails(record('2026-12-31', { client: db.stranger, author: STRANGER })));
 });
 
 test('recurring rules: delete denied, even for a member', async () => {

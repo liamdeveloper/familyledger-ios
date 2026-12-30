@@ -272,7 +272,6 @@
     "There will be no limit in %@. Other months stay as they are." : {
       "comment" : "Explains the question before a budget is removed. The placeholder is a month."
     },
-    "These transactions are not recorded automatically yet. Add them yourself when they are due." : {},
     "This Recurring Transaction Has Ended" : {
       "comment" : "Title of an alert when saving a recurring transaction."
     },
