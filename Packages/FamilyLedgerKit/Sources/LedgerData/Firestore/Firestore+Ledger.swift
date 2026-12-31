@@ -60,6 +60,16 @@ extension Firestore {
 }
 
 extension WriteBatch {
+    /// Moves the balances along with a transaction written in the same batch.
+    func addBalanceChanges(from old: LedgerTransaction?, to new: LedgerTransaction?, wallets: CollectionReference) {
+        for (walletID, change) in BalanceDelta.changes(from: old, to: new) {
+            updateData(
+                [FirestorePath.WalletField.transactionsTotal: FieldValue.increment(change.minorUnits)],
+                forDocument: wallets.document(walletID.rawValue)
+            )
+        }
+    }
+
     /// Applies the batch to the local cache at once and lets it sync in the background.
     ///
     /// Not awaited: the completion only runs once the server answers, which may be much later.

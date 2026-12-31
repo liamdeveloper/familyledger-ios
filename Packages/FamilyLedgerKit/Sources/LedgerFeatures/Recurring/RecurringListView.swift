@@ -26,10 +26,6 @@ struct RecurringListView: View {
 
     var body: some View {
         List {
-            if model.hasLoaded {
-                notice
-                    .ledgerRow()
-            }
             if model.hasLoaded && !model.isEmpty {
                 rules
             } else {
@@ -87,21 +83,6 @@ struct RecurringListView: View {
             repository: model.repositories.recurringRules, userID: model.userID,
             latestVersion: { [model] id in model.latestVersion(of: id) }, calendar: model.calendar
         )
-    }
-
-    /// Remove it once due transactions are recorded (T20).
-    private var notice: some View {
-        Label {
-            Text("These transactions are not recorded automatically yet. Add them yourself when they are due.", bundle: .module)
-        } icon: {
-            Image(systemName: "info.circle")
-        }
-        .font(.footnote)
-        .foregroundStyle(Theme.inkSecondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.card))
-        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder

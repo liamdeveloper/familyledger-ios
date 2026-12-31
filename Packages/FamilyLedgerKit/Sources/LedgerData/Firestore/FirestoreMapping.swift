@@ -111,18 +111,30 @@ extension LedgerTransaction {
             categoryId: Category.ID(rawValue: try document.string(Field.categoryId)),
             date: try document.date(Field.date),
             note: try document.string(Field.note),
+            occurrence: try Self.occurrence(in: document),
             createdBy: UserID(rawValue: try document.string(Field.createdBy)),
             createdAt: try document.date(Field.createdAt),
             updatedAt: try document.date(Field.updatedAt)
         )
     }
 
+    /// `nil` unless both fields are there: without one of them it is an ordinary transaction.
+    private static func occurrence(in document: FirestoreDocument) throws -> RecurringOccurrence? {
+        guard let ruleId = try document.optionalString(Field.recurringRuleId),
+              let day = try document.optionalDay(Field.occurrenceDay)
+        else { return nil }
+        return RecurringOccurrence(ruleId: .init(rawValue: ruleId), day: day)
+    }
+
+    /// A transaction the user added has neither `recurringRuleId` nor `occurrenceDay`.
     /// - Parameter calendar: Decides which month `date` falls in.
     func firestoreData(calendar: Calendar) -> [String: Any] {
-        editableFirestoreData(calendar: calendar).merging([
-            Field.createdBy: createdBy.rawValue,
-            Field.createdAt: createdAt,
-        ]) { $1 }
+        var data = editableFirestoreData(calendar: calendar)
+        data[Field.createdBy] = createdBy.rawValue
+        data[Field.createdAt] = createdAt
+        data[Field.recurringRuleId] = occurrence?.ruleId.rawValue
+        data[Field.occurrenceDay] = occurrence?.day.rawValue
+        return data
     }
 
     /// The fields to write when this version replaces `old`.
@@ -219,19 +231,28 @@ extension RecurringRule {
 
     /// The fields to write when this version replaces `old`: only those that differ.
     ///
+    /// The kind and the category go together, because a category belongs to one kind. Alone, one of
+    /// them could end up next to the other one from a device that was offline.
     /// `isArchived` is not among them, because an old copy would try to start a stopped rule again.
     /// A last day that was taken away has to be deleted explicitly, as `parentId` of a category.
     func updateFirestoreData(replacing old: RecurringRule) -> [String: Any] {
         var data: [String: Any] = [Field.updatedAt: updatedAt]
         if amount != old.amount { data[Field.amount] = amount.minorUnits }
-        if kind != old.kind { data[Field.kind] = kind.rawValue }
+        if kind != old.kind || categoryId != old.categoryId {
+            data[Field.kind] = kind.rawValue
+            data[Field.categoryId] = categoryId.rawValue
+        }
         if walletId != old.walletId { data[Field.walletId] = walletId.rawValue }
-        if categoryId != old.categoryId { data[Field.categoryId] = categoryId.rawValue }
         if note != old.note { data[Field.note] = note }
         if frequency != old.frequency { data[Field.frequency] = frequency.rawValue }
         if startDay != old.startDay { data[Field.startDay] = startDay.rawValue }
         if endDay != old.endDay { data[Field.endDay] = endDay?.rawValue ?? FieldValue.delete() }
         return data
+    }
+
+    /// Not `updatedAt`: recording an occurrence is not an edit.
+    static func recordFirestoreData(_ day: DayKey) -> [String: Any] {
+        [Field.lastOccurrence: day.rawValue]
     }
 
     static func stopFirestoreData(at date: Date) -> [String: Any] {

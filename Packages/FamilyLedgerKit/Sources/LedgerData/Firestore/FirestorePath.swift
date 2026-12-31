@@ -44,6 +44,9 @@ enum FirestorePath {
     }
 
     enum TransactionField {
+        /// Both only on transactions recorded for a recurring rule.
+        static let recurringRuleId = "recurringRuleId"
+        static let occurrenceDay = "occurrenceDay"
         static let amount = "amount"
         static let kind = "kind"
         static let walletId = "walletId"

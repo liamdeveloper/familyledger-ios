@@ -1,0 +1,77 @@
+{
+  "description": "What to record for the recurring rule `rule` when the app looks on the day `today`, in this order. `date` is noon of the day in `timeZone`. Every other field of the transaction is the one of the rule. Without `lastOccurrence` nothing was recorded yet.",
+  "cases": [
+    {
+      "name": "due today for the first time",
+      "rule": { "id": "9D1E6A40-1B7C-4C55-8E0B-2F6A7C3D5E11", "startDay": "2026-12-31", "frequency": "monthly" },
+      "today": "2026-12-31", "timeZone": "Asia/Ho_Chi_Minh",
+      "expected": [
+        { "id": "9D1E6A40-1B7C-4C55-8E0B-2F6A7C3D5E11_2026-12-31", "occurrenceDay": "2026-12-31", "date": "2026-12-31T05:00:00Z", "monthKey": "2026-12" }
+      ]
+    },
+    {
+      "name": "the ID of the rule keeps its case",
+      "rule": { "id": "aBc", "startDay": "2027-01-05", "frequency": "yearly" },
+      "today": "2027-01-05", "timeZone": "UTC",
+      "expected": [{ "id": "aBc_2027-01-05", "occurrenceDay": "2027-01-05", "date": "2027-01-05T12:00:00Z", "monthKey": "2027-01" }]
+    },
+    {
+      "name": "missed days after the last recorded one, over the end of a year",
+      "rule": { "id": "r", "startDay": "2026-12-01", "frequency": "daily", "lastOccurrence": "2026-12-30" },
+      "today": "2027-01-02", "timeZone": "Asia/Ho_Chi_Minh",
+      "expected": [
+        { "id": "r_2026-12-31", "occurrenceDay": "2026-12-31", "date": "2026-12-31T05:00:00Z", "monthKey": "2026-12" },
+        { "id": "r_2027-01-01", "occurrenceDay": "2027-01-01", "date": "2027-01-01T05:00:00Z", "monthKey": "2027-01" },
+        { "id": "r_2027-01-02", "occurrenceDay": "2027-01-02", "date": "2027-01-02T05:00:00Z", "monthKey": "2027-01" }
+      ]
+    },
+    {
+      "name": "the last day has passed, but one day was missed before it",
+      "rule": { "id": "r", "startDay": "2026-12-31", "frequency": "monthly", "endDay": "2027-01-31", "lastOccurrence": "2026-12-31" },
+      "today": "2027-02-02", "timeZone": "Asia/Ho_Chi_Minh",
+      "expected": [{ "id": "r_2027-01-31", "occurrenceDay": "2027-01-31", "date": "2027-01-31T05:00:00Z", "monthKey": "2027-01" }]
+    },
+    {
+      "name": "the 31st after a short month",
+      "rule": { "id": "r", "startDay": "2027-01-31", "frequency": "monthly", "lastOccurrence": "2027-01-31" },
+      "today": "2027-03-31", "timeZone": "UTC",
+      "expected": [
+        { "id": "r_2027-02-28", "occurrenceDay": "2027-02-28", "date": "2027-02-28T12:00:00Z", "monthKey": "2027-02" },
+        { "id": "r_2027-03-31", "occurrenceDay": "2027-03-31", "date": "2027-03-31T12:00:00Z", "monthKey": "2027-03" }
+      ]
+    },
+    {
+      "name": "noon stays noon when the clocks change in New York",
+      "rule": { "id": "r", "startDay": "2027-03-13", "frequency": "daily" },
+      "today": "2027-03-14", "timeZone": "America/New_York",
+      "expected": [
+        { "id": "r_2027-03-13", "occurrenceDay": "2027-03-13", "date": "2027-03-13T17:00:00Z", "monthKey": "2027-03" },
+        { "id": "r_2027-03-14", "occurrenceDay": "2027-03-14", "date": "2027-03-14T16:00:00Z", "monthKey": "2027-03" }
+      ]
+    },
+    {
+      "name": "everything is recorded",
+      "rule": { "id": "r", "startDay": "2026-12-01", "frequency": "weekly", "lastOccurrence": "2026-12-29" },
+      "today": "2027-01-04", "timeZone": "UTC",
+      "expected": []
+    },
+    {
+      "name": "starts tomorrow",
+      "rule": { "id": "r", "startDay": "2027-01-01", "frequency": "daily" },
+      "today": "2026-12-31", "timeZone": "UTC",
+      "expected": []
+    },
+    {
+      "name": "the clock was set back",
+      "rule": { "id": "r", "startDay": "2026-12-01", "frequency": "daily", "lastOccurrence": "2027-01-10" },
+      "today": "2027-01-05", "timeZone": "UTC",
+      "expected": []
+    },
+    {
+      "name": "a stopped rule records nothing, not even missed days",
+      "rule": { "id": "r", "startDay": "2026-12-01", "frequency": "daily", "lastOccurrence": "2026-12-20", "isArchived": true },
+      "today": "2026-12-31", "timeZone": "UTC",
+      "expected": []
+    }
+  ]
+}

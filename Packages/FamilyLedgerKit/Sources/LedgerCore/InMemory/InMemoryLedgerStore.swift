@@ -198,9 +198,12 @@ public final class InMemoryLedgerStore: Sendable {
                 if rule[keyPath: field] != old[keyPath: field] { stored[keyPath: field] = rule[keyPath: field] }
             }
             copyIfChanged(\.amount)
-            copyIfChanged(\.kind)
+            // Together, as in Firestore: a category belongs to one kind.
+            if rule.kind != old.kind || rule.categoryId != old.categoryId {
+                stored.kind = rule.kind
+                stored.categoryId = rule.categoryId
+            }
             copyIfChanged(\.walletId)
-            copyIfChanged(\.categoryId)
             copyIfChanged(\.note)
             copyIfChanged(\.frequency)
             copyIfChanged(\.startDay)
@@ -215,6 +218,21 @@ public final class InMemoryLedgerStore: Sendable {
             guard state.rules[id] != nil else { throw LedgerError.notFound }
             state.rules[id]?.isArchived = true
             state.rules[id]?.updatedAt = date
+        }
+    }
+
+    /// Rejects a day that is not after `lastOccurrence`, as the security rules will. So a recorded
+    /// transaction that was deleted does not come back either.
+    func recordOccurrence(_ day: DayKey, of rule: RecurringRule, createdBy user: UserID, at date: Date) throws {
+        guard rule.amount.isPositive else { throw LedgerError.nonPositiveAmount }
+        let transaction = rule.transaction(on: day, createdBy: user, at: date, calendar: calendar)
+        try mutate { state in
+            guard let stored = state.rules[rule.id] else { throw LedgerError.notFound }
+            if let last = stored.lastOccurrence, day <= last { throw LedgerError.alreadyRecorded }
+            guard state.transactions[transaction.id] == nil else { throw LedgerError.alreadyRecorded }
+            try Self.applyBalanceChanges(from: nil, to: transaction, in: &state)
+            state.transactions[transaction.id] = transaction
+            state.rules[rule.id]?.lastOccurrence = day
         }
     }
 

@@ -7,4 +7,7 @@ public enum LedgerError: Error, Equatable, Sendable {
     case notFound
     /// Transaction amounts, budget limits and the amounts of recurring rules must be greater than zero.
     case nonPositiveAmount
+    /// The day of a recurring rule was recorded before, even if its transaction is deleted by now.
+    /// Only thrown by the in-memory fakes, like `notFound`.
+    case alreadyRecorded
 }

@@ -151,6 +151,61 @@ struct InMemoryRepositoryTests {
         #expect(stored.updatedAt == F.date(2027, 1, 3))
     }
 
+    /// A category belongs to one kind, so the later edit brings its own kind along.
+    @Test func editsOfTwoDevicesNeverMixAKindWithAnotherCategory() async throws {
+        let rules = InMemoryRecurringRuleRepository(store: store)
+        let opened = recurringRule(amount: 100)
+        try rules.add(opened)
+        var income = opened
+        income.kind = .income
+        income.categoryId = .init(rawValue: "salary")
+        try rules.update(income, replacing: opened)
+
+        // This device was offline and has not seen that.
+        var otherCategory = opened
+        otherCategory.categoryId = .init(rawValue: "lunch")
+        try rules.update(otherCategory, replacing: opened)
+
+        var iterator = rules.rules().makeAsyncIterator()
+        let stored = try #require(try await iterator.next()?.first)
+        #expect(stored.kind == .expense)
+        #expect(stored.categoryId.rawValue == "lunch")
+    }
+
+    @Test func recordingAnOccurrenceWritesAllThree() async throws {
+        let rules = InMemoryRecurringRuleRepository(store: store)
+        let rule = recurringRule(amount: 100)
+        try rules.add(rule)
+        try rules.record(rule.startDay, of: rule, createdBy: F.user, at: F.date(2027, 1, 5))
+
+        #expect(try await currentWallets()[F.cash]?.balance == 900)
+        var months = transactions.transactions(in: rule.startDay.month).makeAsyncIterator()
+        let recorded = try #require(try await months.next()?.first)
+        #expect(recorded == rule.transaction(on: rule.startDay, createdBy: F.user, at: F.date(2027, 1, 5), calendar: F.calendar))
+        var iterator = rules.rules().makeAsyncIterator()
+        let stored = try #require(try await iterator.next()?.first)
+        #expect(stored.lastOccurrence == rule.startDay)
+        // Recording is not an edit.
+        #expect(stored.updatedAt == rule.updatedAt)
+    }
+
+    /// Like the security rules: also when its transaction was deleted, and for an earlier day.
+    @Test func anOccurrenceIsNeverRecordedAgain() async throws {
+        let rules = InMemoryRecurringRuleRepository(store: store)
+        let rule = recurringRule(amount: 100)
+        try rules.add(rule)
+        let next = rule.startDay.adding(days: 1)
+        try rules.record(next, of: rule, createdBy: F.user, at: F.date(2027, 1, 5))
+        try transactions.delete(rule.transaction(on: next, createdBy: F.user, at: F.date(2027, 1, 5), calendar: F.calendar))
+
+        for day in [next, rule.startDay] {
+            #expect(throws: LedgerError.alreadyRecorded) {
+                try rules.record(day, of: rule, createdBy: F.user, at: F.date(2027, 1, 6))
+            }
+        }
+        #expect(try await currentWallets()[F.cash]?.balance == 1_000)
+    }
+
     @Test func editingOrStoppingARuleThatDoesNotExistFails() {
         let rules = InMemoryRecurringRuleRepository(store: store)
         let rule = recurringRule(amount: 100)

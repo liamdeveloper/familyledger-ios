@@ -58,19 +58,30 @@ The rules check only the shape of a day. Checking the length of every month ther
 
 ### A recurring rule never starts again
 
-**Built.** Due transactions will be recorded as soon as the app opens (T20), however long it was closed. So anything that makes old days due would record them all at once: starting a stopped rule again, moving the last day of one that is over, another frequency after the first occurrence, a start in the past. The app offers none of these; the user stops the rule and creates a new one.
+**Built.** Due transactions are recorded as soon as the app opens, however long it was closed. So anything that makes old days due would record them all at once: starting a stopped rule again, moving the last day of one that is over, another frequency after the first occurrence, a start in the past. The app offers none of these; the user stops the rule and creates a new one.
 
 The security rules block the first and the third. They do not know which day it is on the device, so a start in the past and a later end for a rule that is over are only kept out by the app.
 
-An edit writes only the fields the user changed. So a note changed offline neither undoes the amount from another device nor starts a stopped rule again.
+An edit writes only the fields the user changed. So a note changed offline neither undoes the amount from another device nor starts a stopped rule again. The kind and the category are one field here: apart, two devices could turn an expense into an income of the category "Food".
+
+Known limit: phone A, offline, changes the amount and sets the last day to 28 February; phone B moves the start to 15 March. The server rejects everything A wrote, because the end would be before the start, and the app does not say so. Look at this again before a household can be shared.
+
+### Record what is due from what the rule says now
+
+**Built.** The app records missed days by itself, without asking, and a missed day gets the amount, wallet and category the rule has when it is recorded. The app does not know what the rule said on that day, and keeping every version of a rule is not worth it: on one phone the days are recorded before the user can reach the form.
+
+- Stopping a rule drops the days that are not recorded yet, for example when another device stops it.
+- There is no limit to how many days are caught up. A clock that is set years ahead records years of transactions.
+- Budget notifications look at the current month only, so days of an earlier month cause none.
+- A day that the server rejects is not tried again until the next launch. Otherwise a rule that can never be recorded, for example because its wallet is gone, would be written and rejected without end.
 
 ### Prevent duplicate recurring transactions
 
-**Planned** (T20–T21); the rules are stored, but nothing is recorded from them yet. Two devices, or one that was offline, must not record the same occurrence twice. There are three layers:
+**Built, except for the full third layer** (T21). Two devices, or one that was offline, must not record the same occurrence twice. There are three layers:
 
-1. The device only records days after the rule's last recorded one, read from the cache.
+1. The device only records days after the rule's last recorded one, read from the cache, and remembers what it has recorded since the launch. One run has no pause in it, so two cannot overlap.
 2. The transaction ID is fixed: `{ruleId}_{yyyy-MM-dd}`. Two devices write the same document, not two. One wrong character breaks this.
-3. The security rules reject a batch for a day that the server has already passed. This layer decides: without it, a second accepted batch would change the balance again even though the document is the same.
+3. The security rules reject a batch for a day that the server has already passed. This layer decides: without it, a second accepted batch would change the balance again even though the document is the same. Today the rules only notice a transaction that still exists, by its `createdAt`. An old device could still record a day again whose transaction was deleted, so do not release this without T21.
 
 A device that was offline may show the balance jump and then return when its batch is rejected.
 
@@ -89,6 +100,12 @@ A device that was offline may show the balance jump and then return when its bat
 **Handled.** By default, deleting a document that is already gone succeeds, so the increment in the same batch would be applied again. On one device the app deletes only what is still in its list. For two offline devices the rules decide: a delete is allowed only when the document exists (`resource != null`), so the second batch is rejected as a whole, with its increment. That device can show the balance jump and then return when the server answers.
 
 Two offline devices *editing* the same transaction also make the balance wrong, because both compute the change from the same old version. No fix is planned. This is accepted while a household has one user.
+
+### A write can be sent twice
+
+**Not fixed.** When the app is killed or loses the network after the server stored a batch but before the answer arrived, the Firestore SDK sends the batch again later. The transaction has a fixed ID and stays one document, but the increment is applied a second time, so the wallet is wrong for good. This holds for every batch with an increment, typed or recurring, and was found while testing T20: with the app killed 100 ms after it went online, the server had one transaction of 1 and a wallet changed by 2.
+
+Only the rules can stop it, because the SDK resends by itself. A repeated batch changes nothing in the transaction, so an update with `request.resource.data == resource.data` can be denied, and the increment goes with it. Real edits always change `updatedAt`. On the emulator this rejects a repeated creation and a repeated edit; a repeated delete is already rejected. It is part of T21, with the other rules. A repeated creation of a recurring rule needs a look there too: it writes the whole document and takes `lastOccurrence` away again.
 
 ### Editing in another time zone can move a transaction
 

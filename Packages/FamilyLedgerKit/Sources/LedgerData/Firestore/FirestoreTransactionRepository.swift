@@ -42,7 +42,7 @@ struct FirestoreTransactionRepository: TransactionRepository, @unchecked Sendabl
         guard transaction.amount.isPositive else { throw LedgerError.nonPositiveAmount }
         let batch = firestore.batch()
         batch.setData(transaction.firestoreData(calendar: calendar), forDocument: document(transaction.id))
-        addBalanceChanges(from: nil, to: transaction, to: batch)
+        batch.addBalanceChanges(from: nil, to: transaction, wallets: wallets)
         batch.commitInBackground("Adding a transaction", logger: logger)
     }
 
@@ -53,14 +53,14 @@ struct FirestoreTransactionRepository: TransactionRepository, @unchecked Sendabl
             transaction.updateFirestoreData(replacing: old, calendar: calendar),
             forDocument: document(transaction.id)
         )
-        addBalanceChanges(from: old, to: transaction, to: batch)
+        batch.addBalanceChanges(from: old, to: transaction, wallets: wallets)
         batch.commitInBackground("Updating a transaction", logger: logger)
     }
 
     func delete(_ transaction: LedgerTransaction) throws {
         let batch = firestore.batch()
         batch.deleteDocument(document(transaction.id))
-        addBalanceChanges(from: transaction, to: nil, to: batch)
+        batch.addBalanceChanges(from: transaction, to: nil, wallets: wallets)
         batch.commitInBackground("Deleting a transaction", logger: logger)
     }
 
@@ -68,13 +68,7 @@ struct FirestoreTransactionRepository: TransactionRepository, @unchecked Sendabl
         collection.document(id.rawValue)
     }
 
-    private func addBalanceChanges(from old: LedgerTransaction?, to new: LedgerTransaction?, to batch: WriteBatch) {
-        let wallets = firestore.householdDocument(householdID).collection(FirestorePath.wallets)
-        for (walletID, change) in BalanceDelta.changes(from: old, to: new) {
-            batch.updateData(
-                [FirestorePath.WalletField.transactionsTotal: FieldValue.increment(change.minorUnits)],
-                forDocument: wallets.document(walletID.rawValue)
-            )
-        }
+    private var wallets: CollectionReference {
+        firestore.householdDocument(householdID).collection(FirestorePath.wallets)
     }
 }

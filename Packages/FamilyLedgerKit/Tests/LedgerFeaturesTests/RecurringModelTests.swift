@@ -36,6 +36,7 @@ private struct ManualRuleRepository: RecurringRuleRepository {
     func add(_ rule: RecurringRule) throws { throw TestError() }
     func update(_ rule: RecurringRule, replacing old: RecurringRule) throws { throw TestError() }
     func stop(_ id: RecurringRule.ID, at date: Date) throws { throw TestError() }
+    func record(_ day: DayKey, of rule: RecurringRule, createdBy user: UserID, at date: Date) throws { throw TestError() }
 }
 
 private struct ManualWalletRepository: WalletRepository {
@@ -385,6 +386,7 @@ private final class RecordingRuleRepository: RecurringRuleRepository {
         state.withLock { $0.updates.append(Update(new: rule, old: old)) }
     }
     func stop(_ id: RecurringRule.ID, at date: Date) throws { state.withLock { $0.stops.append(id) } }
+    func record(_ day: DayKey, of rule: RecurringRule, createdBy user: UserID, at date: Date) throws { throw TestError() }
 }
 
 /// The form for a rule that is stored already, opened on 31 December 2026.

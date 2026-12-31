@@ -70,6 +70,10 @@ public struct InMemoryRecurringRuleRepository: RecurringRuleRepository {
     }
 
     public func stop(_ id: RecurringRule.ID, at date: Date) throws { try store.stopRule(id, at: date) }
+
+    public func record(_ day: DayKey, of rule: RecurringRule, createdBy user: UserID, at date: Date) throws {
+        try store.recordOccurrence(day, of: rule, createdBy: user, at: date)
+    }
 }
 
 extension LedgerRepositories {
