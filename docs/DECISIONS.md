@@ -105,7 +105,7 @@ Two offline devices *editing* the same transaction also make the balance wrong, 
 
 **Not fixed.** When the app is killed or loses the network after the server stored a batch but before the answer arrived, the Firestore SDK sends the batch again later. The transaction has a fixed ID and stays one document, but the increment is applied a second time, so the wallet is wrong for good. This holds for every batch with an increment, typed or recurring, and was found while testing T20: with the app killed 100 ms after it went online, the server had one transaction of 1 and a wallet changed by 2.
 
-Only the rules can stop it, because the SDK resends by itself. A repeated batch changes nothing in the transaction, so an update with `request.resource.data == resource.data` can be denied, and the increment goes with it. Real edits always change `updatedAt`. On the emulator this rejects a repeated creation and a repeated edit; a repeated delete is already rejected. Planned with the other rules of T21. A repeated creation of a recurring rule needs a look there too: it writes the whole document and takes `lastOccurrence` away again.
+Only the rules can stop it, because the SDK resends by itself. A repeated batch changes nothing in the transaction, so an update with `request.resource.data == resource.data` can be denied, and the increment goes with it. Real edits always change `updatedAt`. On the emulator this rejects a repeated creation and a repeated edit; a repeated delete is already rejected. It is part of T21, with the other rules. A repeated creation of a recurring rule needs a look there too: it writes the whole document and takes `lastOccurrence` away again.
 
 ### Editing in another time zone can move a transaction
 
